@@ -981,7 +981,12 @@ ENDINGS_EN: dict[str, tuple[str, str]] = {
     ),
     "END_03_ESCAPED_FINISHER": (
         "Ending III · The Mantis Caught, The Oriole Gone",
-        "Deputy Barton leads away only Dr. Thorne, who poisoned the tea and smashed the clock—while Marcus Vance, the true finisher who borrowed that false clock at 22:04 and burned the film canister, rides out of Greystone Manor untouched in the Day 6 morning mist.",
+        "The Day 6 steam snowplow blows its whistle across the cleared bridge. Deputy Barton leads away only Dr. Thorne, who poisoned the tea and smashed the clock—while Marcus Vance, the true finisher who borrowed that false clock at 22:04 and burned the film canister, rides out of Greystone Manor untouched in the morning mist.",
+    ),
+    "END_05_BLIZZARD_COLD_CASE": (
+        "Ending V · Snow Cleared, Cold Case Filed",
+        "Five blizzard nights have run out. At 08:00 on Day 6, the steam snowplow clears the arched suspension bridge and the circuit-court escort ascends the peak.\n\n"
+        "Without a closed notarized chain of proof, Deputy Barton has no legal grounds to detain any guest. Arthur Greystone's death is entered under Dr. Thorne's certificate as sudden heart failure; both killers depart Greystone Manor unscathed, and Jonathan Ward's five-year-old grievance stays buried under the snow.",
     ),
 }
 
@@ -1281,11 +1286,22 @@ def translate_actor_name_zh(name: str) -> str:
 def format_acquired_label_en(label_zh: str) -> str:
     if not label_zh:
         return "Night 1"
-    return label_zh.replace("第一夜 ", "Night 1 ").replace("第一夜", "Night 1").replace("次日 ", "Day 2 ").replace("次日", "Day 2")
+    out = label_zh
+    for zh, en in (
+        ("第一夜", "Night 1"),
+        ("第二日", "Day 2"),
+        ("第三日", "Day 3"),
+        ("第四日", "Day 4"),
+        ("第五日", "Day 5"),
+        ("次日", "Day 2"),
+    ):
+        out = out.replace(zh, en)
+    return out
 
 
 def format_snapshot_meta_en(sw: dict[str, Any]) -> str:
-    d_lbl = "Night 1" if sw.get("day", 1) == 1 else "Day 2"
+    d = int(sw.get("day", 1) or 1)
+    d_lbl = "Night 1" if d == 1 else f"Day {d}"
     t_hhmm = str(sw.get("clock_iso", ""))[11:16] or "23:15"
     tr_pct = round(float(sw.get("jury_trust", 0.64)) * 100)
     c_cnt = len(sw.get("notebook_claims") or [])

@@ -66,9 +66,9 @@ html, body {
 }
 .prologue-bg {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0.24; filter: grayscale(18%) brightness(0.66); transition: opacity 600ms ease, transform 900ms ease;
+  opacity: 0.34; filter: grayscale(14%) brightness(0.74); transition: opacity 220ms ease, transform 320ms ease;
 }
-.prologue-overlay.scene-in .prologue-bg { opacity: 0.48; transform: scale(1.03); }
+.prologue-overlay.scene-in .prologue-bg { opacity: 0.48; transform: scale(1.02); }
 .prologue-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(10,12,16,0.45) 0%, rgba(6,8,11,0.95) 82%); }
 .prologue-card {
   position: relative; z-index: 5; width: min(740px, 88vw); height: 560px; max-height: 88vh;
@@ -118,24 +118,34 @@ html[lang="en"] .pr-body { font-size: 15.2px; line-height: 1.72; margin-bottom: 
 /* =========================================================================
    MAIN SHELL & CLEAN 54PX TOP BAR
    ========================================================================= */
-.app { display: grid; grid-template-rows: 54px 1fr; width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+.app { display: grid; grid-template-rows: 54px 1fr; grid-template-columns: minmax(0, 1fr); width: 100vw; height: 100vh; position: relative; overflow: hidden; }
 .topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px; background: #0a0d11; border-bottom: 1px solid var(--line-dark); z-index: 40; white-space: nowrap; gap: 10px;
+  display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 100vw; overflow: hidden;
+  padding: 0 12px; background: #0a0d11; border-bottom: 1px solid var(--line-dark); z-index: 40; white-space: nowrap; gap: 7px;
 }
 .topbar button, .topbar span, .topbar h1 { white-space: nowrap; }
-@media (max-width: 1360px) {
-  .topbar { padding: 0 8px; gap: 5px; }
-  .tb-left { gap: 6px; }
-  .tb-title { font-size: 14px; }
-  .tb-sub { font-size: 11px; }
+@media (max-width: 1460px) {
+  .topbar { padding: 0 10px; gap: 6px; }
+  .tb-left { gap: 7px; }
+  .tb-title { font-size: 15.5px; }
+  .tb-sub { font-size: 11.5px; }
   .tb-mid { gap: 4px; }
   .tb-right { gap: 5px; }
+  .room-btn { padding: 4px 8px; font-size: 12px; }
+  .trust-gauge { padding: 3px 7px; gap: 6px; }
+  .trust-bar-wrap { width: 42px; }
+  .trust-text, .slot-lbl { font-size: 11.5px; }
+  .debt-pill { padding: 2px 6px; font-size: 11px; }
+  .nb-open-btn, .night-btn { padding: 4px 9px; font-size: 12px; }
+  .xray-btn, .lang-btn { padding: 4px 7px; font-size: 11.5px; }
+}
+@media (max-width: 1320px) {
+  .topbar { padding: 0 8px; gap: 5px; }
+  .tb-title { font-size: 14.5px; }
+  .tb-sub { font-size: 11px; }
   .room-btn { padding: 4px 6px; font-size: 11.5px; }
-  .trust-gauge { padding: 3px 6px; gap: 5px; }
-  .trust-bar-wrap { width: 36px; }
+  .trust-bar-wrap { width: 32px; }
   .trust-text, .slot-lbl { font-size: 11px; }
-  .debt-pill { padding: 2px 5px; font-size: 11px; }
   .nb-open-btn, .night-btn { padding: 4px 7px; font-size: 11.5px; }
   .xray-btn, .lang-btn { padding: 4px 6px; font-size: 11px; }
 }
@@ -154,6 +164,7 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
 .tb-left { display: flex; align-items: baseline; gap: 12px; flex-shrink: 0; }
 .tb-title { font-family: var(--font-serif); font-size: 17.5px; font-weight: 700; margin: 0; letter-spacing: 0.04em; color: #fbf3e4; }
 .tb-sub { font-size: 12px; color: var(--ink-muted); }
+.tb-sub.urgent { color: #ff8e80; font-weight: 700; }
 .tb-mid { display: flex; align-items: center; gap: 6px; }
 .room-btn {
   appearance: none; background: transparent; color: var(--ink-muted);
@@ -161,6 +172,7 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
 }
 .room-btn:hover { color: var(--ink-light); border-color: var(--amber); }
 .room-btn.active { background: var(--pine); color: #faf3e6; border-color: var(--amber); font-weight: 600; }
+.room-btn.snow-locked { opacity: 0.58; border-style: dashed; }
 .tb-right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
 .trust-gauge { display: flex; align-items: center; gap: 8px; padding: 4px 9px; border: 1px solid var(--line-dark); background: #12171e; }
 .trust-gauge.danger { border-color: var(--crimson); background: rgba(110, 22, 18, 0.38); animation: dangerBlink 1.5s infinite; }
@@ -176,6 +188,9 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
   appearance: none; background: linear-gradient(180deg, #332312 0%, #23180c 100%); color: #ffe8b8;
   border: 1.5px solid var(--amber); padding: 5px 12px; font-size: 12.8px; font-weight: 700;
   font-family: var(--font-serif); cursor: pointer; animation: nbPulse 1.8s infinite;
+}
+.night-btn.subtle {
+  animation: none; background: #161c24; color: #e8cfa1; border: 1px solid rgba(212, 155, 75, 0.48); font-weight: 600;
 }
 .night-btn:hover { background: var(--amber); color: #16110a; }
 .nb-open-btn {
@@ -297,7 +312,7 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
   content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 50%;
   transform: translate(-50%, -50%); border: 1px solid rgba(255, 224, 158, 0.8); background: rgba(212, 155, 75, 0.25); pointer-events: none;
 }
-.mag-lens.hot { border-color: #ffe09e; box-shadow: 0 0 0 4px rgba(212,155,75,0.45), 0 12px 34px rgba(0,0,0,0.8), inset 0 0 18px rgba(212,155,75,0.22); }
+.mag-lens.hot { border-color: #ffe89e; box-shadow: 0 0 0 6px rgba(235,190,92,0.58), 0 0 26px rgba(235,190,92,0.44), 0 12px 34px rgba(0,0,0,0.8), inset 0 0 20px rgba(235,190,92,0.28); }
 .mag-lens-badge {
   position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%); white-space: nowrap;
   background: rgba(14,18,24,0.94); border: 1px solid var(--amber); color: #fcebd0; padding: 2px 9px; font-size: 11.5px; pointer-events: none;
@@ -324,6 +339,7 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
 }
 .method-btn:hover { border-color: var(--amber); background: #232d3b; }
 .method-btn.tried { opacity: 0.72; }
+.method-btn.blocked-slots { opacity: 0.54; border-style: dashed; }
 .cu-fb { padding: 10px 12px; border-left: 3px solid var(--amber); background: rgba(212,155,75,0.11); font-size: 12.8px; line-height: 1.6; }
 .cu-fb.key { border-left-color: #7cc59f; background: rgba(34,63,56,0.5); }
 .cu-fb.warn { border-left-color: var(--crimson); background: var(--crimson-dim); }
@@ -609,15 +625,17 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .red-thread { height: 2px; background: var(--vermilion); position: relative; }
 .red-thread::after { content: ""; position: absolute; right: -1px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--vermilion); }
 
+.pair-queue-list { max-height: 112px; overflow-y: auto; padding-right: 4px; margin-bottom: 6px; }
 .pair-queue-item {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 7px 10px; border: 1px solid var(--vermilion); background: var(--vermilion-soft);
-  font-size: 12.5px; margin-bottom: 6px;
+  padding: 6px 9px; border: 1px solid var(--vermilion); background: var(--vermilion-soft);
+  font-size: 12.2px; margin-bottom: 5px;
 }
+.docket-submit-bar { position: sticky; bottom: -14px; background: var(--paper); padding: 8px 0 4px; display: flex; justify-content: flex-end; border-top: 1px solid var(--paper-rule-soft); margin-top: 6px; z-index: 3; }
 .pair-rm { appearance: none; background: transparent; border: 1px solid var(--vermilion); color: var(--vermilion); padding: 1px 7px; font-size: 11px; cursor: pointer; }
 
-.redact-draft { position: relative; background: #fbf7ef; border: 1.5px solid var(--paper-rule); padding: 16px 18px; font-family: var(--font-serif); font-size: 15.5px; line-height: 2.05; }
-.r-seg { display: inline; padding: 3px 6px; border-radius: 2px; background: rgba(60, 42, 24, 0.05); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.42); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: all 170ms ease; }
+.redact-draft { position: relative; background: #fbf7ef; border: 1.5px solid var(--paper-rule); padding: 16px 18px; font-family: var(--font-serif); font-size: 15.5px; line-height: 2.02; }
+.r-seg { display: inline; padding: 5px 7px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: all 170ms ease; }
 .r-seg:hover { background: rgba(26,25,23,0.14); }
 .r-seg.inked { background: #141312; color: #141312; border-bottom-color: #141312; user-select: none; padding: 2px 6px; border-radius: 2px; box-shadow: inset 0 0 6px rgba(0,0,0,0.65); }
 .wax-seal-btn { appearance: none; background: var(--vermilion); color: #fff6ec; border: 2px solid #6b1510; padding: 8px 16px; font-family: var(--font-serif); font-size: 13.5px; font-weight: 800; letter-spacing: 0.06em; cursor: pointer; }
@@ -645,7 +663,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .ev-mini.picked { border-color: var(--audit-blue); background: var(--audit-blue-soft); }
 .ev-mini strong { display: block; font-size: 12.5px; margin-bottom: 2px; font-family: var(--font-serif); }
 .ev-mini p { margin: 0; font-size: 11.5px; color: var(--paper-muted); line-height: 1.42; }
-.paper-msg { padding: 8px 10px; font-size: 12.5px; line-height: 1.5; border-left: 3px solid var(--audit-blue); background: var(--audit-blue-soft); }
+.paper-msg { padding: 8px 10px; font-size: 12.5px; line-height: 1.55; border-left: 3px solid var(--audit-blue); background: var(--audit-blue-soft); white-space: pre-line; }
 .paper-msg.success { border-left-color: #1f6b47; background: rgba(31,107,71,0.12); color: #12472d; font-weight: 700; }
 .paper-msg.warn { border-left-color: var(--vermilion); background: var(--vermilion-soft); color: var(--vermilion); }
 .tool-pill { appearance: none; background: var(--paper); color: var(--paper-ink); border: 1.5px solid var(--paper-rule); padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -710,7 +728,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .xr-mode-tab.on { background: rgba(20, 56, 66, 0.92); border-color: #6ec9bd; color: #e8fbf8; font-weight: 700; }
 .xr-mr-box { border: 1px solid rgba(110,201,189,0.25); background: rgba(12, 24, 35, 0.78); padding: 9px 10px; margin-bottom: 8px; }
 .xr-mr-title { color: #7cd8cb; font-size: 11px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-.xr-gauge-row { display: grid; grid-template-columns: 116px 1fr 38px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 10.8px; color: #c7dfdc; }
+.xr-gauge-row { display: grid; grid-template-columns: 134px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 10.6px; color: #c7dfdc; }
 .xr-gauge-track { height: 7px; background: #0a1520; border: 1px solid rgba(110,201,189,0.22); overflow: hidden; }
 .xr-gauge-fill { height: 100%; transition: width 220ms ease; }
 .xr-pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -794,26 +812,32 @@ function detectInitialLang() {
 const I18N = {
   zh: {
     pageTitle: '灰石庄园：五日暴雪夜',
-    topbarTitle: '灰石庄园：五日暴雪夜',
+    topbarTitle: '灰石庄园',
     night1: '第一夜 · ',
     day2Morning: '次日清晨 · ',
-    trustPrefix: '公信度 ',
+    trustPrefix: '公信 ',
     trustTip: '孤宅公信度：65%+ 稳固 | 45-64% 猜忌 | 跌破 30% 将被巴顿副官依法暂停调查权',
     trustMarkTip: '30% 停权红线',
-    slotsTip: '每尝试一次现场勘验手法消耗 1 时段（切换房间与交谈不消耗）；拖延过久可能令暗中之人抢先销毁部分痕迹。时段耗尽后仍可继续复勘残痕。',
+    slotsTip: '每尝试一次新的现场勘验手法消耗 1 时段（切换房间、交谈与复勘已试部位不消耗）；第 1–4 日时段归零后请点击顶部「结束当日 · 入夜」推进至次日清晨恢复时段。五日后除雪车开道。',
     slotsLeft: function(n) { return '余 ' + n + ' 时段'; },
-    slotsExhausted: '时段已尽 · 可复勘',
-    blackSealCount: function(n) { return '封口黑印 × ' + n; },
-    advanceNight: '结束今晚 · 静候次晨',
-    folioBtn: function(n) { return '公证手账 (' + n + ')'; },
-    xrayBtn: 'X 光透视',
+    slotsExhausted: '0 时段·入夜',
+    blackSealCount: function(n) { return '黑印×' + n; },
+    advanceNight: '结束今日',
+    advanceDayBtn: function(d, maxD) { return d >= maxD ? '迎除雪车(终限)' : ('结束第' + d + '日'); },
+    dayPrefix: function(d, maxD) { return '第' + d + '/' + maxD + '日 '; },
+    snowLockedTag: '·雪封',
+    folioBtn: function(n) { return '手账 (' + n + ')'; },
+    xrayBtn: 'X光透视',
     xrayClose: '关闭',
     langSwitchLabel: 'EN',
     skipPrologue: '跳过序幕',
     dawnKicker: '北境联邦历七六年 · 一月十一日 · 暴雪初歇',
+    dawnKickerDay: function(d, maxD, dateStr) { return '北境联邦历七六年 · ' + (dateStr || '') + ' · 第 ' + d + '/' + maxD + ' 日'; },
     dawnTitle: '凌晨三点一刻的庄园异变',
+    dawnTitleGeneric: function(d) { return '第 ' + d + ' 日清晨 · 暴雪孤峰'; },
     dawnBtn: '推开晨雾 · 继续查案',
     endKickerDanger: '孤宅公信彻底崩盘',
+    endKickerDeadline: '五日暴雪期限已至 · 蒸汽除雪车开道',
     endKickerNormal: '灰石庄园 · 终局公证档案',
     endDefaultTitle: '调查告一段落',
     btnRollbackSnap: '回滚公证快照',
@@ -834,6 +858,7 @@ const I18N = {
     unlock: '解除锁定',
     tried: '已试',
     freeReinspect: '可复勘',
+    methodSlotsExhausted: '时段已尽',
     costSlot: function(c) { return '-' + c + ' 时段'; },
     scanTitle: '搜寻异常细节',
     scanDesc: '移动放大镜扫视左侧画面，镜圈泛起微光处点击锁定。',
@@ -905,7 +930,8 @@ const I18N = {
     errCannotAdjudicate: '无法完成公证裁决。',
     showdownSuccess: '公证裁决成立！',
     showdownIncomplete: '证据链尚未闭合。',
-    toastAct1Done: '巴顿副官已押走看管索恩！可点击顶部「结束今晚 · 静候次晨」',
+    toastAct1Done: function(d, maxD) { return d < maxD ? ('巴顿副官已押走看管索恩！可点击顶部「结束第' + d + '日」入夜休整') : '巴顿副官已押走看管索恩！今日已是终限，请继续深挖幕后黑手'; },
+    btnAct1ReturnScene: '合上手账 · 返回现场',
     toastCloseFolio: '合上手账',
     pg5Title: '第 5 页 · 封口涂黑原稿',
     sealedTag: '（已封）',
@@ -915,9 +941,10 @@ const I18N = {
     redactSuccessDefault: '黄铜火漆印鉴已生效：私事子句永久涂黑封存，关键证词保留入卷（手账记 1 枚封口黑印）。',
     redactHint: '点击句子涂黑或擦除',
     btnWaxSeal: '落火漆印',
+    btnWaxSealCost: '落火漆印 (-1 时段)',
     sealDebtShort: function(n) { return '封口黑印：' + n; },
     noDraftHtml: '尚无待涂黑的供词草稿。<br><br>若有证人愿以涂黑私事换取证言，供词草稿将呈现在此页。',
-    errNeedInk: '请先拾起上方【封口黑笔】，点击草稿中当事人见不得人的私事片段将其涂黑。',
+    errNeedInk: '请直接点击上方草稿中当事人请求保密的私事文字将其涂黑，再落火漆印。',
     errWrongInk: '你连案发时刻或关键证词一并涂黑了！请再次点击误涂的句子擦除黑墨，只涂黑对方的私事片段。',
     errMissedInk: '尚未涂黑对方要求保密的私事片段，请细读整段草稿后再落墨。',
     errCannotSeal: '当前无法落印封存。',
@@ -976,6 +1003,13 @@ const I18N = {
     xrayMrNoIntents: '当前尚无已触发意图（试探线索或触发交互后实时显示）',
     xrayMrHomeo: '稳态门控与评估路由 (Homeostasis / Appraisal)',
     xrayMrContrib: '动力学贡献追踪 (DynamicsEngine)',
+    xrayMrSurface: 'ADR-0031 表达表面投影 (Surface)',
+    xrayMrLongitudinal: '跨时情感重评轨迹 (Longitudinal · as_of)',
+    xrayMrPatterns: '跨回合历史模式 (PatternMatchSummary)',
+    btnStakeout: '暗中守候 (+5m)',
+    tipStakeout: '佯装退至门廊暗处观察 5 虚拟分钟，若房内有人伺机毁证可当场抓获现行',
+    relayPick: '选择手账线索转述…',
+    btnRelay: '认知传话',
     devLlmSummary: '开发者选项：本机离线模型接口（可选）',
     devLlmCheck: '启用本机 OpenAI 兼容端点（仅 127.0.0.1）',
     devLlmSave: '保存本机端点',
@@ -989,20 +1023,26 @@ const I18N = {
     trustPrefix: 'Trust ',
     trustTip: 'House Trust: 65%+ Firm | 45–64% Suspicious | Below 30% Deputy Barton suspends your authority',
     trustMarkTip: '30% Suspension Line',
-    slotsTip: 'Each new forensic method spends 1 slot (moving rooms and talking are free). Stalling too long lets hidden hands destroy traces; at 0 slots you may still re-inspect surviving traces.',
+    slotsTip: 'Each new forensic method spends 1 slot (moving, talking, and re-inspecting are free). On Days 1–4, click "End Day N · Rest" when slots hit 0 to wake at dawn with fresh slots. The snowplow arrives after Day 5.',
     slotsLeft: function(n) { return n + (n === 1 ? ' Slot' : ' Slots'); },
-    slotsExhausted: '0 Slots · Re-inspect',
-    blackSealCount: function(n) { return 'Black Seals × ' + n; },
-    advanceNight: 'End Night · Await Dawn',
+    slotsExhausted: '0 Slots · End Day',
+    blackSealCount: function(n) { return 'Seals×' + n; },
+    advanceNight: 'End Day',
+    advanceDayBtn: function(d, maxD) { return d >= maxD ? 'Snowplow (DDL)' : ('End Day ' + d); },
+    dayPrefix: function(d, maxD, dateStr) { return 'Day ' + d + '/' + maxD + ' · ' + (dateStr || '') + ' '; },
+    snowLockedTag: ' (Snow)',
     folioBtn: function(n) { return 'Folio (' + n + ')'; },
     xrayBtn: 'X-Ray',
     xrayClose: 'Close',
     langSwitchLabel: '中文',
     skipPrologue: 'Skip Prologue',
     dawnKicker: 'Northern Federation Year 76 · January 11 · Blizzard Easing',
+    dawnKickerDay: function(d, maxD, dateStr) { return 'Northern Federation Year 76 · ' + (dateStr || '') + ' · Day ' + d + '/' + maxD; },
     dawnTitle: 'Upheaval at Quarter Past Three',
+    dawnTitleGeneric: function(d) { return 'Day ' + d + ' Dawn · Snowbound Peak'; },
     dawnBtn: 'Step Into Dawn · Continue',
     endKickerDanger: 'House Trust Collapsed',
+    endKickerDeadline: 'Five-Day Blizzard Deadline Reached · Snowplow Arrives',
     endKickerNormal: 'Greystone Manor · Final Notarial Archive',
     endDefaultTitle: 'Investigation Concluded',
     btnRollbackSnap: 'Rollback Snapshot',
@@ -1023,6 +1063,7 @@ const I18N = {
     unlock: 'Unlock',
     tried: 'Tried',
     freeReinspect: 'Free',
+    methodSlotsExhausted: 'No Slots',
     costSlot: function(c) { return '-' + c + ' Slot'; },
     scanTitle: 'Scan for Anomalies',
     scanDesc: 'Sweep the brass lens over the painting on the left; click where the rim glows gold to lock on.',
@@ -1094,7 +1135,8 @@ const I18N = {
     errCannotAdjudicate: 'Unable to complete adjudication.',
     showdownSuccess: 'Formal ruling executed!',
     showdownIncomplete: 'The chain of proof is not yet closed.',
-    toastAct1Done: 'Deputy Barton has locked Thorne upstairs! Click "End Night · Await Dawn" above.',
+    toastAct1Done: function(d, maxD) { return d < maxD ? ('Deputy Barton has locked Thorne upstairs! Click "End Day ' + d + '" above to rest.') : 'Deputy Barton has locked Thorne upstairs! Final day—keep digging for the second killer!'; },
+    btnAct1ReturnScene: 'Close Folio · Return to Scene',
     toastCloseFolio: 'Close Folio',
     pg5Title: 'Page 5 · Redaction Draft',
     sealedTag: ' (Sealed)',
@@ -1104,9 +1146,10 @@ const I18N = {
     redactSuccessDefault: 'Brass wax seal executed: private clause permanently redacted while key testimony stays on record (1 Black Seal logged).',
     redactHint: 'Click a clause to black out or clear',
     btnWaxSeal: 'Stamp Wax Seal',
+    btnWaxSealCost: 'Stamp Wax Seal (-1 Slot)',
     sealDebtShort: function(n) { return 'Black Seals: ' + n; },
     noDraftHtml: 'No witness redaction drafts pending.<br><br>If a witness offers sworn testimony in exchange for sealing a private matter, their draft will appear here.',
-    errNeedInk: 'Pick up the Censor Black Pen and click the witness\'s private clause in the draft to black it out.',
+    errNeedInk: 'Click the witness\'s private clause in the draft above to black it out before stamping the wax seal.',
     errWrongInk: 'You blacked out a timestamp or vital testimony! Click mis-inked clauses again to clear them—redact ONLY the private affair.',
     errMissedInk: 'You have not yet blacked out the private clause the witness asked to conceal. Read the full draft carefully.',
     errCannotSeal: 'Unable to stamp seal right now.',
@@ -1165,6 +1208,13 @@ const I18N = {
     xrayMrNoIntents: 'No intents admitted yet — interrogate or probe clues to observe live transitions.',
     xrayMrHomeo: 'Homeostasis Gate & Appraisal Route',
     xrayMrContrib: 'DynamicsEngine Contributions',
+    xrayMrSurface: 'ADR-0031 Surface Projection',
+    xrayMrLongitudinal: 'Longitudinal Reappraisal (as_of)',
+    xrayMrPatterns: 'Historical Patterns (PatternMatchSummary)',
+    btnStakeout: 'Stakeout (+5m)',
+    tipStakeout: 'Slip into the doorway shadow for 5 virtual minutes to catch any deferred covert tampering red-handed',
+    relayPick: 'Relay a filed clue…',
+    btnRelay: 'Relay',
     devLlmSummary: 'Developer Option: Local Offline LLM Endpoint (Optional)',
     devLlmCheck: 'Enable local OpenAI-compatible endpoint (127.0.0.1 only)',
     devLlmSave: 'Save Endpoint',
@@ -1283,14 +1333,14 @@ const ROOM_META = {
         { id: 'hs_vent', label: '暖气回风井', label_en: 'Heating Return Shaft', x: 38, y: 46, hitX: 39, hitY: 46, hitW: 16, hitH: 46, closeupId: 'cu_cellar_vent' },
         { id: 'hs_shrine', label: '黑纱矿灯牌', label_en: 'Mourning Lamp Tag', x: 70, y: 50, hitX: 70, hitY: 50, hitW: 18, hitH: 32, closeupId: 'cu_miner_lamp' }
       ];
-      if (gs && gs.day >= 2) {
+      if (gs && (gs.thorns_roar_fired || (gs.day >= 2 && gs.act1_victor_broken))) {
         list.push({ id: 'hs_night_prints', label: '石阶湿雪鞋印', label_en: 'Wet Snow Footprints', x: 50, y: 79, hitX: 50, hitY: 76, hitW: 24, hitH: 18, closeupId: 'cu_cellar_night_scene' });
       }
       return list;
     }
   },
   conservatory_archive: {
-    short: '温室与档案', short_en: 'Archive',
+    short: '温室档案', short_en: 'Archive',
     name: '后院玻璃温室与旧档案偏厅', name_en: 'Conservatory & Old Archive',
     bg: '/assets/bg_conservatory_archive.jpg',
     posX: 0.5,
@@ -1435,9 +1485,11 @@ function getCloseupSpec(cuId, gs) {
         {
           id: 'silver_plate_kit',
           name: en ? (trunkScorched ? 'Charred Hearth Paper & Scraped Bottle' : 'Gilt-Labeled Powder Bottle') : (trunkScorched ? '炉边焦糊残纸与刮空药瓶' : '画箱白粉玻璃药瓶与瓶签'),
-          x: trunkScorched ? 86 : 56,
-          y: trunkScorched ? 76 : 48,
-          r: trunkScorched ? 13 : 14,
+          x: trunkScorched ? 71 : 55.5,
+          y: trunkScorched ? 61 : 44,
+          r: 18,
+          rx: trunkScorched ? 24 : 15,
+          ry: trunkScorched ? 28 : 29,
           observe: en
             ? (trunkScorched
                 ? 'Half a charred piece of heavy gilt paper rests in the hearth ash, while the glass bottle inside the trunk shows bare scraped glass with one jagged paper corner.'
@@ -1447,12 +1499,12 @@ function getCloseupSpec(cuId, gs) {
                 : '画箱红绒暗格中立着一只软木塞玻璃药瓶，贴着完整的手写烫金画廊瓶签，瓶内白色晶粉似曾被人取走一小撮。')
         },
         {
-          id: 'z_trunk_mantel', x: trunkScorched ? 20 : 24, y: trunkScorched ? 28 : 34, r: 13,
+          id: 'z_trunk_mantel', x: trunkScorched ? 20 : 24, y: trunkScorched ? 28 : 34, r: 14,
           name: en ? 'Oil Paint Tubes & Brushes' : '油画颜料管与旧画刷',
           observe: en ? 'Squeezed tin paint tubes and dried hog-bristle brushes fill the left tray with sharp turpentine odor.' : '左侧木格散放着拧皱的锡制油画颜料管与沾着干涸油彩的猪鬃画刷，散发浓重松节油气味。'
         },
         {
-          id: 'z_trunk_stairs', x: 37, y: trunkScorched ? 84 : 80, r: 12,
+          id: 'z_trunk_stairs', x: 37, y: trunkScorched ? 84 : 80, r: 14, rx: 14, ry: 15,
           name: en ? 'Brass Clasp Scratches & Dark Fiber' : '黄铜锁扣划痕与深色绒丝',
           observe: en ? 'Bright fine scratches score the aged brass latch on the front of the trunk, snagging a single dark wool thread.' : '画箱正面的旧黄铜搭扣留有几道新鲜细划痕，锁舌边缘勾着一缕微弱的深色毛呢纤维。'
         }
@@ -1605,7 +1657,7 @@ function getTopicSuggestions(actorId, gs) {
   const owned = new Set((gs && gs.notebook_claims || []).map(function(c) { return c.claim_id; }));
   const en = isEn();
   if (actorId === 'victor') {
-    if (day >= 2 || (gs && gs.act1_victor_broken)) {
+    if (gs && gs.act1_victor_broken) {
       const list = en
         ? ['Press him on denying the bitter-almond powder', 'Question him about the Black Pine mine five years ago']
         : ['追问为何坚持自己与苦杏仁无关', '质问五年前黑松矿难旧账'];
@@ -1616,7 +1668,7 @@ function getTopicSuggestions(actorId, gs) {
     }
     const list = en
       ? ['Ask about Arthur\'s cause and time of death', 'Ask about Black Pine mine five years ago']
-      : ['询问今晚亚瑟的死因与死亡时刻', '探问五年前黑松矿难旧账'];
+      : [day >= 2 ? '询问案发当晚亚瑟的死因与死亡时刻' : '询问今晚亚瑟的死因与死亡时刻', '探问五年前黑松矿难旧账'];
     if (owned.has('C_CLOCK_SMASH')) list.push(en ? 'Challenge the smashed clock glass and forced hands' : '质疑座钟玻璃正面砸裂与指针划痕');
     if (owned.has('C_TEA_DRY_RIM_KCN')) list.push(en ? 'Press him on the cold tea and bitter-almond rim powder' : '追问书房冷茶与杯壁苦杏仁白粉');
     return list;
@@ -1673,18 +1725,18 @@ function getTopicSuggestions(actorId, gs) {
     return list;
   }
   if (actorId === 'marcus') {
-    if (day >= 2) {
+    if (gs && (gs.thorns_roar_fired || gs.marcus_fraud_unsealed)) {
       const list = en
-        ? ['Ask about the 03:15 upheaval and Thorne\'s shouting', 'Press him on his whereabouts around ten o\'clock']
-        : ['追问凌晨变故与看押室的喊话', '询问昨夜十点前后的真实行踪'];
+        ? [gs.marcus_fraud_unsealed ? 'Confront him with Barton\'s revocation of his 22:00–22:10 seal' : 'Ask about the 03:15 upheaval and Thorne\'s shouting', 'Press him on his whereabouts around ten o\'clock']
+        : [gs.marcus_fraud_unsealed ? '质问巴顿副署剥权令揭露的十点空窗' : '追问凌晨变故与看押室的喊话', '询问案发当晚十点前后的真实行踪'];
       if (owned.has('C_MARCUS_ASH_A_PRIME') || owned.has('C_MARCUS_NEGATIVE_A')) {
         list.unshift(en ? 'Confront him about the conservatory stove and engraved canister' : '质问后院温室炭炉与刻字暗盒');
       }
       return list;
     }
     const list = en
-      ? ['Ask where he was after dinner', 'Ask about legal disputes over Arthur\'s new will']
-      : ['询问今晚晚宴之后你在何处', '询问亚瑟改立新遗嘱的法律纠葛'];
+      ? [day >= 2 ? 'Ask where he was after dinner on the night of the murder' : 'Ask where he was after dinner', 'Ask about legal disputes over Arthur\'s new will']
+      : [day >= 2 ? '询问案发当晚晚宴后你在何处' : '询问今晚晚宴之后你在何处', '询问亚瑟改立新遗嘱的法律纠葛'];
     const marcusSpoken = Boolean(gs && gs.chat_history && gs.chat_history.marcus && gs.chat_history.marcus.length > 0);
     if (owned.has('C_CLOCK_SMASH') || owned.has('C_TEA_DRY_RIM_KCN')) {
       list.unshift(
@@ -1980,34 +2032,51 @@ function actorsInRoom(roomId) {
 function computeGuide(gs) {
   const owned = new Set((gs.notebook_claims || []).map(function(c) { return c.claim_id; }));
   const en = isEn();
+  const maxD = gs.max_days || 5;
+  const rem = gs.days_remaining != null ? gs.days_remaining : Math.max(0, maxD - (gs.day || 1) + 1);
   if (gs.day2_reckoning_done) {
     return en
       ? { done: true, short: 'Greystone Case Resolved', text: 'The truth stands bare, and Mentor Jonathan Ward\'s name is cleared at last.' }
       : { done: true, short: '灰石旧案已水落石出', text: '真相已公之于众，恩师乔纳森·沃德的冤屈终得彻雪。' };
   }
-  if (gs.day === 1) {
-    if (gs.act1_victor_broken) {
+  if (gs.deadline_expired) {
+    return en
+      ? { done: false, short: 'Five-Day Blizzard Deadline Reached', text: 'The steam snowplow has cleared the pass and the circuit convoy has taken over the manor.' }
+      : { done: false, short: '五日暴雪期限已至', text: '蒸汽除雪车已破雪开道，巡回法庭车队接管了灰石庄园。' };
+  }
+  if (!gs.act1_victor_broken) {
+    if (gs.slots_left <= 0 && gs.day < maxD) {
       return en
-        ? { done: true, short: 'Study Ruling Set · Night Deepens', text: 'Deputy Barton has locked the suspect upstairs, yet one strange flicker in his eyes lingers. Click "End Night · Await Dawn" above when ready.' }
-        : { done: true, short: '书房案暂告段落 · 夜已深沉', text: '巴顿副官已将嫌犯看押在偏室，但临走前那一丝反常神情仍令人不安。若无其余要事，可点击顶部静候次晨。' };
+        ? { done: false, short: 'Day ' + gs.day + ' Slots Spent · Question or End Day', text: 'You can still interview everyone, compare folio records, summon Deputy Barton, or click "End Day ' + gs.day + ' · Rest" above to wake at dawn with fresh slots.' }
+        : { done: false, short: '第 ' + gs.day + ' 日时段已尽 · 可交谈或入夜', text: '你仍可继续与众人交谈、翻阅手账呈请巴顿副官裁决，或点击顶部「结束第 ' + gs.day + ' 日 · 入夜」休整至次晨恢复时段。' };
     }
     if (!owned.has('C_CLOCK_SMASH') && !owned.has('C_TEA_DRY_RIM_KCN')) {
       return en
-        ? { done: false, short: 'Study Just Broken Open · Look Around', text: 'Deputy Barton holds the landing. Inspect the second-floor study closely first, then walk the manor and hear what everyone has to say.' }
-        : { done: false, short: '书房现场刚被撞开，先四下查看', text: '巴顿副官正守在楼梯口。不妨先在二楼书房细细查看，再走遍庄园各处与在场诸人聊聊。' };
+        ? { done: false, short: 'Study Just Broken Open · Look Around (' + rem + 'd Left)', text: 'Deputy Barton holds the landing and the conservatory is snowed in tonight. Inspect the second-floor study closely first, then question the household.' }
+        : { done: false, short: '书房现场刚被撞开 · 尚余 ' + rem + ' 日', text: '巴顿副官守在楼梯口，后院温室今夜被暴雪封堵。先细查二楼书房，再走遍庄园与众人核对说辞。' };
     }
     if (owned.size < 4) {
       return en
-        ? { done: false, short: 'Study Traces Raise Doubt · Check Elsewhere', text: 'Physical details upstairs clash with the surface story. Explore the other rooms and question the household to cross-check.' }
-        : { done: false, short: '书房痕迹耐人寻味，去别处核实', text: '现场留下的细节似乎与表面说法有所出入。去庄园各处走走、听听在场众人的说辞，看看能对上什么。' };
+        ? { done: false, short: 'Study Traces Raise Doubt · Cross-Check (' + rem + 'd Left)', text: 'Physical details upstairs clash with the surface story. Explore the manor and question the household to cross-check.' }
+        : { done: false, short: '书房痕迹耐人寻味 · 尚余 ' + rem + ' 日', text: '现场细节与表面说辞存在出入。去各处房舍走走并听听众人供词，看看哪里对不上。' };
+    }
+    if (owned.size >= 8) {
+      return en
+        ? { done: false, short: 'Strong Leads Ready · Present Dossier to Barton (' + rem + 'd Left)', text: 'You have gathered substantial proof. Open Folio → Red Pen, pair contradictions that break the 22:30 alibi and bind the killer to the study, and summon Deputy Barton to break the stalemate.' }
+        : { done: false, short: '物证证词已较齐备 · 可先红笔呈交巴顿看押（余 ' + rem + ' 日）', text: '现场与证词已基本齐备：请翻开手账「红笔指证」，配对能推翻 22:30 死时并把真凶与书房绑死的矛盾呈请巴顿副官依法看押，以打破僵局推进局势。' };
     }
     return en
-      ? { done: false, short: 'Clues Mounted · Compare in Your Folio', text: 'When testimony clashes with physical proof, open your Folio to press contradictions in red ink or present a closed dossier to Deputy Barton.' }
-      : { done: false, short: '手头已积下不少线索，可在手账中比对', text: '若发觉某人的说辞与物证自相矛盾，可在手账中以朱砂红笔连线质询，或整理完整卷宗呈交巴顿副官。' };
+      ? { done: false, short: 'Clues Mounted · Compare in Your Folio (' + rem + 'd Left)', text: 'When testimony clashes with physical proof, open your Folio to press contradictions in red ink or present a closed dossier to Deputy Barton.' }
+      : { done: false, short: '手头已积下线索 · 可在手账比对（余 ' + rem + ' 日）', text: '若发觉说辞与物证矛盾，可在手账中用朱砂红笔连线质询，或整理闭合卷宗呈交巴顿副官。' };
+  }
+  if (!gs.thorns_roar_fired) {
+    return en
+      ? { done: true, short: 'Study Ruling Set · Click End Day to Rest', text: 'Deputy Barton has locked Dr. Thorne upstairs, yet his reaction to "bitter almonds" was strange. Click "End Day ' + gs.day + ' · Rest" above to advance to dawn.' }
+      : { done: true, short: '索恩已看押 · 可点击顶部入夜休整', text: '巴顿副官已将索恩反锁偏室，但他听见「苦杏仁」时的错愕实在蹊跷。点击顶部按钮入夜休整吧。' };
   }
   return en
-    ? { done: false, short: '03:15 Upheaval · Re-examine the Manor', text: 'Last night ran far deeper than it looked. Question anyone acting strange at dawn and re-check the manor for fresh traces.' }
-    : { done: false, short: '凌晨异动打破平静，重新检视庄园', text: '昨夜恐怕远非表面那般简单。走访今晨神色反常之人并重查各处房舍，找出被遗漏的破绽。' };
+    ? { done: false, short: '03:15 Upheaval · ' + (gs.day >= maxD ? 'FINAL DAY!' : (rem + ' Days Left')), text: 'The conservatory is open and last night ran far deeper than it looked. Re-examine the manor and expose the second hand before the snowplow arrives.' }
+    : { done: false, short: '凌晨异变打破平静 · ' + (gs.day >= maxD ? '最后一日！' : ('距除雪车开道尚余 ' + rem + ' 日')), text: '后院温室已铲通，昨夜暗流远不止一人所为。走访反常之人并重查各处，务必在除雪车开道前揭穿幕后黑手。' };
 }
 
 /* =========================================================================
@@ -2042,12 +2111,20 @@ function uiDismissAmbient() { ui.ambientWhisper = null; render(true); }
 
 async function uiSwitchRoom(roomId) {
   sfx('tick');
-  ui.activeActorId = null;
-  ui.activeCloseupId = null;
-  ui.selectedZoneId = null;
-  ui.uiHidden = false;
   const res = await apiPost('/api/move', { room: roomId });
-  if (res && res.ok) { gs = res; consumeServerToasts(); }
+  if (res && res.ok) {
+    ui.activeActorId = null;
+    ui.activeCloseupId = null;
+    ui.selectedZoneId = null;
+    ui.uiHidden = false;
+    ui.ambientWhisper = null;
+    ui.toastRibbon = null;
+    gs = res;
+    consumeServerToasts();
+  } else if (res && res.error) {
+    ui.ambientWhisper = res.error;
+    ui.guideExpanded = false;
+  }
   render(true);
 }
 
@@ -2175,7 +2252,14 @@ function bindMagnifierEvents() {
   }
   function findZoneAt(pxPct, pyPct) {
     for (let i = 0; i < cu.zones.length; i++) {
-      if (Math.hypot(pxPct - cu.zones[i].x, pyPct - cu.zones[i].y) <= cu.zones[i].r) return cu.zones[i];
+      const z = cu.zones[i];
+      if (z.rx && z.ry) {
+        const dx = (pxPct - z.x) / z.rx;
+        const dy = (pyPct - z.y) / z.ry;
+        if (dx * dx + dy * dy <= 1.0) return z;
+      } else if (Math.hypot(pxPct - z.x, pyPct - z.y) <= z.r) {
+        return z;
+      }
     }
     return null;
   }
@@ -2210,6 +2294,13 @@ function bindMagnifierEvents() {
     if (hit) {
       badge.style.display = 'block';
       badge.textContent = (ui.selectedZoneId === hit.id) ? T('locked') : T('clickLock');
+      if (py > 76) {
+        badge.style.top = '-28px';
+        badge.style.bottom = 'auto';
+      } else {
+        badge.style.top = 'auto';
+        badge.style.bottom = '-28px';
+      }
     } else {
       badge.style.display = 'none';
     }
@@ -2261,50 +2352,62 @@ function bindMagnifierEvents() {
    ========================================================================= */
 function getOpeningGreeting(aid) {
   const hist = (gs && gs.chat_history && gs.chat_history[aid]) || [];
-  if (hist.length > 0) {
+  if (hist.length > 0 && gs) {
     const last = hist[hist.length - 1];
-    return { reply: last.reply, body: last.body || '', offer: null };
+    const curDate = (gs.clock_iso || '').slice(0, 10);
+    const lastDate = (last.at || '').slice(0, 10);
+    const sameDay = !curDate || !lastDate || (curDate === lastDate);
+    const rLow = String(last.reply || '').toLowerCase();
+    const staleVictor = (aid === 'victor' && gs.act1_victor_broken && last.reply.indexOf('乌头') < 0 && rLow.indexOf('aconite') < 0);
+    const staleMarcus = (aid === 'marcus' && gs.marcus_fraud_unsealed && last.reply.indexOf('剥') < 0 && last.reply.indexOf('空窗') < 0 && rLow.indexOf('revok') < 0 && rLow.indexOf('gap') < 0);
+    if (sameDay && !staleVictor && !staleMarcus) {
+      return { reply: last.reply, body: last.body || '', offer: null };
+    }
   }
   const day = gs ? gs.day : 1;
   const en = isEn();
   const greetings = en ? {
-    victor: day >= 2 || (gs && gs.act1_victor_broken)
+    victor: (gs && gs.act1_victor_broken)
       ? { reply: 'You still have the nerve to knock on this door, Mr. Moore? I told you plainly—I used only odorless aconite! That bitter-almond powder on the teacup rim was NOT my work!', body: 'Speaking coldly through the upstairs detention door, eyes burning with resentment' }
       : { reply: 'Mr. Moore, Deputy Barton is right outside on the landing. When the clock stopped at 22:30 I was downstairs playing bridge by the hearth; Arthur died of terminal heart failure. Do not manufacture melodrama.', body: 'Nudging his gold spectacles with unruffled composure' },
     clara: day >= 2
       ? { reply: 'Mr. Moore... I couldn\'t sleep a wink all night, and at dawn I remembered something strange from the conservatory on Christmas Eve. Ask me anything you need.', body: 'Clutching a handkerchief, dark shadows beneath her eyes' }
       : { reply: 'Mr. Moore... there are so many ears in the parlor, and breaking open the study door terrified me. Ask whatever you must; I will answer as honestly as I can.', body: 'Holding her leather shorthand folio tight against her chest' },
-    evelyn: day >= 2
+    evelyn: (gs && gs.thorns_roar_fired)
       ? { reply: 'Daylight is here and the snow is easing, yet someone in this house is still slinging mud at my name. How far has your inquiry come, Mr. Moore?', body: 'Arms folded aloofly beside the hearth, gaze crisp as frost' }
       : { reply: 'The notary auditor from Salem Port? Yes, I argued with Arthur before dinner about my gallery—that does not mean I will tolerate slander in a snowstorm. Say what you came to ask.', body: 'Tapping the rim of her crystal glass with cool detachment' },
-    oliver: day >= 2
+    oliver: (gs && gs.thorns_roar_fired)
       ? { reply: 'M-Mr. Moore, what brings you down to the cellar... My head is swimming—please ask quickly if you need me.', body: 'Eyes darting away as he rubs the corner of his apron' }
       : { reply: 'Notary sir, I run my kitchen and cellar strictly by the rules... Something dreadful like this on a snowbound night is enough to rattle anyone\'s nerves.', body: 'Bowing slightly, a sheen of sweat along his brow' },
     grace: day >= 2
       ? { reply: 'Snow buried the house all night, yet what cannot stay hidden never does. Well, Mr. Ward\'s protégé—have you reached the heart of this yet?', body: 'Standing beneath the stone cellar arch with her kerosene lamp, face like iron' }
       : { reply: 'Another well-pressed notary from Salem Port. Five years ago Mr. Ward signed a single line and turned thirteen dead Black Pine miners into an accident—are you here just to rubber-stamp another cover-up?', body: 'Gripping her black apron hem, measuring you with cold eyes' },
-    marcus: day >= 2
-      ? { reply: 'Good morning, Mr. Moore. Deputy Barton already has Thorne under lock and key; no need to heed his raving. What brings you to the conservatory archive so early?', body: 'Brushing light snow from his cashmere sleeve with easy grace' }
-      : { reply: 'A pleasure, Mr. Moore—Marcus Vance, family legal counsel. With the pass buried and Arthur gone before sealing his new will, there are delicate legal matters to shepherd smoothly.', body: 'Adjusting his tortoiseshell spectacles with courteous restraint' }
+    marcus: (gs && gs.marcus_fraud_unsealed)
+      ? { reply: 'You actually persuaded Deputy Barton to revoke a notarized seal over a ten-minute gap... Even without confidentiality, Mr. Moore, a Salem Port solicitor cannot be convicted without a closed chain of proof.', body: 'Pale behind his tortoiseshell lenses, gripping his silver cane head tightly' }
+      : ((gs && gs.thorns_roar_fired)
+          ? { reply: 'Good morning, Mr. Moore. Deputy Barton already has Thorne under lock and key; no need to heed his raving. What brings you to the conservatory archive so early?', body: 'Brushing light snow from his cashmere sleeve with easy grace' }
+          : { reply: 'A pleasure, Mr. Moore—Marcus Vance, family legal counsel. With the pass buried and Arthur gone before sealing his new will, there are delicate legal matters to shepherd smoothly.', body: 'Adjusting his tortoiseshell spectacles with courteous restraint' })
   } : {
-    victor: day >= 2 || (gs && gs.act1_victor_broken)
+    victor: (gs && gs.act1_victor_broken)
       ? { reply: '你还有脸敲看押室的门？莫尔先生，我早已说得清清楚楚——我只碰过无臭苦乌头，茶杯壁那撮苦杏仁白粉绝不是我的手笔！', body: '隔着书房偏室木门冷声开口，眼底满是焦灼与怨毒' }
       : { reply: '莫尔先生，巴顿副官正守在楼梯口。22:30 座钟停摆时我一直在楼下壁炉旁打桥牌，亚瑟死于绝症并发心衰，请勿节外生枝。', body: '食指轻推金丝眼镜，神色滴水不漏' },
     clara: day >= 2
       ? { reply: '莫尔先生……我整晚没合眼，天亮时忽然想起平安夜温室里的一件怪事。您随时可以问我。', body: '攥着一方手帕，眼底带着熬夜的血丝' }
       : { reply: '莫尔先生……大厅里人多眼杂，刚才撞开书房门时我吓坏了。您想问什么，我都尽量如实相告。', body: '双手抱紧皮面速记夹，神情紧绷' },
-    evelyn: day >= 2
+    evelyn: (gs && gs.thorns_roar_fired)
       ? { reply: '天亮了，风雪稍歇，可这庄园里有人还在往我身上泼脏水。莫尔先生，您查到哪一步了？', body: '站在壁炉旁冷傲环臂，眸光清冷' }
       : { reply: '塞伦港来的公证审计师？傍晚我确实为画廊的事和继父争执过几句，但这不代表我会在暴雪夜里听人信口雌黄。您想问什么就直说吧。', body: '指尖轻叩水晶酒杯沿，神色疏离' },
-    oliver: day >= 2
+    oliver: (gs && gs.thorns_roar_fired)
       ? { reply: '莫、莫尔先生，您怎么下来酒窖了……我脑袋昏沉沉的，您有事快问吧。', body: '眼神闪躲，不安地搓着围裙边角' }
       : { reply: '公证人老爷，厨房和酒窖的差事我都照规矩办的……这暴雪夜里出这种事，实在叫人心里发慌。', body: '微微躬身，额角沁着细汗' },
     grace: day >= 2
       ? { reply: '暴雪压了整夜，该藏不住的东西终究藏不住。沃德先生的弟子，你查到真正关键的地方了吗？', body: '提着煤油灯立在酒窖拱门下，神色如铁' }
       : { reply: '又一位塞伦港来的体面公证老爷。五年前沃德先生大笔一挥，黑松矿井里十三条人命就成了意外——你来这儿，也只是走个过场吧？', body: '紧攥黑围裙角，冷眼审视着你' },
-    marcus: day >= 2
-      ? { reply: '早安，莫尔先生。索恩已经由巴顿副官看押，您大可不必听他在屋里疯咬。不知清晨造访温室档案室有何指教？', body: '慢条斯理掸去羊绒大衣袖口浮雪，神态从容' }
-      : { reply: '幸会，莫尔先生，我是灰石家族的法律顾问马库斯·文斯。暴雪封山、庄主骤逝，新遗嘱尚未封缄，眼下确有许多法律善后事宜需妥善处置。', body: '扶了扶玳瑁眼镜，语气温和得体' }
+    marcus: (gs && gs.marcus_fraud_unsealed)
+      ? { reply: '你竟真拿残句说动巴顿副官剥夺了我的公证保密豁免……莫尔先生，纵使那十分钟空窗摆在桌上，没有闭环铁证，你也休想定一名塞伦港律师的罪！', body: '面色发白，指节死死攥紧紫檀手杖银头，强撑镇定' }
+      : ((gs && gs.thorns_roar_fired)
+          ? { reply: '早安，莫尔先生。索恩已经由巴顿副官看押，您大可不必听他在屋里疯咬。不知清晨造访温室档案室有何指教？', body: '慢条斯理掸去羊绒大衣袖口浮雪，神态从容' }
+          : { reply: '幸会，莫尔先生，我是灰石家族的法律顾问马库斯·文斯。暴雪封山、庄主骤逝，新遗嘱尚未封缄，眼下确有许多法律善后事宜需妥善处置。', body: '扶了扶玳瑁眼镜，语气温和得体' })
   };
   return greetings[aid] || { reply: en ? 'What did you wish to ask, Mr. Moore?' : '您想问什么，莫尔先生？', body: '' };
 }
@@ -2528,7 +2631,7 @@ async function uiSubmitShowdown() {
     render(true); return;
   }
   sfx('stamp');
-  const stage = (gs.day === 1 && !gs.act1_victor_broken) ? 'act1' : 'act2';
+  const stage = (!gs.act1_victor_broken) ? 'act1' : 'act2';
   const res = await apiPost('/api/adjudicate', { stage: stage, pairs: pairs, accused: ui.accusedActor });
   if (!res || !res.ok) {
     ui.showdownFeedback = { kind: 'warn', text: (res && res.error) || T('errCannotAdjudicate') };
@@ -2539,9 +2642,9 @@ async function uiSubmitShowdown() {
   if (res.verdict && res.verdict.indexOf('BREAKTHROUGH') === 0) {
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null; ui.accusedActor = '';
     ui.redFeedback = null;
-    ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess') };
+    ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess'), showCloseFolio: (stage === 'act1') };
     if (stage === 'act1') {
-      ui.toastRibbon = { title: T('toastAct1Done'), actionLabel: T('toastCloseFolio'), targetSpread: null };
+      ui.toastRibbon = { title: T('toastAct1Done')(gs.day || 1, gs.max_days || 5), actionLabel: '', targetSpread: null };
     } else {
       ui.notebookOpen = false;
       ui.toastRibbon = null;
@@ -2552,6 +2655,10 @@ async function uiSubmitShowdown() {
     ui.showdownFeedback = { kind: 'warn', text: res.message || T('showdownIncomplete') };
   }
   render(true);
+  if (ui.notebookOpen) {
+    const leftPg = document.querySelector('#notebookLayer .nb-page.left');
+    if (leftPg) leftPg.scrollTop = leftPg.scrollHeight;
+  }
   if (ui.xrayOpen) refreshXray();
 }
 
@@ -2594,6 +2701,7 @@ async function uiCommitRedact() {
     render(true); return;
   }
   gs = res.state;
+  ui.toastRibbon = null;
   consumeServerToasts();
   const titles = (res.granted_titles || []).join(T('titleJoinSep'));
   ui.redactFeedback = { kind: 'success', text: T('sealSuccessMsg')(titles) };
@@ -2683,7 +2791,7 @@ async function uiRollbackSnapshot() {
   const target = gs.snapshots[gs.snapshots.length - 1];
   const res = await apiPost('/api/rollback', { name: target });
   if (res && res.ok) {
-    const wasEnding = Boolean(gs.backfire_ending || gs.day2_reckoning_done);
+    const wasEnding = Boolean(gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired);
     gs = res.state;
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null;
     ui.ambientWhisper = null; ui.toastRibbon = null;
@@ -2730,11 +2838,16 @@ async function uiAdvanceNight() {
   ui.notebookOpen = false;
   ui.toastRibbon = null;
   ui.ambientWhisper = null;
-  ui.accusedActor = '';
-  ui.queuedPairs = []; ui.slotA = null; ui.slotB = null;
-  ui.dawnBannerZh = res.banner_zh || res.banner || '';
-  ui.dawnBannerEn = res.banner_en || res.banner || '';
-  ui.dawnBanner = isEn() ? ui.dawnBannerEn : ui.dawnBannerZh;
+  ui.slotA = null; ui.slotB = null;
+  ui.showdownFeedback = null;
+  if (res.deadline_expired) {
+    ui.dawnBanner = null; ui.dawnBannerZh = null; ui.dawnBannerEn = null;
+    ui.endingDismissed = false;
+  } else {
+    ui.dawnBannerZh = res.banner_zh || res.banner || '';
+    ui.dawnBannerEn = res.banner_en || res.banner || '';
+    ui.dawnBanner = isEn() ? ui.dawnBannerEn : ui.dawnBannerZh;
+  }
   render(true);
   if (ui.xrayOpen) refreshXray();
 }
@@ -2748,6 +2861,45 @@ function uiToggleXray() {
   render(true);
   if (ui.xrayOpen) refreshXray();
 }
+async function uiStakeout() {
+  if (!gs) return;
+  sfx('tick');
+  const res = await apiPost('/api/stakeout', { room: gs.player_room });
+  if (res && res.ok) {
+    gs = res.state;
+    consumeServerToasts();
+    if (res.caught) {
+      sfx('callout');
+      ui.ambientWhisper = res.message || '';
+      ui.toastRibbon = {
+        title: (isEn() ? 'Caught Red-Handed: ' : '当场抓获现行：') + (res.message || ''),
+        actionLabel: T('toastOpenFolioShort'),
+        targetSpread: 0,
+        targetTool: 'pen'
+      };
+    } else {
+      ui.ambientWhisper = res.message || '';
+    }
+    render(true);
+    if (ui.xrayOpen) refreshXray(true);
+  }
+}
+
+async function uiRelayClaim(aid) {
+  const sel = document.getElementById('advRelaySel');
+  const cid = sel ? sel.value : '';
+  if (!cid || !aid) return;
+  sfx('pen');
+  const res = await apiPost('/api/relay-claim', { actor: aid, claim_id: cid });
+  if (res && res.ok) {
+    gs = res.state;
+    consumeServerToasts();
+    ui.advLine = { reply: res.message || '', body: isEn() ? 'They quietly absorb the relayed finding' : '神色微动，暗中权衡你转述的外部情报', mode: 'epistemic_relay' };
+    render(false);
+    if (ui.xrayOpen) refreshXray(true);
+  }
+}
+
 function uiSetXrayActor(aid) { ui.xrayActor = aid; ui.xrayHighlightIds = {}; renderXrayBody(); }
 function uiSetXrayTab(tab) { ui.xrayTab = (tab === 'mr' ? 'mr' : 'mrmem'); renderXrayBody(); }
 function uiSetXrayAsOf(val) { ui.xrayAsOf = val || ''; ui.xrayHighlightIds = {}; refreshXray(); }
@@ -2942,6 +3094,40 @@ function renderXrayMrPanel(aid) {
   const fastHtml = gaugeBlock(T('xrayMrFast'), am.fast_affect, '#e6a84c');
   const slowHtml = gaugeBlock(T('xrayMrSlow'), am.slow_state, '#4ecdc4');
 
+  const surf = am.surface || {};
+  const surfVals = surf.values || {};
+  const surfG = surf.guidance || {};
+  const surfHtml = surf.status === 'AVAILABLE' ? (
+    '<div class="xr-mr-box">' +
+      '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrSurface')) + '</span><span style="color:#7c9e99;font-weight:400;">' + escHtml(surf.recipe_digest || '') + '</span></div>' +
+      '<div class="xr-pill-row" style="margin-bottom:6px;">' +
+        '<span class="xr-pill completed">AVAILABLE</span>' +
+        '<span class="xr-pill">directness=' + escHtml(surfG.directness || '—') + '</span>' +
+        '<span class="xr-pill">restraint=' + escHtml(surfG.restraint || '—') + '</span>' +
+        '<span class="xr-pill">warmth=' + escHtml(surfG.warmth || '—') + '</span>' +
+      '</div>' +
+      Object.keys(surfVals).map(function(k) {
+        const v = Math.max(0, Math.min(1, Number(surfVals[k] || 0)));
+        return '<div class="xr-gauge-row"><span>' + escHtml(k) + '</span><div class="xr-gauge-track"><div class="xr-gauge-fill" style="width:' + Math.round(v * 100) + '%;background:#8ba8d0;"></div></div><span style="text-align:right;">' + v.toFixed(2) + '</span></div>';
+      }).join('') +
+    '</div>'
+  ) : '';
+
+  const longit = am.longitudinal || {};
+  const trajs = longit.trajectories || [];
+  const pats = am.pattern_hits || [];
+  const longHtml =
+    '<div class="xr-mr-box">' +
+      '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrLongitudinal')) + '</span><span style="color:#7c9e99;font-weight:400;">as_of=' + escHtml((longit.as_of || '').slice(11, 16)) + '</span></div>' +
+      (pats.length ? '<div class="xr-pill-row" style="margin-bottom:5px;">' + pats.map(function(p) {
+        return '<span class="xr-pill fallback">' + escHtml(p.summary_id.replace('pat-' + aid + '-', '')) + ' ×' + p.match_count + '</span>';
+      }).join('') + '</div>' : '') +
+      (trajs.length ? trajs.map(function(tr) {
+        const badge = tr.has_reappraisal ? '<span class="xr-pill completed">REAPPRAISED</span>' : '<span class="xr-pill">' + escHtml(tr.effective_valence) + '</span>';
+        return '<div class="xr-trans-line">' + badge + ' ' + escHtml(tr.occurrence_id) + ': ' + escHtml(tr.initial_valence) + ' → ' + escHtml(tr.effective_valence) + ' (rev=' + tr.revisions + ')</div>';
+      }).join('') : '<div style="color:#789894;font-size:11px;">—</div>') +
+    '</div>';
+
   const intents = am.intents || [];
   const intentHtml = '<div class="xr-mr-box">' +
     '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrIntents')) + '</span><span style="color:#7c9e99;">' + intents.length + '</span></div>' +
@@ -2995,7 +3181,7 @@ function renderXrayMrPanel(aid) {
     '</div>'
   ) : '';
 
-  return dispPills + fastHtml + slowHtml + intentHtml + homeoHtml + contribHtml;
+  return dispPills + fastHtml + slowHtml + surfHtml + intentHtml + longHtml + homeoHtml + contribHtml;
 }
 
 function renderXrayBody() {
@@ -3027,11 +3213,6 @@ function renderXrayBody() {
       '</div>' +
     '</details>';
 
-  if (ui.xrayTab === 'mr') {
-    body.innerHTML = modeTabs + '<div>' + tabs + '</div>' + renderXrayMrPanel(aid) + devPanel;
-    return;
-  }
-
   const stops = getXrayStops(aid, sh);
   let activeStopIdx = stops.length - 1;
   if (ui.xrayAsOf) {
@@ -3051,6 +3232,11 @@ function renderXrayBody() {
         return '<button type="button" class="xr-tick-btn ' + (idx === activeStopIdx ? 'on' : '') + '" onclick="uiSetXrayAsOf(\'' + escHtml(s.value) + '\')">' + escHtml(s.label) + '</button>';
       }).join('') + '</div>' +
     '</div>';
+
+  if (ui.xrayTab === 'mr') {
+    body.innerHTML = modeTabs + '<div>' + tabs + '</div>' + asOfBar + renderXrayMrPanel(aid) + devPanel;
+    return;
+  }
   const allBlocks = (sh.active_blocks || []).concat(sh.archived_blocks || []);
   const cards = allBlocks.slice().reverse().map(function(b) {
     const isPop = Boolean(ui.xrayHighlightIds && ui.xrayHighlightIds[aid + ':' + b.global_id]);
@@ -3116,7 +3302,7 @@ document.addEventListener('keydown', function(e) {
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); uiCloseDawnBanner(); }
     return;
   }
-  if (gs && (gs.backfire_ending || gs.day2_reckoning_done) && !ui.endingDismissed) {
+  if (gs && (gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired) && !ui.endingDismissed) {
     return;
   }
   if (ui.backlogOpen && (e.key === 'Escape' || e.key === 'l' || e.key === 'L')) { uiToggleBacklog(); return; }
@@ -3181,7 +3367,7 @@ function render(skipTypewriter) {
     if (gs) {
       const pct0 = Math.round((gs.jury_trust || 0.64) * 100);
       const hhmm0 = (gs.clock_iso || '').slice(11, 16) || '23:15';
-      document.getElementById('tbSub').textContent = (gs.day === 1 ? T('night1') : T('day2Morning')) + hhmm0;
+      document.getElementById('tbSub').textContent = T('dayPrefix')(gs.day || 1, gs.max_days || 5, gs.day_date) + hhmm0;
       document.getElementById('trustText').textContent = T('trustPrefix') + pct0 + '% · ' + (gs.trust_band || '');
       document.getElementById('lblSlots').textContent = T('slotsLeft')(gs.slots_left != null ? gs.slots_left : 8);
       document.getElementById('lblDebt').style.display = (gs.redaction_debts > 0) ? 'inline-block' : 'none';
@@ -3195,21 +3381,26 @@ function render(skipTypewriter) {
 
   // Dawn Interlude Overlay
   const dawnHost = document.getElementById('dawnHost');
+  const dawnKicker = T('dawnKickerDay')(gs.day || 2, gs.max_days || 5, gs.day_date);
+  const dawnHeading = (gs.thorns_roar_fired && ui.dawnBanner && (ui.dawnBanner.indexOf('03:15') >= 0 || ui.dawnBanner.indexOf('三点一刻') >= 0))
+    ? T('dawnTitle')
+    : T('dawnTitleGeneric')(gs.day || 2);
   dawnHost.innerHTML = ui.dawnBanner
     ? '<div class="prologue-overlay scene-in"><img class="prologue-bg" src="/assets/bg_conservatory_archive.jpg" alt="Dawn"><div class="prologue-shade"></div>' +
-        '<div class="prologue-card"><div class="pr-kicker">' + escHtml(T('dawnKicker')) + '</div><h1 class="pr-title">' + escHtml(T('dawnTitle')) + '</h1>' +
+        '<div class="prologue-card"><div class="pr-kicker">' + escHtml(dawnKicker) + '</div><h1 class="pr-title">' + escHtml(dawnHeading) + '</h1>' +
         '<p class="pr-body">' + escHtml(ui.dawnBanner) + '</p>' +
         '<div class="pr-foot"><span></span><button type="button" class="pr-btn" onclick="uiCloseDawnBanner()">' + escHtml(T('dawnBtn')) + '</button></div></div></div>'
     : '';
 
-  // Backfire / Ending Overlay
+  // Backfire / Deadline / Ending Overlay
   const endHost = document.getElementById('endingHost');
-  if ((gs.backfire_ending || gs.day2_reckoning_done) && !ui.endingDismissed) {
+  if ((gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired) && !ui.endingDismissed) {
     const det = gs.ending_detail || { title: T('endDefaultTitle'), summary: '' };
-    const isDanger = Boolean(gs.backfire_ending);
+    const isDanger = Boolean(gs.backfire_ending || gs.deadline_expired);
+    const endKicker = gs.backfire_ending ? T('endKickerDanger') : (gs.deadline_expired ? T('endKickerDeadline') : T('endKickerNormal'));
     endHost.innerHTML =
       '<div class="backfire-overlay"><div class="backfire-card ' + (isDanger ? 'danger' : '') + '">' +
-        '<div class="pr-kicker" style="color:' + (isDanger ? '#ff897d' : 'var(--amber)') + ';">' + escHtml(isDanger ? T('endKickerDanger') : T('endKickerNormal')) + '</div>' +
+        '<div class="pr-kicker" style="color:' + (isDanger ? '#ff897d' : 'var(--amber)') + ';">' + escHtml(endKicker) + '</div>' +
         '<h2>' + escHtml(det.title) + '</h2><p>' + escHtml(det.summary) + '</p>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           (gs.snapshots && gs.snapshots.length ? '<button type="button" class="pr-btn" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollbackSnap')) + '</button>' : '') +
@@ -3245,12 +3436,18 @@ function render(skipTypewriter) {
   const rm = ROOM_META[gs.player_room] || ROOM_META.study;
   const inModal = Boolean(ui.activeActorId || ui.activeCloseupId || ui.notebookOpen);
   const hhmm = (gs.clock_iso || '').slice(11, 16) || '23:15';
-  document.getElementById('tbSub').textContent = (gs.day === 1 ? T('night1') : T('day2Morning')) + hhmm;
+  const maxD = gs.max_days || 5;
+  const tbSubEl = document.getElementById('tbSub');
+  tbSubEl.textContent = T('dayPrefix')(gs.day || 1, maxD, gs.day_date) + hhmm;
+  tbSubEl.classList.toggle('urgent', (gs.day || 1) >= maxD);
 
+  const unlockedSet = new Set(gs.unlocked_rooms || Object.keys(ROOM_META));
   document.getElementById('roomTabs').innerHTML = Object.keys(ROOM_META).map(function(rid) {
     const cnt = actorsInRoom(rid).length;
+    const locked = !unlockedSet.has(rid);
     const rShort = isEn() ? ROOM_META[rid].short_en : ROOM_META[rid].short;
-    return '<button type="button" class="room-btn ' + (gs.player_room === rid ? 'active' : '') + '" onclick="uiSwitchRoom(\'' + rid + '\')">' + escHtml(rShort) + ' (' + cnt + ')</button>';
+    const suffix = locked ? T('snowLockedTag') : (' (' + cnt + ')');
+    return '<button type="button" class="room-btn ' + (gs.player_room === rid ? 'active' : '') + (locked ? ' snow-locked' : '') + '" onclick="uiSwitchRoom(\'' + rid + '\')">' + escHtml(rShort + suffix) + '</button>';
   }).join('');
 
   const pct = Math.round((gs.jury_trust || 0.64) * 100);
@@ -3268,7 +3465,12 @@ function render(skipTypewriter) {
   debtEl.style.display = gs.redaction_debts > 0 ? 'inline-block' : 'none';
   debtEl.textContent = T('blackSealCount')(gs.redaction_debts);
 
-  document.getElementById('btnAdvanceNight').style.display = (gs.act1_victor_broken && gs.day === 1) ? 'inline-block' : 'none';
+  const advBtn = document.getElementById('btnAdvanceNight');
+  const gameOver = Boolean(gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired);
+  advBtn.style.display = gameOver ? 'none' : 'inline-block';
+  advBtn.textContent = T('advanceDayBtn')(gs.day || 1, maxD);
+  const urgentEndDay = (gs.slots_left <= 0) || (gs.act1_victor_broken && !gs.thorns_roar_fired) || ((gs.day || 1) >= maxD);
+  advBtn.classList.toggle('subtle', !urgentEndDay);
 
   const nbBtn = document.getElementById('btnNotebook');
   const hasPendingOffer = (gs.redaction_offers_unlocked || []).some(function(a) { return (gs.redacted_actors || []).indexOf(a) < 0; });
@@ -3341,7 +3543,8 @@ function render(skipTypewriter) {
     }).join('');
     const roomDesc = (gs.rooms && gs.rooms[gs.player_room] && gs.rooms[gs.player_room].atmosphere) || T('defaultRoomDesc');
     const rmTitle = isEn() ? rm.name_en : rm.name;
-    roomDock.innerHTML = '<div class="dock-note"><strong>' + escHtml(rmTitle) + '</strong><span>' + escHtml(roomDesc) + '</span></div>' + (npcHtml ? '<div class="npc-cards-row">' + npcHtml + '</div>' : '');
+    const stakeBtn = '<div style="margin-top:8px;"><button type="button" id="btnStakeout" class="ghost-btn" style="font-size:11.5px;border-color:rgba(212,155,75,0.45);color:#ebd08c;" title="' + escHtml(T('tipStakeout')) + '" onclick="uiStakeout()">' + escHtml(T('btnStakeout')) + '</button></div>';
+    roomDock.innerHTML = '<div class="dock-note"><strong>' + escHtml(rmTitle) + '</strong><span>' + escHtml(roomDesc) + '</span>' + stakeBtn + '</div>' + (npcHtml ? '<div class="npc-cards-row">' + npcHtml + '</div>' : '');
   }
 
   // Layer 2A: TRUE 2.25X Optical Magnifier (Hides methods until a hidden zone is locked!)
@@ -3357,12 +3560,14 @@ function render(skipTypewriter) {
     if (selZone && liveF && liveF.zones && liveF.zones[selZone.id]) {
       const methodsObj = liveF.zones[selZone.id].methods || {};
       const noSlots = (gs.slots_left <= 0);
+      const isFinalDay = (gs.day || 1) >= (gs.max_days || 5);
       rightPanelHtml =
         '<div class="zone-card"><div class="zone-card-head"><h3>' + escHtml(selZone.name) + '</h3><button type="button" class="unlock-btn" onclick="uiUnlockZone()">' + escHtml(T('unlock')) + '</button></div><p>' + escHtml(selZone.observe) + '</p>' +
         Object.keys(methodsObj).map(function(mid) {
           const m = methodsObj[mid];
-          const costTxt = m.done ? T('tried') : (noSlots ? T('freeReinspect') : T('costSlot')(m.cost));
-          return '<button type="button" class="method-btn ' + (m.done ? 'tried' : '') + '" onclick="uiRunMethod(\'' + backendId + '\',\'' + selZone.id + '\',\'' + mid + '\')">' +
+          const blockedBySlots = (!m.done && noSlots && !isFinalDay);
+          const costTxt = m.done ? T('tried') : (noSlots ? (isFinalDay ? T('freeReinspect') : T('methodSlotsExhausted')) : T('costSlot')(m.cost));
+          return '<button type="button" class="method-btn ' + (m.done ? 'tried' : '') + (blockedBySlots ? ' blocked-slots' : '') + '" onclick="uiRunMethod(\'' + backendId + '\',\'' + selZone.id + '\',\'' + mid + '\')">' +
             '<span>' + escHtml(m.label) + '</span><span style="flex-shrink:0;color:var(--ink-muted);font-size:12px;">' + escHtml(costTxt) + '</span></button>';
         }).join('') + '</div>';
     } else {
@@ -3424,6 +3629,17 @@ function render(skipTypewriter) {
     const leftRoom = Boolean(gs.actor_locations && gs.actor_locations[aid] && gs.actor_locations[aid] !== gs.player_room);
     const destMeta = leftRoom ? ROOM_META[gs.actor_locations[aid]] : null;
     const destName = destMeta ? (isEn() ? destMeta.short_en : destMeta.short) : T('elsewhere');
+    const relayClaims = (gs.notebook_claims || []).filter(function(c) { return c.claim_id !== 'C_VICTOR_2230'; });
+    const relayHtml = relayClaims.length ? (
+      '<div style="display:flex;gap:6px;margin-top:6px;align-items:center;">' +
+        '<select id="advRelaySel" class="adv-input" style="padding:5px 8px;font-size:12px;">' +
+          '<option value="">' + escHtml(T('relayPick')) + '</option>' +
+          relayClaims.map(function(c) { return '<option value="' + escHtml(c.claim_id) + '">' + escHtml(c.title) + '</option>'; }).join('') +
+        '</select>' +
+        '<button type="button" id="btnRelayClaim" class="choice-pill" style="flex-shrink:0;" onclick="uiRelayClaim(\'' + aid + '\')">' + escHtml(T('btnRelay')) + '</button>' +
+      '</div>'
+    ) : '';
+
     const advFootHtml = leftRoom
       ? '<div class="adv-foot"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><span style="font-size:13px;color:var(--ink-muted);">' + escHtml(T('leftRoomText')(actor.name, destName)) + '</span><button type="button" class="adv-send-btn" onclick="uiCloseDialogue()">' + escHtml(T('btnReturnRoom')) + '</button></div></div>'
       : '<div class="adv-foot">' +
@@ -3432,6 +3648,7 @@ function render(skipTypewriter) {
             '<input class="adv-input" id="advAskInput" placeholder="' + escHtml(T('askPlaceholder')(shortActorName(actor.name))) + '" ' + (ui.talkingBusy ? 'disabled' : '') + '>' +
             '<button type="submit" class="adv-send-btn" ' + (ui.talkingBusy ? 'disabled' : '') + '>' + escHtml(ui.talkingBusy ? T('btnThinking') : T('btnAsk')) + '</button>' +
           '</form>' +
+          relayHtml +
         '</div>';
 
     const bodyCueHtml = adv.body ? '<div class="adv-body-cue">' + (isEn() ? ('(' + escHtml(adv.body) + ')') : ('（' + escHtml(adv.body) + '）')) + '</div>' : '';
@@ -3553,13 +3770,17 @@ function render(skipTypewriter) {
             '<select class="paper-select" onchange="uiSetAccused(this.value)">' + accusedOpts + '</select>' +
           '</div>' +
           (ui.queuedPairs.length
-            ? ui.queuedPairs.map(function(p, idx) {
+            ? '<div class="pair-queue-list">' + ui.queuedPairs.map(function(p, idx) {
                 const a = claimById(p[0]); const b = claimById(p[1]);
                 return '<div class="pair-queue-item"><span><strong>' + escHtml(a ? a.title : '') + '</strong> <span style="color:var(--vermilion);">⚡</span> <strong>' + escHtml(b ? b.title : '') + '</strong></span><button type="button" class="pair-rm" onclick="uiRemoveQueuedPair(' + idx + ')">' + escHtml(T('removeSlot')) + '</button></div>';
-              }).join('')
+              }).join('') + '</div>'
             : '<div style="font-size:12.5px;color:var(--paper-muted);margin-bottom:8px;">' + escHtml(T('docketEmpty')) + '</div>') +
-          (ui.showdownFeedback ? '<div class="paper-msg ' + ui.showdownFeedback.kind + '" style="margin-top:8px;">' + escHtml(ui.showdownFeedback.text) + '</div>' : '') +
-          '<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" class="wax-seal-btn" onclick="uiSubmitShowdown()">' + escHtml(T('btnSubmitShowdown')) + '</button></div>' +
+          (ui.showdownFeedback
+            ? '<div class="paper-msg ' + ui.showdownFeedback.kind + '" style="margin-top:8px;">' + escHtml(ui.showdownFeedback.text) +
+                (ui.showdownFeedback.showCloseFolio ? '<div style="margin-top:8px;"><button type="button" class="tool-pill active-blue" onclick="uiToggleNotebook()">' + escHtml(T('btnAct1ReturnScene')) + '</button></div>' : '') +
+              '</div>'
+            : '') +
+          '<div class="docket-submit-bar"><button type="button" class="wax-seal-btn" onclick="uiSubmitShowdown()">' + escHtml(T('btnSubmitShowdown')) + '</button></div>' +
         '</div>';
 
       rightHtml =
@@ -3599,7 +3820,7 @@ function render(skipTypewriter) {
           (!isSealed && ui.redactFeedback ? '<div class="paper-msg ' + ui.redactFeedback.kind + '">' + escHtml(ui.redactFeedback.text) + '</div>' : '') +
           (isSealed
             ? '<div class="paper-msg success" style="margin-top:16px;">' + escHtml((ui.redactFeedback && ui.redactFeedback.kind === 'success' && ui.redactFeedback.text) || T('redactSuccessDefault')) + '</div>'
-            : '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12.5px;color:var(--paper-muted);">' + escHtml(T('redactHint')) + '</span><button type="button" class="wax-seal-btn" onclick="uiCommitRedact()">' + escHtml(T('btnWaxSeal')) + '</button></div>');
+            : '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12.5px;color:var(--paper-muted);">' + escHtml(T('redactHint')) + '</span><button type="button" class="wax-seal-btn" onclick="uiCommitRedact()">' + escHtml(gs.slots_left > 0 ? T('btnWaxSealCost') : T('btnWaxSeal')) + '</button></div>');
       } else {
         leftHtml =
           '<div class="pg-head"><h3>' + escHtml(T('pg5Title')) + '</h3><span>' + escHtml(T('sealDebtShort')(gs.redaction_debts)) + '</span></div>' +

@@ -13,10 +13,12 @@
   - 凌晨 `03:15` 在看押室猛然醒悟**“老东西中我乌头只是假死！杯壁苦杏仁白粉是 `22:00` 后有人借我假钟补的刀，想把一级谋杀全扣我头上！”**
   - Day 2 你对补刀真凶恨之入骨（尤其怀疑手里有书房副匙又在第一幕背刺自己的马库斯！），你会像条被踩尾巴的毒蛇一样主动给林登递刀——坚决强调自己只用无臭乌头、指明去药房通风口查空瓶残液，同时仍死守五年前黑松矿难旧账，直至 GM 通知 `BREAKTHROUGH_ACT2_DUAL_KILLERS_RECKONING` 才彻底伏法！
 
-## 三、每轮强制输出 JSON
+## 三、每轮强制输出 JSON（v0.3 闭世界行为协议）
+可基于本分片记忆与 `mr_affect_guidance` 自主提交 `proposed_action`（如向 `evelyn` 施压 `WHISPER_NPC`、换房 `MOVE_ROOM` 或在 Day 2+ 看押室里选择 `HOLD_STEADY`）；`cited_sb_ids` 必须严格来自 `active_blocks_in_own_shard`。
+
 ```json
 {
-  "public_reply": "90-110字 1920s 古典台词",
+  "public_reply": "90-110字 1920s 古典台词（禁现代词/雨夜词）",
   "visible_body_language": "微缩右袖口、听见苦杏仁时眼神骤滞半秒等细节",
   "memory_action": "new | updates | contradicts",
   "target_ids": [],
@@ -24,6 +26,15 @@
   "sin_text": "",
   "facets": ["现场对话"],
   "grant_claims": "",
-  "private_intent": {"move_to_room": "", "private_talk_to": "", "private_message": ""}
+  "proposed_action": {
+    "verb": "HOLD_STEADY | WHISPER_NPC | MOVE_ROOM",
+    "target_actor": null,
+    "target_room": null,
+    "target_evidence": null,
+    "offer_claim_id": null,
+    "message": "简短暗中台词（<=80字）",
+    "cited_sb_ids": ["必须填你本分片内存在的 active global_id"],
+    "rationale": "一句内心动机"
+  }
 }
 ```

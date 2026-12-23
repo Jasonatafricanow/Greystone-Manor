@@ -249,7 +249,7 @@ class ClassifiedSignal:
 
 
 class DeterministicRuleAppraisalModel:
-    """Implements Mind-Runtime SemanticAppraisalModelPort deterministically."""
+    """Implements Mind-Runtime SemanticAppraisalModelPort deterministically (history-aware)."""
 
     def __init__(self, signal: ClassifiedSignal) -> None:
         self._signal = signal
@@ -262,16 +262,128 @@ class DeterministicRuleAppraisalModel:
         trusted_evidence_pool: tuple[str, ...],
     ) -> Any:
         from mind_runtime.contracts.appraisal import AppraisalModelProposal
+        from mind_runtime.contracts.historical import HistoricalContextBundle
 
         pool_set = set(trusted_evidence_pool)
-        grounded_refs = tuple(r for r in self._signal.evidence_refs if r in pool_set)
+        grounded_refs = list(r for r in self._signal.evidence_refs if r in pool_set)
+        meanings = list(self._signal.meanings)
+        salience = float(self._signal.salience)
+
+        # Read real HistoricalContextBundle pattern summaries (DECISION-030)
+        history = getattr(context, "history", None)
+        if isinstance(history, HistoricalContextBundle):
+            for summary in history.pattern_summaries:
+                if summary.match_count >= 2:
+                    if self._signal.event_kind == "unbacked_flattery":
+                        if "repeated_flattery_fatigue" not in meanings:
+                            meanings.append("repeated_flattery_fatigue")
+                        # Keep grounded_refs EMPTY for unbacked flattery so H6 holds!
+                    elif grounded_refs:
+                        if "recurring_probe_pattern" not in meanings:
+                            meanings.append("recurring_probe_pattern")
+                        salience = min(1.0, salience + 0.05)
+                        for mref in summary.matched_refs:
+                            if mref in pool_set and mref not in grounded_refs:
+                                grounded_refs.append(mref)
+
         return AppraisalModelProposal(
-            meanings=self._signal.meanings,
+            meanings=tuple(meanings),
             valence=self._signal.valence,
             relationship_relevance=self._signal.relationship_relevance,
-            salience=self._signal.salience,
+            salience=salience,
             appraisal_confidence=self._signal.confidence,
-            supporting_evidence_refs=grounded_refs,
+            supporting_evidence_refs=tuple(grounded_refs),
+        )
+
+
+class MRMemHistoricalContextProvider:
+    """Read-only HistoricalContextProvider backed by one actor's isolated MR-Mem shard."""
+
+    def __init__(
+        self,
+        *,
+        actor_id: str,
+        active_blocks: list[dict[str, Any]],
+        event_history: list[dict[str, Any]],
+        now_dt: datetime,
+    ) -> None:
+        self._actor_id = actor_id
+        self._active_blocks = active_blocks
+        self._event_history = event_history
+        self._now_dt = now_dt
+
+    def query(self, query: Any) -> Any:
+        from mind_runtime.contracts import (
+            HistoricalContextBundle,
+            HistoricalContextItem,
+            PatternMatchSummary,
+        )
+
+        scope = query.scope
+        origin = query.origin_runtime_id
+        episodes: list[HistoricalContextItem] = []
+        stable_facts: list[HistoricalContextItem] = []
+        rel_events: list[HistoricalContextItem] = []
+        source_refs: list[str] = []
+
+        for b in self._active_blocks[-10:]:
+            if b.get("lifecycle", "active") != "active":
+                continue
+            gid = str(b.get("global_id") or "")
+            if not gid:
+                continue
+            txt = str(b.get("text") or "").strip() or gid
+            facets = set(b.get("facets") or [])
+            item = HistoricalContextItem(
+                item_id=f"hist-{self._actor_id}-{gid}",
+                scope=scope,
+                external_id=gid,
+                kind="memory_sb",
+                proposition=txt[:180],
+                source_refs=(gid,),
+                confidence=0.9,
+                relevance_hint=0.8 if b.get("standing") else 0.6,
+            )
+            source_refs.append(gid)
+            if b.get("standing") or (facets & {"红笔指证", "双时态修正", "转述证词", "封口契约", "现行抓获"}):
+                stable_facts.append(item)
+            else:
+                episodes.append(item)
+
+        pattern_summaries: list[PatternMatchSummary] = []
+        for pq in query.pattern_queries:
+            matched_ev = [e for e in self._event_history if e.get("event_kind") == pq.signature]
+            count = len(matched_ev)
+            mrefs: list[str] = []
+            for e in matched_ev:
+                for r in (e.get("evidence_refs") or []):
+                    if r in source_refs and r not in mrefs:
+                        mrefs.append(r)
+            first_dt = parse_utc_iso(matched_ev[0]["at"]) if matched_ev else None
+            last_dt = parse_utc_iso(matched_ev[-1]["at"]) if matched_ev else None
+            pattern_summaries.append(
+                PatternMatchSummary(
+                    summary_id=f"pat-{self._actor_id}-{pq.signature}",
+                    scope=scope,
+                    origin_runtime_id=origin,
+                    match_count=count,
+                    first_seen_at=first_dt,
+                    last_seen_at=last_dt,
+                    matched_refs=tuple(mrefs[:4]),
+                    confidence=0.85 if count > 0 else 0.5,
+                )
+            )
+
+        return HistoricalContextBundle(
+            bundle_id=f"hbundle-{query.query_id}",
+            scope=scope,
+            origin_runtime_id=origin,
+            episodes=tuple(episodes[-4:]),
+            stable_facts=tuple(stable_facts[-4:]),
+            relationship_events=tuple(rel_events[-4:]),
+            pattern_summaries=tuple(pattern_summaries),
+            source_refs=tuple(dict.fromkeys(source_refs))[:8],
+            provider_trace=f"mrmem_shard:{self._actor_id}",
         )
 
 
@@ -433,6 +545,8 @@ class ActorMRInstance:
         from mind_runtime.intents.lifecycle import IntentLifecycleService
         from mind_runtime.intents.persistence import InMemoryIntentBackend
         from mind_runtime.intents.scheduler import IntentScheduler
+        from mind_runtime.surface.adapter import SurfaceProductionAdapter
+        from mind_runtime.surface.recipe import ALL_DECLARED_DYNAMICS_ROOTS, candidate_recipe
 
         self.actor_id = actor_id
         self.cfg = cfg
@@ -452,8 +566,10 @@ class ActorMRInstance:
             "event_only": EventOnlyPolicy(),
         }
         dim_profiles = []
+        declared_dim_names: set[str] = set()
         for d in cfg["dimensions"]:
             dim = d["dimension"]
+            declared_dim_names.add(dim)
             self.dim_tiers[dim] = d["tier"]
             self.dim_policies[dim] = policy_map[d["policy"]]
             dim_profiles.append(
@@ -469,6 +585,25 @@ class ActorMRInstance:
                     coupling_profile=tuple((k, float(v)) for k, v in d.get("coupling_profile") or []),
                 )
             )
+        # Mount canonical ADR-0031 Surface roots (`agent.affect.*`) directly on PersonaProfile
+        self.surface_roots: tuple[str, ...] = tuple(ALL_DECLARED_DYNAMICS_ROOTS)
+        for sroot in self.surface_roots:
+            if sroot not in declared_dim_names:
+                self.dim_tiers[sroot] = "surface_root"
+                self.dim_policies[sroot] = ContinuousReturnToBaselinePolicy()
+                dim_profiles.append(
+                    AffectiveDimensionProfile(
+                        dimension=sroot,
+                        baseline=0.25,
+                        initial_value=0.25,
+                        sensitivity=0.8,
+                        recovery_rate=0.0004,
+                        ceiling=1.0,
+                        floor=0.0,
+                        growth_profile=(),
+                        coupling_profile=(),
+                    )
+                )
         self.persona = PersonaProfile(
             persona_id=cfg["persona_id"],
             dimensions=tuple(dim_profiles),
@@ -476,6 +611,8 @@ class ActorMRInstance:
             behavioral_disposition=self.disposition,
             schema_version=2,
         )
+        self._surface_adapter = SurfaceProductionAdapter()
+        self._surface_recipe = candidate_recipe()
         self.dynamics = DynamicsEngine(persona=self.persona, policies=self.dim_policies)
         self.homeostasis = SalienceThresholdPolicy(
             config=FixedSalienceThresholdConfig(
@@ -512,6 +649,7 @@ class ActorMRInstance:
         self.current_affect: dict[str, float] = {
             p.dimension: float(p.initial_value) for p in self.persona.dimensions
         }
+        self._sync_surface_roots()
         self.state_version: int = 1
         self.step_seq: int = 0
         self.defer_counts: dict[str, int] = {}
@@ -520,7 +658,239 @@ class ActorMRInstance:
         self.homeostasis_log: list[dict[str, Any]] = []
         self.appraisal_log: list[dict[str, Any]] = []
         self.guard_log: list[dict[str, Any]] = []
+        self.event_history: list[dict[str, Any]] = []
+        self.longitudinal_records: list[dict[str, Any]] = self._seed_longitudinal_records()
+        self.last_surface: dict[str, Any] | None = None
+        self.last_patterns: list[dict[str, Any]] = []
         self.last_expression: str | None = None
+        self.project_surface(interaction_id=f"{actor_id}-init")
+
+    def _seed_longitudinal_records(self) -> list[dict[str, Any]]:
+        """Seed pre-ingest baseline appraisal records so occurrence reappraisals form real trajectories."""
+        seeds: dict[str, list[dict[str, Any]]] = {
+            "evelyn": [{
+                "record_id": "la-evelyn-seed-clara",
+                "relationship_id": "rel-lyndon-evelyn",
+                "source_occurrence_id": "occ-clara-2140-tea",
+                "source_refs": ["N5"],
+                "source_occurred_at": "2026-01-10T21:40:00Z",
+                "assessed_at": "2026-01-10T23:10:00Z",
+                "valence": "negative",
+                "verbal_repair_signal": False,
+                "behavioral_repair_signal": False,
+            }],
+            "grace": [{
+                "record_id": "la-grace-seed-ward",
+                "relationship_id": "rel-lyndon-grace",
+                "source_occurrence_id": "occ-black-pine-mine",
+                "source_refs": ["N1"],
+                "source_occurred_at": "2021-01-10T12:00:00Z",
+                "assessed_at": "2026-01-10T23:10:00Z",
+                "valence": "negative",
+                "verbal_repair_signal": False,
+                "behavioral_repair_signal": False,
+            }],
+            "marcus": [{
+                "record_id": "la-marcus-seed-trunk",
+                "relationship_id": "rel-lyndon-marcus",
+                "source_occurrence_id": "occ-cloakroom-trunk",
+                "source_refs": ["N4"],
+                "source_occurred_at": "2026-01-10T22:04:00Z",
+                "assessed_at": "2026-01-10T23:10:00Z",
+                "valence": "neutral",
+                "verbal_repair_signal": False,
+                "behavioral_repair_signal": False,
+            }],
+        }
+        return list(seeds.get(self.actor_id, []))
+
+    def _sync_surface_roots(self) -> None:
+        """Deterministically derive the 7 ADR-0031 Surface roots from detective affect state."""
+        a = self.current_affect
+        alarm = float(a.get("agent.alarm", 0.2))
+        agit = float(a.get("agent.agitation", 0.2))
+        susp = float(a.get("agent.suspicion_spike", 0.2))
+        trust = float(a.get("agent.player_trust", 0.25))
+        def_res = float(a.get("agent.defensive_resolve", 0.5))
+        guilt = float(a.get("agent.guilt_pressure", 0.25))
+        loyal = float(a.get("agent.alliance_loyalty", 0.25))
+
+        def _c(x: float) -> float:
+            return round(max(0.0, min(1.0, x)), 4)
+
+        a["agent.affect.anger"] = _c(alarm * 0.65 + agit * 0.35)
+        a["agent.affect.diligence_pressure"] = _c(def_res * 0.75 - agit * 0.45)
+        a["agent.affect.closeness_craving"] = _c(trust * 0.70 + loyal * 0.30)
+        a["agent.affect.sharing_urge"] = _c(trust * 0.65 + (1.0 - def_res) * 0.35)
+        a["agent.affect.curiosity"] = _c(susp * 0.70 + 0.15)
+        a["agent.affect.sadness"] = _c(guilt * 0.80)
+        a["agent.affect.longing"] = _c(loyal * 0.60 + trust * 0.25)
+
+    def project_surface(self, interaction_id: str) -> dict[str, Any]:
+        """Run upstream Mind-Runtime DeterministicSurfaceProjector (ADR-0031) + ExpressionMap."""
+        from mind_runtime.expression.expression_map import map_surface_to_qualitative_guidance
+        from mind_runtime.surface.recipe import (
+            CANDIDATE_RECIPE_DIGEST,
+            CANDIDATE_RECIPE_ID,
+            CANDIDATE_RECIPE_VERSION,
+        )
+
+        self._sync_surface_roots()
+        scope_d = {
+            "domain": "agent",
+            "agent_id": self.actor_id,
+            "persona_id": self.persona.persona_id,
+        }
+        owner_d = {
+            "owner_runtime_id": RUNTIME_ID,
+            "owner_persona_id": self.persona.persona_id,
+        }
+        proj_id = f"proj-{interaction_id}"
+        ref = f"interaction:{interaction_id}"
+
+        dim_defs = [
+            {
+                "dimension": p.dimension,
+                "baseline": p.baseline,
+                "initial_value": p.initial_value,
+                "sensitivity": p.sensitivity,
+                "recovery_rate": p.recovery_rate,
+                "ceiling": p.ceiling,
+                "floor": p.floor,
+                "growth_profile": [[k, v] for k, v in p.growth_profile],
+                "coupling_profile": [[k, v] for k, v in p.coupling_profile],
+            }
+            for p in self.persona.dimensions
+        ]
+        states_d = [
+            {
+                "dimension": p.dimension,
+                "state_id": f"rs-{self.actor_id}-{p.dimension}-v{self.state_version}",
+                "version": self.state_version,
+                "runtime_id": RUNTIME_ID,
+                "scope": scope_d,
+                "owner": owner_d,
+                "value": float(self.current_affect.get(p.dimension, p.initial_value)),
+                "value_type": "scalar",
+                "bounds": [p.floor, p.ceiling],
+            }
+            for p in self.persona.dimensions
+        ]
+        supplied = {
+            "runtime_id": RUNTIME_ID,
+            "scope": scope_d,
+            "owner": owner_d,
+            "interaction_or_tick_ref": ref,
+            "expected_source_projection_id": proj_id,
+            "evaluation_ref": f"eval-{interaction_id}",
+            "recipe": self._surface_recipe,
+            "recipe_bindings": [{
+                "recipe_id": CANDIDATE_RECIPE_ID,
+                "recipe_version": CANDIDATE_RECIPE_VERSION,
+                "recipe_digest": CANDIDATE_RECIPE_DIGEST,
+            }],
+            "persona": {
+                "persona_id": self.persona.persona_id,
+                "persona_version": self.persona.version,
+                "persona_content_digest": self.persona.persona_content_digest,
+                "content": {
+                    "persona_id": self.persona.persona_id,
+                    "profile_version": self.persona.version,
+                    "schema_version": 2,
+                    "behavioral_disposition": self.disposition.to_dict(),
+                    "dimensions": dim_defs,
+                },
+            },
+            "projected_dynamics": {
+                "runtime_id": RUNTIME_ID,
+                "scope": scope_d,
+                "owner": owner_d,
+                "interaction_or_tick_ref": ref,
+                "source_projection_id": proj_id,
+                "source_phase": "projected",
+                "persona_binding": {
+                    "persona_id": self.persona.persona_id,
+                    "persona_version": self.persona.version,
+                    "persona_content_digest": self.persona.persona_content_digest,
+                },
+                "states": states_d,
+            },
+        }
+        surf = self._surface_adapter.project(supplied)
+        if surf.status == "AVAILABLE" and surf.controls is not None:
+            guidance = map_surface_to_qualitative_guidance(surf)
+            summary = {
+                "status": "AVAILABLE",
+                "recipe_id": surf.controls["recipe_id"],
+                "recipe_version": surf.controls["recipe_version"],
+                "recipe_digest": surf.controls["recipe_digest"][:16],
+                "controls_id": surf.controls["controls_id"][:24],
+                "values": dict(surf.controls["values"]),
+                "guidance": guidance,
+            }
+        else:
+            summary = {
+                "status": str(surf.status),
+                "reasons": list(surf.reasons),
+                "values": {},
+                "guidance": {"directness": "moderate", "restraint": "moderate", "warmth": "moderate"},
+            }
+        self.last_surface = summary
+        return summary
+
+    def compute_longitudinal_view(self, as_of_iso: str | None = None) -> dict[str, Any]:
+        """Run upstream Mind-Runtime derive_longitudinal_affect_view() at virtual `as_of`."""
+        from mind_runtime.contracts.longitudinal_affect import (
+            LongitudinalAffectQuery,
+            LongitudinalAffectRecord,
+        )
+        from mind_runtime.emotional_transition.longitudinal import derive_longitudinal_affect_view
+
+        as_of_dt = parse_utc_iso(as_of_iso) if as_of_iso else self.clock.now()
+        typed_recs = [
+            LongitudinalAffectRecord(
+                record_id=r["record_id"],
+                relationship_id=r["relationship_id"],
+                source_occurrence_id=r.get("source_occurrence_id"),
+                source_refs=tuple(r.get("source_refs") or ()),
+                source_occurred_at=parse_utc_iso(r["source_occurred_at"]),
+                assessed_at=parse_utc_iso(r["assessed_at"]),
+                valence=r["valence"],
+                verbal_repair_signal=bool(r.get("verbal_repair_signal", False)),
+                behavioral_repair_signal=bool(r.get("behavioral_repair_signal", False)),
+            )
+            for r in self.longitudinal_records
+        ]
+        view = derive_longitudinal_affect_view(
+            typed_recs,
+            query=LongitudinalAffectQuery(
+                owner_scope=self.scope,
+                relationship_id=f"rel-lyndon-{self.actor_id}",
+                as_of=as_of_dt,
+            ),
+        )
+        return {
+            "as_of": as_of_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "total_occurrences": view.total_occurrence_count,
+            "raw_records": view.raw_record_count,
+            "positive": view.positive_count,
+            "negative": view.negative_count,
+            "neutral": view.neutral_count,
+            "recent_predominant": view.recent_segment.predominant_valence,
+            "streak": view.recent_segment.consecutive_valence_streak,
+            "streak_valence": view.recent_segment.streak_valence,
+            "repair_assessment": view.repair_evidence.repair_assessment,
+            "trajectories": [
+                {
+                    "occurrence_id": tr.occurrence_id,
+                    "has_reappraisal": tr.has_reappraisal,
+                    "initial_valence": tr.initial_valence,
+                    "effective_valence": tr.effective_valence,
+                    "revisions": len(tr.revisions),
+                }
+                for tr in view.revision_trajectories[-6:]
+            ],
+        }
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize full in-process MR state including versioned Intent history."""
@@ -566,6 +936,10 @@ class ActorMRInstance:
             "homeostasis_log": self.homeostasis_log[-24:],
             "appraisal_log": self.appraisal_log[-20:],
             "guard_log": self.guard_log[-16:],
+            "event_history": self.event_history[-40:],
+            "longitudinal_records": self.longitudinal_records[-40:],
+            "last_surface": self.last_surface,
+            "last_patterns": self.last_patterns[-8:],
             "last_expression": self.last_expression,
         }
 
@@ -580,6 +954,7 @@ class ActorMRInstance:
             p.dimension: float((data.get("current_affect") or {}).get(p.dimension, p.initial_value))
             for p in self.persona.dimensions
         }
+        self._sync_surface_roots()
         self.state_version = int(data.get("state_version", 1))
         self.step_seq = int(data.get("step_seq", 0))
         self.defer_counts = {str(k): int(v) for k, v in (data.get("defer_counts") or {}).items()}
@@ -588,6 +963,10 @@ class ActorMRInstance:
         self.homeostasis_log = list(data.get("homeostasis_log") or [])[-24:]
         self.appraisal_log = list(data.get("appraisal_log") or [])[-20:]
         self.guard_log = list(data.get("guard_log") or [])[-16:]
+        self.event_history = list(data.get("event_history") or [])[-40:]
+        self.longitudinal_records = list(data.get("longitudinal_records") or self._seed_longitudinal_records())[-40:]
+        self.last_surface = data.get("last_surface")
+        self.last_patterns = list(data.get("last_patterns") or [])[-8:]
         self.last_expression = data.get("last_expression")
 
         # Rebuild append-only Intent backend faithfully
@@ -960,12 +1339,14 @@ class GreystoneMRBridge:
         llm_config: dict[str, Any] | None = None,
         custom_llm_proposer: Any | None = None,
         extra_context_facts: tuple[tuple[str, str], ...] = (),
+        emit_builtin_intents: bool = True,
     ) -> dict[str, Any]:
         """Run one full in-process Mind-Runtime cognitive step for one actor."""
         from mind_runtime.contracts import (
             AppraisalPath,
             IntentEngineInput,
             IntentStatus,
+            Observation,
             ProjectedMindState,
             RuntimeState,
             SemanticAppraisalContext,
@@ -975,6 +1356,7 @@ class GreystoneMRBridge:
         )
         from mind_runtime.dynamics.engine import Impulse
         from mind_runtime.emotional_transition.appraisal import SemanticAppraisalProducer
+        from mind_runtime.emotional_transition.history import BoundedHistoricalContextAdapter
         from mind_runtime.homeostasis.contracts import CandidateStateDelta, StateUpdateDisposition
 
         inst = self.actors[actor]
@@ -990,7 +1372,8 @@ class GreystoneMRBridge:
         situation_id = f"sit-{interaction_id}"
         trusted_pool = tuple(dict.fromkeys((*active_sb_ids, situation_id)))
 
-        situation = Situation(
+        # ---- 0. Read-only BoundedHistoricalContextAdapter (MR-Mem -> PatternMatchSummary) ----
+        prelim_situation = Situation(
             situation_id=situation_id,
             scope=inst.scope,
             origin_runtime_id=RUNTIME_ID,
@@ -1005,6 +1388,52 @@ class GreystoneMRBridge:
             persona_id=inst.persona.persona_id,
             relationship_ids=(f"rel-lyndon-{actor}",),
             evidence_refs=active_sb_ids or (situation_id,),
+        )
+        hist_provider = MRMemHistoricalContextProvider(
+            actor_id=actor,
+            active_blocks=active_blocks,
+            event_history=inst.event_history,
+            now_dt=now,
+        )
+        obs_id = f"obs-{interaction_id}"
+        obs = Observation(
+            id=obs_id,
+            interaction_id=interaction_id,
+            scope=inst.scope,
+            type="typed_event",
+            key="typed_event.observed",
+            value={"kind": event_kind},
+            confidence=signal.confidence,
+            observed_at=now,
+            evidence_refs=active_sb_ids[:2] or (situation_id,),
+            origin_runtime_id=RUNTIME_ID,
+            sync=SyncFields(
+                scope=inst.scope,
+                origin_runtime_id=RUNTIME_ID,
+                object_id=obs_id,
+                version=1,
+                idempotency_key=f"idem-{obs_id}",
+            ),
+        )
+        hist_adapter = BoundedHistoricalContextAdapter(provider=hist_provider, budget=8)
+        history_bundle = hist_adapter.read(
+            interaction_id=interaction_id,
+            context=prelim_situation,
+            observations=(obs,),
+            scope=inst.scope,
+            clock=now,
+        )
+        situation = Situation(
+            situation_id=situation_id,
+            scope=inst.scope,
+            origin_runtime_id=RUNTIME_ID,
+            derived_facts=prelim_situation.derived_facts,
+            effective_state_ref=prelim_situation.effective_state_ref,
+            observed_at=now,
+            historical_context=history_bundle,
+            persona_id=inst.persona.persona_id,
+            relationship_ids=prelim_situation.relationship_ids,
+            evidence_refs=prelim_situation.evidence_refs,
         )
 
         # Candidate evidence refs strictly grounded in active own-shard SBs (or empty for H6 unbacked flattery)
@@ -1022,7 +1451,7 @@ class GreystoneMRBridge:
             candidate=candidate,
             situation=situation,
             persona=inst.persona.dimensions,
-            history=None,
+            history=history_bundle,
         )
 
         # ---- 1. Appraisal (Ambiguity-gated LLM -> 0-retry deterministic TYPED_MAPPING fallback) ----
@@ -1082,6 +1511,50 @@ class GreystoneMRBridge:
         # Only retain active SB IDs as concrete evidence_refs for Homeostasis H6 (situation_id alone is NOT evidence!)
         sb_evidence_refs = tuple(r for r in appraisal.evidence_refs if r in set(active_sb_ids))
 
+        pattern_hits = [
+            {
+                "summary_id": ps.summary_id,
+                "match_count": ps.match_count,
+                "matched_refs": list(ps.matched_refs),
+            }
+            for ps in (history_bundle.pattern_summaries if history_bundle is not None else ())
+            if ps.match_count > 0
+        ]
+        inst.last_patterns = pattern_hits[-8:]
+        inst.event_history.append({
+            "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "event_kind": event_kind,
+            "valence": appraisal.valence,
+            "evidence_refs": list(sb_evidence_refs),
+        })
+        inst.event_history = inst.event_history[-40:]
+
+        # Record occurrence-level LongitudinalAffectRecord for as_of reappraisal trajectories
+        occ_map = {
+            ("evelyn", "verified_trust_proof"): ("occ-clara-2140-tea", "2026-01-10T21:40:00Z"),
+            ("evelyn", "red_pen_tier_broken"): ("occ-clara-2140-tea", "2026-01-10T21:40:00Z"),
+            ("grace", "verified_mine_proof"): ("occ-black-pine-mine", "2021-01-10T12:00:00Z"),
+            ("grace", "red_pen_tier_broken"): ("occ-black-pine-mine", "2021-01-10T12:00:00Z"),
+            ("marcus", "evidence_threat_probe"): ("occ-cloakroom-trunk", "2026-01-10T22:04:00Z"),
+            ("marcus", "red_pen_tier_broken"): ("occ-cloakroom-trunk", "2026-01-10T22:04:00Z"),
+        }
+        occ_id, occ_at = occ_map.get(
+            (actor, event_kind),
+            (f"occ-{actor}-{event_kind}", now.strftime("%Y-%m-%dT%H:%M:%SZ")),
+        )
+        inst.longitudinal_records.append({
+            "record_id": f"la-{interaction_id}",
+            "relationship_id": f"rel-lyndon-{actor}",
+            "source_occurrence_id": occ_id,
+            "source_refs": list(sb_evidence_refs or (situation_id,)),
+            "source_occurred_at": occ_at,
+            "assessed_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "valence": appraisal.valence,
+            "verbal_repair_signal": event_kind in ("verified_trust_proof", "verified_mine_proof"),
+            "behavioral_repair_signal": bool(sb_evidence_refs and appraisal.valence == "positive"),
+        })
+        inst.longitudinal_records = inst.longitudinal_records[-40:]
+
         appraisal_record = {
             "at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "event_kind": event_kind,
@@ -1093,6 +1566,7 @@ class GreystoneMRBridge:
             "confidence": appraisal.confidence,
             "evidence_refs": list(sb_evidence_refs),
             "meanings": list(appraisal.meanings),
+            "pattern_hits": pattern_hits,
         }
         inst.appraisal_log.append(appraisal_record)
         inst.appraisal_log = inst.appraisal_log[-20:]
@@ -1117,6 +1591,8 @@ class GreystoneMRBridge:
             if abs(proposed_val - prior_val) < 1e-5:
                 continue
             tier = inst.dim_tiers[dim]
+            if tier == "surface_root":
+                continue
             delta_cand = CandidateStateDelta(
                 target_dimension=dim,
                 proposed_value=float(proposed_val),
@@ -1174,8 +1650,9 @@ class GreystoneMRBridge:
             })
             inst.contribution_log = inst.contribution_log[-24:]
 
-        # ---- 4. Build ProjectedMindState & run DeterministicIntentEngine ----
+        # ---- 4. Build ProjectedMindState, Project ADR-0031 Surface & Run DeterministicIntentEngine ----
         inst.state_version += 1
+        surface_summary = inst.project_surface(interaction_id=interaction_id)
         proj_states = tuple(
             RuntimeState(
                 state_id=f"rs-{actor}-{dim}-v{inst.state_version}",
@@ -1220,62 +1697,63 @@ class GreystoneMRBridge:
         # First expire any stale intents at current virtual clock
         inst.intent_scheduler.tick(inst.scope, now)
 
-        ie_res = inst.intent_engine.evaluate(
-            IntentEngineInput(
-                interaction_id=interaction_id,
-                scope=inst.scope,
-                origin_runtime_id=RUNTIME_ID,
-                context=situation,
-                projected=projected,
-                accepted_events=(candidate,),
-                clock=now,
-                persona_version=inst.persona.version,
-                persona_content_digest=inst.persona.persona_content_digest,
-            )
-        )
-
         admitted_candidates: list[dict[str, Any]] = []
-        for cand_intent in ie_res.candidates:
-            spec = inst.rule_specs.get(cand_intent.kind, {})
-            if spec.get("requires_slow_accept") and not any_slow_accept:
-                continue
-            # Bound queue: supersede any older DEFERRED/CANDIDATE intent of the same kind
-            for existing in inst.intent_backend.current(inst.scope):
-                if existing.kind == cand_intent.kind and existing.status in (
-                    IntentStatus.CANDIDATE,
-                    IntentStatus.DEFERRED,
-                ):
-                    inst.intent_lifecycle.transition(
-                        inst.scope,
-                        existing.intent_id,
-                        IntentStatus.SUPERSEDED,
-                        ("superseded_by_newer_candidate",),
-                        now,
-                        f"supersede-{existing.intent_id}-by-{cand_intent.intent_id}",
-                    )
-            inst.intent_lifecycle.admit(cand_intent)
-            inst.defer_counts[cand_intent.intent_id] = 0
-            inst.intent_meta[cand_intent.intent_id] = {
-                "actor": actor,
-                "kind": cand_intent.kind,
-                "verb": spec.get("verb", "HOLD_STEADY"),
-                "target_actor": spec.get("target_actor"),
-                "target_room": spec.get("target_room"),
-                "target_evidence": spec.get("target_evidence"),
-                "offer_claim_id": spec.get("offer_claim_id"),
-                "cited_sb_ids": list(sb_evidence_refs),
-                "message_zh": spec.get("message_zh", ""),
-                "message_en": spec.get("message_en", ""),
-                "requires_slow_accept": bool(spec.get("requires_slow_accept")),
-            }
-            admitted_candidates.append({
-                "intent_id": cand_intent.intent_id,
-                "kind": cand_intent.kind,
-                "strength": round(cand_intent.strength, 4),
-                "verb": spec.get("verb", "HOLD_STEADY"),
-                "cited_sb_ids": list(sb_evidence_refs),
-                "expires_at": cand_intent.expires_at.isoformat() if cand_intent.expires_at else None,
-            })
+        if emit_builtin_intents:
+            ie_res = inst.intent_engine.evaluate(
+                IntentEngineInput(
+                    interaction_id=interaction_id,
+                    scope=inst.scope,
+                    origin_runtime_id=RUNTIME_ID,
+                    context=situation,
+                    projected=projected,
+                    accepted_events=(candidate,),
+                    clock=now,
+                    persona_version=inst.persona.version,
+                    persona_content_digest=inst.persona.persona_content_digest,
+                )
+            )
+
+            for cand_intent in ie_res.candidates:
+                spec = inst.rule_specs.get(cand_intent.kind, {})
+                if spec.get("requires_slow_accept") and not any_slow_accept:
+                    continue
+                # Bound queue: supersede any older DEFERRED/CANDIDATE intent of the same kind
+                for existing in inst.intent_backend.current(inst.scope):
+                    if existing.kind == cand_intent.kind and existing.status in (
+                        IntentStatus.CANDIDATE,
+                        IntentStatus.DEFERRED,
+                    ):
+                        inst.intent_lifecycle.transition(
+                            inst.scope,
+                            existing.intent_id,
+                            IntentStatus.SUPERSEDED,
+                            ("superseded_by_newer_candidate",),
+                            now,
+                            f"supersede-{existing.intent_id}-by-{cand_intent.intent_id}",
+                        )
+                inst.intent_lifecycle.admit(cand_intent)
+                inst.defer_counts[cand_intent.intent_id] = 0
+                inst.intent_meta[cand_intent.intent_id] = {
+                    "actor": actor,
+                    "kind": cand_intent.kind,
+                    "verb": spec.get("verb", "HOLD_STEADY"),
+                    "target_actor": spec.get("target_actor"),
+                    "target_room": spec.get("target_room"),
+                    "target_evidence": spec.get("target_evidence"),
+                    "offer_claim_id": spec.get("offer_claim_id"),
+                    "cited_sb_ids": list(sb_evidence_refs),
+                    "message_zh": spec.get("message_zh", ""),
+                    "message_en": spec.get("message_en", ""),
+                    "requires_slow_accept": bool(spec.get("requires_slow_accept")),
+                }
+                admitted_candidates.append({
+                    "intent_id": cand_intent.intent_id,
+                    "kind": cand_intent.kind,
+                    "strength": round(cand_intent.strength, 4),
+                    "verb": spec.get("verb", "HOLD_STEADY"),
+                    "cited_sb_ids": list(sb_evidence_refs),
+                    "expires_at": cand_intent.expires_at.isoformat() if cand_intent.expires_at else None,
+                })
 
         return {
             "actor": actor,
@@ -1283,7 +1761,13 @@ class GreystoneMRBridge:
             "appraisal": appraisal_record,
             "homeostasis_decisions": homeo_decisions,
             "any_slow_accept": any_slow_accept,
-            "current_affect": {k: round(float(v), 4) for k, v in inst.current_affect.items()},
+            "current_affect": {
+                k: round(float(v), 4)
+                for k, v in inst.current_affect.items()
+                if inst.dim_tiers.get(k) in ("fast", "slow")
+            },
+            "surface": surface_summary,
+            "pattern_hits": pattern_hits,
             "admitted_candidates": admitted_candidates,
             "disposition": inst.disposition.to_dict(),
         }
@@ -1366,29 +1850,178 @@ class GreystoneMRBridge:
             inst.last_expression = text
         return entry
 
-    def build_prompt_affect_guidance(self, actor: str, lang: str = "zh") -> dict[str, Any]:
-        """Qualitative posture summary for local LLM prompts (Rule #2: zero raw float leaks)."""
+    def admit_external_proposed_action(
+        self,
+        *,
+        actor: str,
+        proposed_action: dict[str, Any] | None,
+        legacy_private_intent: dict[str, Any] | None = None,
+        source: str = "llm_subagent",
+    ) -> dict[str, Any] | None:
+        """Admit a closed-world LLM / Subagent proposed_action into upstream IntentLifecycleService."""
+        from mind_runtime.contracts import Intent, IntentStatus, ReconsiderationPolicy, SyncFields
+
+        if actor not in self.actors:
+            return None
+        pa = dict(proposed_action) if isinstance(proposed_action, dict) else {}
+        # Backward-compatible translation of legacy v0.1 private_intent if proposed_action omitted
+        if not pa and isinstance(legacy_private_intent, dict):
+            if legacy_private_intent.get("private_talk_to"):
+                pa = {
+                    "verb": "WHISPER_NPC",
+                    "target_actor": legacy_private_intent.get("private_talk_to"),
+                    "target_room": legacy_private_intent.get("move_to_room") or None,
+                    "message": legacy_private_intent.get("private_message") or "",
+                    "cited_sb_ids": legacy_private_intent.get("cited_sb_ids") or [],
+                }
+            elif legacy_private_intent.get("move_to_room"):
+                pa = {
+                    "verb": "MOVE_ROOM",
+                    "target_room": legacy_private_intent.get("move_to_room"),
+                    "message": legacy_private_intent.get("private_message") or "",
+                    "cited_sb_ids": legacy_private_intent.get("cited_sb_ids") or [],
+                }
+        if not pa:
+            return None
+
+        verb = str(pa.get("verb") or "HOLD_STEADY").strip().upper()
+        allowed_verbs = {
+            "TAMPER_EVIDENCE",
+            "WHISPER_NPC",
+            "COORDINATE_ALIBI",
+            "OFFER_COOPERATION",
+            "TIP_OFF_PLAYER",
+            "MOVE_ROOM",
+            "HOLD_STEADY",
+        }
+        if verb not in allowed_verbs:
+            verb = "HOLD_STEADY"
+        if verb == "HOLD_STEADY":
+            return {"intent_id": None, "verb": "HOLD_STEADY", "admitted": False, "source": source}
+
         inst = self.actors[actor]
+        inst.step_seq += 1
+        now = self.clock.now()
+        ttl_mins = {"TAMPER_EVIDENCE": 25, "WHISPER_NPC": 15, "COORDINATE_ALIBI": 15, "MOVE_ROOM": 15}.get(verb, 45)
+        target_ev = pa.get("target_evidence")
+        target_room = pa.get("target_room")
+        if verb == "TAMPER_EVIDENCE":
+            if target_ev == "camera_negatives":
+                target_room = target_room or "conservatory_archive"
+            else:
+                target_ev = target_ev or "cloakroom_trunk"
+                target_room = target_room or "parlor"
+
+        kind_slug = f"ext_{verb.lower()}_{target_ev or pa.get('target_actor') or target_room or 'act'}"
+        intent_id = f"intent-{actor}-ext-{inst.step_seq:04d}-{verb.lower()}"
+        cited = [str(x).strip() for x in (pa.get("cited_sb_ids") or []) if str(x).strip()]
+        cause_refs = tuple(cited) if cited else (f"ext-proposal-{actor}-{inst.step_seq}",)
+
+        # Bound queue: supersede any older active DEFERRED/CANDIDATE of the same verb+target kind
+        for existing in inst.intent_backend.current(inst.scope):
+            if existing.kind == kind_slug and existing.status in (IntentStatus.CANDIDATE, IntentStatus.DEFERRED):
+                inst.intent_lifecycle.transition(
+                    inst.scope, existing.intent_id, IntentStatus.SUPERSEDED,
+                    ("superseded_by_external_proposal",), now,
+                    f"supersede-ext-{existing.intent_id}-by-{intent_id}",
+                )
+
+        # Compute strength grounded in current MR affect
+        alarm = float(inst.current_affect.get("agent.alarm", 0.3))
+        trust = float(inst.current_affect.get("agent.player_trust", 0.3))
+        strength = round(min(1.0, max(0.55, (trust + 0.35) if verb in ("OFFER_COOPERATION", "TIP_OFF_PLAYER") else (alarm + 0.35))), 3)
+
+        cand = Intent(
+            intent_id=intent_id,
+            scope=inst.scope,
+            origin_runtime_id=RUNTIME_ID,
+            kind=kind_slug,
+            strength=strength,
+            earliest_at=now,
+            due_at=None,
+            expires_at=now + timedelta(minutes=ttl_mins),
+            reconsideration_policy=ReconsiderationPolicy.ON_CONTEXT_CHANGE,
+            cause_refs=cause_refs,
+            state_refs=(f"state-{actor}-v{inst.state_version}",),
+            status=IntentStatus.CANDIDATE,
+            sync=SyncFields(
+                scope=inst.scope,
+                origin_runtime_id=RUNTIME_ID,
+                object_id=intent_id,
+                version=1,
+                idempotency_key=f"idem-{intent_id}-v1",
+            ),
+        )
+        inst.intent_lifecycle.admit(cand)
+        inst.defer_counts[intent_id] = 0
+        msg = str(pa.get("message") or "").strip()
+        inst.intent_meta[intent_id] = {
+            "actor": actor,
+            "kind": kind_slug,
+            "verb": verb,
+            "source": source,
+            "target_actor": pa.get("target_actor"),
+            "target_room": target_room,
+            "target_evidence": target_ev,
+            "offer_claim_id": pa.get("offer_claim_id"),
+            "cited_sb_ids": cited,
+            "message_zh": msg or f"{actor}执行自主行动（{verb}）",
+            "message_en": msg or f"{actor} executes autonomous action ({verb})",
+            "rationale": str(pa.get("rationale") or ""),
+            "requires_slow_accept": False,
+        }
+        return {"intent_id": intent_id, "verb": verb, "kind": kind_slug, "cited_sb_ids": cited, "admitted": True, "source": source}
+
+    def apply_overnight_two_way_entropy(self, day_entering: int, ws: dict[str, Any]) -> dict[str, Any]:
+        """Two-Way Entropy Law (Days 3-5): culprits grow more desperate/error-prone while allies lean in."""
+        shifts: dict[str, dict[str, float]] = {}
+        if day_entering < 3:
+            return shifts
+        for aid, inst in self.actors.items():
+            a = inst.current_affect
+            if aid == "marcus" and not ws.get("day2_reckoning_done"):
+                a["agent.guilt_pressure"] = round(min(1.0, a["agent.guilt_pressure"] + 0.10), 4)
+                a["agent.alarm"] = round(min(1.0, a["agent.alarm"] + 0.14), 4)
+                a["agent.defensive_resolve"] = round(max(0.20, a["agent.defensive_resolve"] - 0.06), 4)
+                shifts[aid] = {"guilt_pressure": a["agent.guilt_pressure"], "alarm": a["agent.alarm"]}
+            elif aid == "victor" and not ws.get("act1_victor_broken"):
+                a["agent.alarm"] = round(min(1.0, a["agent.alarm"] + 0.12), 4)
+                a["agent.guilt_pressure"] = round(min(1.0, a["agent.guilt_pressure"] + 0.08), 4)
+                shifts[aid] = {"guilt_pressure": a["agent.guilt_pressure"], "alarm": a["agent.alarm"]}
+            elif aid in ("clara", "evelyn", "grace"):
+                # Casual-player anti-doom-spiral lifeline: witnesses grow uneasy under prolonged blizzard and lean toward Lyndon
+                a["agent.player_trust"] = round(min(0.95, a["agent.player_trust"] + 0.08), 4)
+                a["agent.defensive_resolve"] = round(max(0.15, a["agent.defensive_resolve"] - 0.06), 4)
+                shifts[aid] = {"player_trust": a["agent.player_trust"]}
+            inst.project_surface(interaction_id=f"{aid}-dawn-d{day_entering}")
+        return shifts
+
+    def build_prompt_affect_guidance(self, actor: str, lang: str = "zh") -> dict[str, Any]:
+        """Qualitative posture summary derived via upstream ADR-0031 Surface + ExpressionMap."""
+        inst = self.actors[actor]
+        surf = inst.last_surface or inst.project_surface(interaction_id=f"{actor}-prompt")
+        bands = surf.get("guidance") or {"directness": "moderate", "restraint": "moderate", "warmth": "moderate"}
         a = inst.current_affect
-        restraint = inst.disposition.expressive_restraint
         alarm = a.get("agent.alarm", 0.2)
         trust = a.get("agent.player_trust", 0.3)
-        agitation = a.get("agent.agitation", 0.2)
+        restraint_band = bands.get("restraint", "moderate")
+        directness_band = bands.get("directness", "moderate")
+        warmth_band = bands.get("warmth", "moderate")
         is_en = lang == "en"
 
-        if restraint >= 0.80 and alarm >= 0.55:
+        if restraint_band == "high" and alarm >= 0.55:
             tone = (
                 "Internally alarmed yet outwardly ice-cold, measured, and polite; never admit panic."
                 if is_en
                 else "内心已高度警觉，但凭借极强克制力在言辞上保持礼貌从容，绝不直接表露慌张。"
             )
-        elif agitation >= 0.58 and restraint < 0.45:
+        elif restraint_band == "low" and alarm >= 0.48:
             tone = (
                 "Visibly rattled, defensive, and rushed; anxiety leaks into short, hesitant phrasing."
                 if is_en
                 else "情绪明显紧绷慌乱，措辞急促躲闪，紧张感会从语气与细微动作中自然流露。"
             )
-        elif trust >= 0.65:
+        elif warmth_band == "high" or trust >= 0.65:
             tone = (
                 "Earned trust through concrete evidence; willing to share sensitive facts cautiously."
                 if is_en
@@ -1402,13 +2035,17 @@ class GreystoneMRBridge:
             )
         return {
             "posture_guidance": tone,
-            "restraint_band": "high" if restraint >= 0.75 else ("low" if restraint <= 0.40 else "moderate"),
+            "surface_status": surf.get("status", "UNAVAILABLE"),
+            "surface_recipe_digest": surf.get("recipe_digest"),
+            "directness_band": directness_band,
+            "restraint_band": restraint_band,
+            "warmth_band": warmth_band,
             "alarm_band": "high" if alarm >= 0.55 else ("moderate" if alarm >= 0.35 else "low"),
             "trust_band": "high" if trust >= 0.65 else ("moderate" if trust >= 0.40 else "low"),
         }
 
-    def get_monitor_payload(self) -> dict[str, Any]:
-        """Read-only MR Affect & Intent Monitor payload for X-Ray Tab 2."""
+    def get_monitor_payload(self, as_of: str | None = None) -> dict[str, Any]:
+        """Read-only MR Affect, Surface, Pattern & Longitudinal Monitor payload for X-Ray Tab 2."""
         actors_out: dict[str, Any] = {}
         for aid, inst in sorted(self.actors.items()):
             intents_view: list[dict[str, Any]] = []
@@ -1456,6 +2093,9 @@ class GreystoneMRBridge:
                 "disposition": inst.disposition.to_dict(),
                 "fast_affect": fast_dims,
                 "slow_state": slow_dims,
+                "surface": inst.last_surface or inst.project_surface(interaction_id=f"{aid}-mon"),
+                "pattern_hits": inst.last_patterns[-6:],
+                "longitudinal": inst.compute_longitudinal_view(as_of_iso=as_of),
                 "recent_contributions": inst.contribution_log[-8:],
                 "recent_homeostasis": inst.homeostasis_log[-8:],
                 "recent_appraisals": inst.appraisal_log[-6:],
@@ -1466,6 +2106,7 @@ class GreystoneMRBridge:
             "runtime_id": RUNTIME_ID,
             "mr_repo": str(self.mr_repo),
             "virtual_clock_iso": self.clock.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "as_of": as_of or self.clock.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
             "max_reconsiderations": self.max_reconsiderations,
             "actors": actors_out,
         }

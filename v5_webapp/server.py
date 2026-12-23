@@ -46,6 +46,12 @@ for _p in (str(V5_DIR), str(ENGINE_DIR)):
 
 from action_arbiter import ActionArbiter, verify_solvability_kernel
 from mr_bridge import ClassifiedSignal, GreystoneMRBridge, detect_mind_runtime_repo, parse_utc_iso
+from mrmem_sleep_bridge import synthesize_overnight_epiphany
+from snapshot_store import (
+    AtomicSnapshotStore,
+    build_snapshot_manifest as _build_snapshot_manifest,
+    verify_snapshot_manifest as _verify_snapshot_manifest,
+)
 
 from i18n_en import (
     ACTOR_MOOD_EN,
@@ -97,50 +103,49 @@ DEFAULT_MRMEM_REPO = detect_mrmem_repo()
 DEFAULT_MR_REPO = detect_mind_runtime_repo()
 TENANT_PREFIX = "greystone_v3"
 
+MAX_DAYS = 5
+DAILY_SLOTS: dict[int, int] = {1: 8, 2: 6, 3: 6, 4: 6, 5: 8}
+DAY_LABEL_ZH: dict[int, str] = {1: "第一夜", 2: "第二日", 3: "第三日", 4: "第四日", 5: "第五日"}
+DAY_DATE_ZH: dict[int, str] = {1: "一月十日", 2: "一月十一日", 3: "一月十二日", 4: "一月十三日", 5: "一月十四日"}
+DAY_DATE_EN: dict[int, str] = {1: "Jan 10", 2: "Jan 11", 3: "Jan 12", 4: "Jan 13", 5: "Jan 14"}
+DAY_DATE_ISO: dict[int, str] = {1: "2026-01-10", 2: "2026-01-11", 3: "2026-01-12", 4: "2026-01-13", 5: "2026-01-14"}
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        while True:
-            chunk = f.read(65536)
-            if not chunk:
-                break
-            h.update(chunk)
-    return h.hexdigest()
+# Closed whitelist of claims each actor is allowed to grant during subagent/LLM turns
+ACTOR_CLAIM_WHITELIST: dict[str, set[str]] = {
+    "victor": {"C_VICTOR_2230", "C_VICTOR_0315_ACONITE_ROAR"},
+    "clara": {"C_CLARA_2140_BITTER"},
+    "oliver": {"C_OLIVER_HAMMER", "C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE", "C_OLIVER_NIGHT_BRIBE_CRACKED"},
+    "evelyn": {"C_EVELYN_CUFF_GLASS"},
+    "grace": {"C_GRACE_HELENA_ACONITE", "C_GRACE_2215_AHEAD", "C_BACKDATED_AUTOPSY_CONSPIRACY"},
+    "marcus": {"C_MARCUS_DENIES_MOTIVE", "C_MARCUS_2146_SHATTER", "C_MARCUS_L1_FRAME_EVELYN"},
+}
 
-
-def _build_snapshot_manifest(root: Path) -> dict[str, Any]:
-    files: dict[str, str] = {}
-    for rel in ("world_state.json", "mr_state.json"):
-        p = root / rel
-        if p.exists():
-            files[rel] = _sha256_file(p)
-    minds_dir = root / "minds"
-    if minds_dir.exists():
-        for fp in sorted(minds_dir.rglob("*.sqlite")):
-            rel = fp.relative_to(root).as_posix()
-            files[rel] = _sha256_file(fp)
-    return {"schema": "greystone_snapshot_manifest_v02", "files": files}
-
-
-def _verify_snapshot_manifest(root: Path) -> tuple[bool, str]:
-    mf = root / "manifest.json"
-    if not mf.exists():
-        # Legacy v0.1 snapshot compatibility
-        return ((root / "world_state.json").exists() and (root / "minds").exists(), "legacy_no_manifest")
-    try:
-        data = json.loads(mf.read_text(encoding="utf-8"))
-        files = data.get("files") or {}
-        for rel, expected in files.items():
-            fp = root / rel
-            if not fp.exists():
-                return False, f"missing:{rel}"
-            actual = _sha256_file(fp)
-            if actual != expected:
-                return False, f"checksum_mismatch:{rel}"
-        return True, "ok"
-    except Exception as exc:
-        return False, f"manifest_error:{exc}"
+EXPRESSION_GUARD_FALLBACKS: dict[str, tuple[str, str]] = {
+    "victor": (
+        "（扶了扶金丝眼镜，敛去方才失言）莫尔先生，暴雪封山之际，还是以法医实证与公证卷宗为准。",
+        "(Adjusting his gold spectacles after a slip) Mr. Moore, on a snowbound peak like this, let us keep strictly to forensic facts.",
+    ),
+    "marcus": (
+        "（轻叩紫檀手杖，优雅避开方才口误）莫尔先生见笑了，大雪寒夜容易分神，我们还是回到北境公证法与实证上来。",
+        "(Tapping his rosewood cane smoothly) Forgive the lapse, Mr. Moore—this freezing storm dulls the tongue. Let us return to notarized law and fact.",
+    ),
+    "evelyn": (
+        "（眸光微冷，收回失言）大雪压得人头昏脑涨，莫尔先生，少听些不着边际的闲话，拿真凭实据来谈。",
+        "(Her gaze cools as she checks herself) This endless snow gives everyone a headache, Mr. Moore—bring hard proof, not stray talk.",
+    ),
+    "clara": (
+        "（咬紧下唇，惶恐垂眸）对、对不起莫尔先生，风雪太大我方才说糊涂了……请按我记下的账目与时间核对吧。",
+        "(Biting her lip nervously) F-forgive me, Mr. Moore—the storm rattled my wits. Please check my ledger notes and timestamps instead.",
+    ),
+    "oliver": (
+        "（慌忙搓着围裙，支吾改口）哎哟公证人老爷，酒窖冷风吹得我脑子发懵说胡话了，您还是问正经案情吧！",
+        "(Wringing his apron hastily) Pardon me, Notary sir—the cellar chill had me talking nonsense. Ask me plain about the house instead!",
+    ),
+    "grace": (
+        "（提紧煤油灯，面色沉静）风雪喧嚣，老身方才失了分寸。林登先生，按铁证查清旧账才是正理。",
+        "(Steadying her kerosene lamp) The storm makes tongues wander, Mr. Moore. Keep your eyes on the ledgers and physical proof.",
+    ),
+}
 
 ACTORS_META: dict[str, dict[str, str]] = {
     "victor": {
@@ -982,7 +987,7 @@ def actor_diegetic_mood(ws: dict[str, Any], actor_id: str) -> str:
     if tier == "BROKEN":
         return "防线崩塌"
     if actor_id == "oliver":
-        if ws.get("day", 1) == 2 and ws.get("night1_track") == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
+        if ws.get("day", 1) >= 2 and ws.get("night1_track") == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
             return "神色慌乱"
         if "oliver" in ws.get("redacted_actors", []) or tier == "L2":
             return "已如实画押"
@@ -1106,6 +1111,7 @@ class LiveMRMemGameEngine:
             personas_override=personas_override,
         )
         self.arbiter = ActionArbiter(self.mr, tenant_prefix=TENANT_PREFIX)
+        self.snapshot_store = AtomicSnapshotStore(self.run_dir)
         self.bg_queue: queue.Queue[dict[str, Any]] = queue.Queue()
         self._bg_thread = threading.Thread(target=self._bg_worker, daemon=True)
         self._bg_thread.start()
@@ -1199,12 +1205,16 @@ class LiveMRMemGameEngine:
                 "schema": "greystone_borrowed_clock_v5_live",
                 "encoder_id": self.encoder_id,
                 "day": 1,
+                "max_days": MAX_DAYS,
                 "phase": "day1_late_night",
                 "clock_iso": "2026-01-10T23:15:00Z",
-                "slots_left": self.wt["rules"]["day1_initial_slots"],
+                "slots_left": DAILY_SLOTS[1],
                 "jury_trust": self.wt["rules"]["initial_trust"],
                 "redaction_debts": 0,
                 "backfire_ending": False,
+                "deadline_expired": False,
+                "thorns_roar_fired": False,
+                "day4_lifeline_delivered": False,
                 "act1_victor_broken": False,
                 "day2_reckoning_done": False,
                 "marcus_fraud_unsealed": False,
@@ -1212,6 +1222,7 @@ class LiveMRMemGameEngine:
                 "ending_code": None,
                 "ending_detail": None,
                 "player_room": "study",
+                "unlocked_rooms": ["study", "parlor", "wine_cellar"],
                 "actor_locations": dict(self.wt["rules"]["day1_initial_locations"]),
                 "npc_defense_tier": {"clara": "L0", "evelyn": "L0", "oliver": "L0", "grace": "L0", "marcus": "L0"},
                 "cloakroom_trunk_state": "A_INTACT",
@@ -1219,6 +1230,7 @@ class LiveMRMemGameEngine:
                 "evelyn_pressure_escalated": False,
                 "world_ticks_fired": [],
                 "bg_events_fired": [],
+                "two_way_entropy_log": [],
                 "notebook_claims": ["C_VICTOR_2230"],
                 "claim_acquired_meta": {
                     "C_VICTOR_2230": {
@@ -1260,7 +1272,8 @@ class LiveMRMemGameEngine:
     def _grant_claims(self, cids: list[str]) -> list[str]:
         added = []
         meta = self.ws.setdefault("claim_acquired_meta", {})
-        day_lbl = "第一夜 " if self.ws.get("day", 1) == 1 else "次日 "
+        cur_day = int(self.ws.get("day", 1))
+        day_lbl = DAY_LABEL_ZH.get(cur_day, f"第{cur_day}日") + " "
         hhmm = (self.ws.get("clock_iso") or "2026-01-10T23:15:00Z")[11:16]
         for c in cids:
             cc = c.strip()
@@ -1268,7 +1281,7 @@ class LiveMRMemGameEngine:
                 self.ws["notebook_claims"].append(cc)
                 if cc not in meta:
                     meta[cc] = {
-                        "day": self.ws.get("day", 1),
+                        "day": cur_day,
                         "at": self.ws.get("clock_iso", ""),
                         "label": f"{day_lbl}{hhmm}",
                         "seq": len(meta),
@@ -1279,13 +1292,16 @@ class LiveMRMemGameEngine:
     def _advance_clock(self, minutes: int = 2) -> str:
         cur_dt = parse_utc_iso(self.ws["clock_iso"])
         nxt_dt = cur_dt + timedelta(minutes=max(0, int(minutes)))
-        if self.ws.get("day", 1) == 1:
+        cur_day = int(self.ws.get("day", 1))
+        if cur_day == 1:
             # Cap Day 1 strictly below 03:00Z so Night 1 (03:15Z) & Day 2 (09:00Z) stay strictly monotonic
             cap_dt = datetime(2026, 1, 11, 2, 55, 0, tzinfo=UTC)
             if nxt_dt > cap_dt:
                 nxt_dt = cap_dt
         else:
-            cap_dt = datetime(2026, 1, 11, 23, 55, 0, tzinfo=UTC)
+            # Days 2..5 stay on their calendar day (Jan 11..14) strictly before next dawn
+            day_num = min(14, 9 + cur_day)
+            cap_dt = datetime(2026, 1, day_num, 23, 55, 0, tzinfo=UTC)
             if nxt_dt > cap_dt:
                 nxt_dt = cap_dt
         nxt = nxt_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1305,20 +1321,24 @@ class LiveMRMemGameEngine:
         text: str,
         facets: list[str],
         standing: bool = False,
+        contradicts: list[str] | None = None,
     ) -> str | None:
         uid = f"{TENANT_PREFIX}::{actor}"
         ts = self.ws["clock_iso"]
         self.ws["turn_seq"] += 1
         prev_id = self.ws["last_live_sb_id"].get(actor)
+        action = "contradicts" if contradicts else "new"
         item: dict[str, Any] = {
-            "action": "new",
+            "action": action,
             "anchors": ["msg:0"],
             "text": text,
             "facets": facets,
             "standing": standing,
             "occurred_at_hint": ts[:10],
         }
-        if prev_id:
+        if contradicts:
+            item["contradicts"] = list(contradicts)
+        elif prev_id:
             item["after"] = [prev_id]
         self.pool.add({
             "user_id": uid,
@@ -1339,6 +1359,7 @@ class LiveMRMemGameEngine:
             "push_toast": self._push_toast,
             "grant_claims": self._grant_claims,
             "write_sb": self._write_arbiter_sb,
+            "apply_trust": self._apply_trust,
         }
 
     def _push_toast(
@@ -1368,17 +1389,23 @@ class LiveMRMemGameEngine:
             if not self.ws.get("act1_victor_broken")
             else "佩左轮手枪的联邦护送副官巴顿正佩枪守在二楼书房外通宵看押被反锁的索恩。"
         )
-        weather = (
-            "北境联邦历七六年一月十日深夜 · 暴风雪封桥断线（窗外只有暴雪与寒风，绝无雨水，绝无现代设备！）"
-            if day == 1
-            else "北境联邦历七六年一月十一日清晨 · 暴雪初歇但厚雪深埋盘山道（窗外白雪皑皑，绝无雨水或现代设备！）"
-        )
+        weather_by_day = {
+            1: "北境联邦历七六年一月十日深夜 · 暴风雪封桥断线，后院温室通道已被暴雪封堵（窗外只有暴雪与寒风，绝无雨水，绝无现代设备！）",
+            2: "北境联邦历七六年一月十一日清晨 · 暴雪初歇，后院温室雪径刚被铲通，距除雪车开道尚余四日（窗外白雪皑皑，绝无雨水或现代设备！）",
+            3: "北境联邦历七六年一月十二日 · 寒潮僵持孤峰，距蒸汽除雪车开道尚余三日（窗外严寒积雪，绝无雨水或现代设备！）",
+            4: "北境联邦历七六年一月十三日 · 山谷隐约传来蒸汽除雪车清障轰鸣，距开道仅余两日（窗外寒雪皑皑，绝无雨水或现代设备！）",
+            5: "北境联邦历七六年一月十四日 · 最后二十四小时，蒸汽除雪车明晨 08:00 即抵石拱吊桥（窗外严冬冷雪，绝无雨水或现代设备！）",
+        }
+        weather = weather_by_day.get(day, weather_by_day[2])
         return {
             "era_and_weather_guard": weather,
             "order_guard_deputy_barton": barton,
             "day": day,
+            "max_days": self.ws.get("max_days", MAX_DAYS),
+            "days_remaining": max(0, int(self.ws.get("max_days", MAX_DAYS)) - day + 1),
             "night1_track": self.ws.get("night1_track"),
             "clock_iso": self.ws["clock_iso"],
+            "unlocked_rooms": list(self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar"]),
             "current_room_id": loc,
             "current_room_name": room.get("name", loc),
             "others_in_same_room": [a for a, r in self.ws["actor_locations"].items() if r == loc and a != actor_id],
@@ -1716,7 +1743,7 @@ class LiveMRMemGameEngine:
                 out["public_reply"] = "……行了，莫尔先生，巴顿副官的左轮就顶在门外。五年前的吗啡、平安夜的气压计、昨晚的乌头与座钟，我认了——但后来进书房下氰化钾的绝不是我！"
                 out["visible_body_language"] = "金丝眼镜跌落胡桃木桌面，面色死灰"
                 out["memory_text"] = "索恩在双凶清算后伏法认罪并咬死补刀者系马库斯"
-            elif day == 2 or self.ws["act1_victor_broken"]:
+            elif self.ws["act1_victor_broken"]:
                 branch_key = "victor_detained"
                 out["public_reply"] = "别再拿那撮苦杏仁白粉泼我脏水！我向来只用无臭苦乌头碱，你大可去走廊药房通风百叶口起获我塞进去的深琥珀空瓶！十点之后进屋动手的另有其人，盯紧手握书房副匙的马库斯！"
                 out["visible_body_language"] = "隔着看押室木门铁栅嘶声冷笑，眼底燃起毒蛇般的怨恨"
@@ -1764,7 +1791,13 @@ class LiveMRMemGameEngine:
                 out["public_reply"] = "……算你狠，莫尔！22:02 我潜入偷遗嘱时老东西竟还睁眼认出了我，我只是顺手借了那座假钟、用了画箱里的氰化钾送他一程……五年前倒签法务包也是我封装的！"
                 out["visible_body_language"] = "玳瑁眼镜滑落鼻梁，在巴顿副官枪口下彻底颓然"
                 out["memory_text"] = "马库斯彻底崩溃供认借钟氰化补刀与五年前倒签法务包黑幕"
-            elif day == 1:
+            elif self.ws.get("marcus_fraud_unsealed"):
+                branch_key = "marcus_d2_l2_clean"
+                out["public_reply"] = "你竟拿残句说动巴顿副官撕毁了公证保密豁免……笑话！纵然那十分钟空窗摊在桌上，在北境法庭上讲的是闭环实证——没有毒源异样、排除旁人与确凿物证合围，你休想给塞伦港律师定罪！"
+                out["visible_body_language"] = "脸色发白，指节死死攥着紫檀手杖银头，语声已透出强撑的沙哑"
+                out["memory_text"] = "马库斯得知保密豁免遭巴顿副署剥夺后强作镇定并以闭环法理证据链负隅顽抗"
+                out["grant_claims"] = ["C_MARCUS_DENIES_MOTIVE"]
+            elif day == 1 or not self.ws.get("thorns_roar_fired"):
                 has_study_lead = bool({"C_CLOCK_SMASH", "C_TEA_DRY_RIM_KCN"} & owned)
                 if is_redacted:
                     branch_key = "marcus_d1_redacted"
@@ -1837,7 +1870,7 @@ class LiveMRMemGameEngine:
                 out["memory_text"] = "克拉拉得知茶中有毒后惊醒交出隔门听闻老爷只骂茶苦无杏仁味并准备暗中提醒伊芙琳"
                 out["grant_claims"] = ["C_CLARA_2140_BITTER"]
                 out["async_bg_job"] = {"type": "clara_whisper_evelyn", "delay": 1.4}
-            elif day == 2:
+            elif day >= 2:
                 branch_key = "clara_d2"
                 out["public_reply"] = "我彻夜难眠才猛然想起——平安夜次晨我抄录温室气象记录时，铜盒气压计僵停在 00:15，齿轮上竟满是细铜丝逆拨的划痕。当时只当老旧卡壳，如今想起来实在发冷。"
                 out["visible_body_language"] = "攥紧手帕，把平安夜气象抄录单递进林登手里"
@@ -1853,7 +1886,7 @@ class LiveMRMemGameEngine:
             misjudge_id = misjudge_blocks[0]["global_id"] if misjudge_blocks else None
             has_trunk = bool({"C_EVELYN_TRUNK_STOLEN", "C_FIREPLACE_KCN_LABEL_A_PRIME"} & owned)
             if tier == "L1":
-                if day == 2:
+                if day >= 2 and self.ws.get("thorns_roar_fired"):
                     branch_key = "evelyn_l1_d2"
                     out["public_reply"] = "马库斯竟敢污蔑我 22:03 下楼？！桥牌记分纸白纸黑字写着 21:55 到 23:05 我全程没离开过牌桌！再说五年前我母亲海伦娜也是死前抱怨索恩的乌头安神酊苦得刺喉！"
                     out["visible_body_language"] = "美目含霜，将桥牌记分纸重重拍在红木桌面"
@@ -1889,12 +1922,12 @@ class LiveMRMemGameEngine:
                 out["memory_text"] = "伊芙琳承认傍晚争吵与画箱药剂但仍深陷对克拉拉串供的双时态误判"
 
         elif actor == "oliver":
-            if day == 2 and track == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
+            if day >= 2 and track == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
                 branch_key = "oliver_d2_trackB"
                 out["public_reply"] = "公、公证人先生……我昨夜喝高了糊涂了！什么老橡木酒馆本票、什么马库斯先生，我压根没见过、全记不清了！您别再逼我这个厨子了！"
                 out["visible_body_language"] = "眼神慌乱躲闪，死命搓着围裙下摆，仿佛怕被谁听见似的连连后退半步"
                 out["memory_text"] = "奥利弗受凌晨马库斯威逼收买影响在林登面前强装失忆否认酒馆见闻"
-            elif day == 2 and track == "TRACK_A_BLACKPEN_BACKFIRE":
+            elif day >= 2 and track == "TRACK_A_BLACKPEN_BACKFIRE":
                 branch_key = "oliver_d2_trackA"
                 out["public_reply"] = "哎哟……凌晨三点一刻我在酒窖被人从背后敲晕，醒来时记着老橡木酒馆账目的那页纸全被撕了！迷糊间只看见那人穿着塞伦港绅士牛津皮鞋往后院温室走了！"
                 out["visible_body_language"] = "捂着缠了纱布的后脑勺发抖，指向酒窖后门方向"
@@ -1908,11 +1941,18 @@ class LiveMRMemGameEngine:
                 out["memory_text"] = "奥利弗供出索恩厨房端热茶借走黄铜小锤并提醒林登自己稍后曾送铜壶热水"
                 out["grant_claims"] = ["C_OLIVER_HAMMER"]
             elif is_redacted or tier == "L2":
-                branch_key = "oliver_d1_l2"
-                out["public_reply"] = "我全照实画押了：21:45 我透过酒窖回风井清清楚楚听见楼上书房重物倒地和碎杯脆响！另外上月我在老橡木酒馆隔屏风亲眼撞见马库斯收了北境矿业辛迪加二千金镑本票！"
-                out["visible_body_language"] = "长舒一口气，压低嗓音吐出老橡木酒馆内幕"
-                out["memory_text"] = "奥利弗确认酒窖回风井听证并揭发马库斯在老橡木酒馆收受辛迪加二千金镑本票"
-                out["grant_claims"] = ["C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE"]
+                if day >= 2 and any(k in ul for k in ("凌晨", "酒窖", "鞋印", "温室", "炭炉", "异动", "cellar", "dawn", "footprint", "stove", "conservatory")):
+                    out["public_reply"] = "您问凌晨酒窖的动静？我整晚缩在厨房间里不敢出门，但隐约听见后门暗锁轻轻响了一声，冷风灌进来，像是有人穿着窄底绅士皮鞋往后院温室去了……您快去石阶和温室炭炉瞧瞧！"
+                    out["visible_body_language"] = "压低嗓音指向酒窖后门石阶，眼神仍带着几分后怕"
+                    out["public_reply_en"] = "You're asking about the cellar before dawn? I stayed locked in the pantry all night, yet I heard the rear latch click softly—narrow gentleman's footsteps heading out toward the conservatory. Check the stone steps and the stove!"
+                    out["visible_body_language_en"] = "Lowering his voice and gesturing nervously toward the rear cellar steps"
+                    out["memory_text"] = "奥利弗向林登补充凌晨听见酒窖后门轻响并指引核查石阶鞋印与温室炭炉"
+                else:
+                    branch_key = "oliver_d1_l2"
+                    out["public_reply"] = "我全照实画押了：21:45 我透过酒窖回风井清清楚楚听见楼上书房重物倒地和碎杯脆响！另外上月我在老橡木酒馆隔屏风亲眼撞见马库斯收了北境矿业辛迪加二千金镑本票！"
+                    out["visible_body_language"] = "长舒一口气，压低嗓音吐出老橡木酒馆内幕"
+                    out["memory_text"] = "奥利弗确认酒窖回风井听证并揭发马库斯在老橡木酒馆收受辛迪加二千金镑本票"
+                    out["grant_claims"] = ["C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE"]
             else:
                 branch_key = "oliver_d1_offer"
                 out["public_reply"] = "公证人老爷饶了我吧！我在灰石镇欠了牌债，今晚鬼迷心窍下酒窖干了点糊涂事，可我发誓当时透过风道真听见了楼上确切的动静！您是特许公证官，求您按规矩把我搬酒那几句私事从笔录里遮蔽封存起来，不叫巡回法庭瞧见，我立刻把听见的原话一字不差画押！"
@@ -1931,7 +1971,7 @@ class LiveMRMemGameEngine:
 
         elif actor == "grace":
             if tier == "L0":
-                if day == 2 or any(k in ul for k in (
+                if day >= 2 or any(k in ul for k in (
                     "沃德", "托马斯", "海伦娜", "乌头", "矿灯", "药瓶", "矿难",
                     "ward", "thomas", "helena", "aconite", "lamp", "tag", "vial", "mine", "black pine", "five years",
                 )):
@@ -1947,7 +1987,7 @@ class LiveMRMemGameEngine:
                     out["visible_body_language"] = "紧攥黑围裙角，冷眼打量林登"
                     out["memory_text"] = "格蕾丝因五年前沃德旧案敌视陌生公证人暂不吐露铁证"
             elif tier == "L1":
-                if "C_MINER_LAMP_13" in owned and (day == 2 or any(k in ul for k in (
+                if "C_MINER_LAMP_13" in owned and (day >= 2 or any(k in ul for k in (
                     "矿灯", "托马斯", "22:15", "停钟", "沃德", "十三",
                     "lamp", "tag", "13", "thomas", "22:15", "clock", "ward", "mine",
                 ))):
@@ -1976,9 +2016,14 @@ class LiveMRMemGameEngine:
 
         if branch_key and branch_key in BUILTIN_REPLIES_EN:
             out["public_reply_en"], out["visible_body_language_en"] = BUILTIN_REPLIES_EN[branch_key]
-        else:
+        elif not out["public_reply_en"]:
             out["public_reply_en"] = out["public_reply"]
             out["visible_body_language_en"] = out["visible_body_language"]
+
+        # Avoid Day-1 temporal freeze ("今晚"/"tonight") when spoken on Days 2-5 daytime
+        if day >= 2:
+            out["public_reply"] = out["public_reply"].replace("今晚", "案发当晚")
+            out["public_reply_en"] = out["public_reply_en"].replace("tonight", "the night of the murder").replace("Tonight", "On the night of the murder")
 
         return out
 
@@ -2068,15 +2113,20 @@ class LiveMRMemGameEngine:
                 kind_key = CLAIM_KIND_KEY.get(zh_kind, "record")
                 if is_en and clean_en:
                     ctext = clean_en["text"]
+                    ctw = clean_en["time_window"]
                     if cid == "C_BAROGRAPH_TAMPER" and "C_CLOCK_SMASH" not in owned_set:
                         ctext = CLEAN_CLAIM_DISPLAY_EN["C_BAROGRAPH_TAMPER_PRE_CLOCK"]["text"]
+                    elif cid == "C_MARCUS_ASH_A_PRIME" and self.ws.get("negatives_burnt_at"):
+                        bhhmm = str(self.ws["negatives_burnt_at"])[11:16]
+                        if bhhmm and bhhmm != "03:15":
+                            ctw = f"~{bhhmm}"
                     acq_lbl = format_acquired_label_en(am.get("label") or ("第一夜 23:10" if cid == "C_VICTOR_2230" else "第一夜"))
                     claims.append({
                         "claim_id": cid,
                         "title": clean_en["title"],
                         "kind": clean_en["kind"],
                         "kind_key": kind_key,
-                        "time_window": clean_en["time_window"],
+                        "time_window": ctw,
                         "source": clean_en["source"],
                         "text": ctext,
                         "acquired_label": acq_lbl,
@@ -2085,14 +2135,19 @@ class LiveMRMemGameEngine:
                     })
                 else:
                     ctext = clean["text"] if clean else raw.get("text", cid)
+                    ctw = clean["time_window"] if clean else raw.get("time_window", "—")
                     if cid == "C_BAROGRAPH_TAMPER" and "C_CLOCK_SMASH" not in owned_set:
                         ctext = "平安夜停在 00:15 的铜盒自记气压计齿轮留有细铜丝强行逆拨亮痕，显系有人曾蓄意篡改精密计时器械。"
+                    elif cid == "C_MARCUS_ASH_A_PRIME" and self.ws.get("negatives_burnt_at"):
+                        bhhmm = str(self.ws["negatives_burnt_at"])[11:16]
+                        if bhhmm and bhhmm != "03:15":
+                            ctw = f"约 {bhhmm}"
                     claims.append({
                         "claim_id": cid,
                         "title": clean["title"] if clean else (raw.get("source") or cid),
                         "kind": zh_kind,
                         "kind_key": kind_key,
-                        "time_window": clean["time_window"] if clean else raw.get("time_window", "—"),
+                        "time_window": ctw,
                         "source": clean["source"] if clean else raw.get("source", "记录"),
                         "text": ctext,
                         "acquired_label": am.get("label") or ("第一夜 23:10" if cid == "C_VICTOR_2230" else "第一夜"),
@@ -2136,6 +2191,11 @@ class LiveMRMemGameEngine:
                             "done": mkey in self.ws["inspected_methods"],
                         }
                     zname = (f_en.get("zones") or {}).get(zid, z["name"]) if is_en else z["name"]
+                    if tid == "cu_camera_negatives" and zid == "film_canister":
+                        if is_ap:
+                            zname = "Conservatory Cast-Iron Stove Ashes" if is_en else "温室铸铁炭炉余烬灰堆"
+                        else:
+                            zname = "Metal Film Canister in Iron Safe" if is_en else "铁柜底层金属圆筒暗盒"
                     zones_out[zid] = {"name": zname, "solved": zone_solved, "methods": methods_out}
                 forensics_live[tid] = {
                     "title": f_en.get("title", f["title"].split("（")[0].strip()) if is_en else f["title"].split("（")[0].strip(),
@@ -2144,7 +2204,7 @@ class LiveMRMemGameEngine:
                     "zones": zones_out,
                 }
             snap_root = self.run_dir / "snapshots"
-            snaps = sorted([p.name for p in snap_root.iterdir() if p.is_dir() and not p.name.startswith(".")]) if snap_root.exists() else []
+            snaps = self.snapshot_store.list_snapshots()
             snap_meta: dict[str, str] = {}
             for sn in snaps:
                 sf = snap_root / sn / "world_state.json"
@@ -2154,7 +2214,8 @@ class LiveMRMemGameEngine:
                         if is_en:
                             snap_meta[sn] = format_snapshot_meta_en(sw)
                         else:
-                            d_lbl = "第一夜" if sw.get("day", 1) == 1 else "次日"
+                            d_num = int(sw.get("day", 1))
+                            d_lbl = DAY_LABEL_ZH.get(d_num, f"第{d_num}日")
                             t_hhmm = str(sw.get("clock_iso", ""))[11:16] or "23:15"
                             tr_pct = round(float(sw.get("jury_trust", 0.64)) * 100)
                             c_cnt = len(sw.get("notebook_claims") or [])
@@ -2222,12 +2283,17 @@ class LiveMRMemGameEngine:
                 chat_out[aid] = items_out
 
             tb_zh = trust_band(self.ws["jury_trust"])
+            cur_day = int(self.ws.get("day", 1))
+            max_days = int(self.ws.get("max_days", MAX_DAYS))
             return {
                 "ok": True,
                 "lang": lang,
                 "encoder_id": self.encoder_id,
                 "llm_config": self.llm_config,
-                "day": self.ws["day"],
+                "day": cur_day,
+                "max_days": max_days,
+                "days_remaining": 0 if self.ws.get("deadline_expired") else max(0, max_days - cur_day + 1),
+                "day_date": DAY_DATE_EN.get(cur_day, "Jan 14") if is_en else DAY_DATE_ZH.get(cur_day, "一月十四日"),
                 "phase": self.ws["phase"],
                 "night1_track": self.ws["night1_track"],
                 "clock_iso": self.ws["clock_iso"],
@@ -2242,10 +2308,14 @@ class LiveMRMemGameEngine:
                 "fraud_unseal_eligible_claims": self.wt["rules"]["fraud_unseal_eligible_claims"],
                 "marcus_fraud_unsealed": self.ws["marcus_fraud_unsealed"],
                 "backfire_ending": self.ws["backfire_ending"],
+                "deadline_expired": bool(self.ws.get("deadline_expired", False)),
+                "thorns_roar_fired": bool(self.ws.get("thorns_roar_fired", False)),
                 "act1_victor_broken": self.ws["act1_victor_broken"],
                 "day2_reckoning_done": self.ws["day2_reckoning_done"],
                 "ending_code": self.ws["ending_code"],
                 "ending_detail": self._localized_ending_detail(lang),
+                "unlocked_rooms": list(self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar", "conservatory_archive"]),
+                "two_way_entropy_log": list(self.ws.get("two_way_entropy_log") or [])[-8:],
                 "world_evidence_states": {
                     "cloakroom_trunk_state": self.ws["cloakroom_trunk_state"],
                     "negatives_state": self.ws["negatives_state"],
@@ -2299,9 +2369,18 @@ class LiveMRMemGameEngine:
             }
 
     def move_player(self, room: str, lang: str = "zh") -> dict[str, Any]:
+        is_en = norm_lang(lang) == "en"
         with self.lock:
             if room not in self.wt["rooms"]:
                 return {"ok": False, "error": f"unknown room {room}"}
+            unlocked = self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar", "conservatory_archive"]
+            if room not in unlocked:
+                msg = (
+                    "The blizzard has buried the courtyard passage to the Conservatory & Archive waist-deep tonight. Deputy Barton and the staff will clear the snowdrift at dawn on Day 2."
+                    if is_en
+                    else "暴风雪已将通往后院玻璃温室与档案偏厅的走廊深埋齐腰，今夜无法通行；明晨（第二日）风雪初歇后巴顿副官将带人铲通雪径。"
+                )
+                return {"ok": False, "code": "ROOM_SNOW_LOCKED", "error": msg}
             prev_room = self.ws.get("player_room")
             self.ws["player_room"] = room
             if prev_room != room:
@@ -2313,32 +2392,131 @@ class LiveMRMemGameEngine:
                     callbacks=self._arbiter_callbacks(),
                     llm_config=self.llm_config,
                 )
+                self.arbiter.run_unseen_room_simulation(
+                    pool=self.pool,
+                    ws=self.ws,
+                    wt=self.wt,
+                    callbacks=self._arbiter_callbacks(),
+                )
             self._save_ws()
             return self.get_state(lang=lang)
+
+    def stakeout(self, watched_room: str | None = None, lang: str = "zh") -> dict[str, Any]:
+        lang = norm_lang(lang)
+        is_en = lang == "en"
+        with self.lock:
+            if self.ws.get("backfire_ending"):
+                return {"ok": False, "error": "Investigative authority suspended." if is_en else "调查权已被暂停。"}
+            target_room = watched_room or self.ws.get("player_room", "parlor")
+            if target_room not in self.wt["rooms"]:
+                return {"ok": False, "error": f"unknown room {target_room}"}
+            self._advance_clock(5)
+            res = self.arbiter.execute_stakeout(
+                watched_room=target_room,
+                pool=self.pool,
+                ws=self.ws,
+                wt=self.wt,
+                callbacks=self._arbiter_callbacks(),
+                llm_config=self.llm_config,
+            )
+            self._save_ws()
+            return {
+                **res,
+                "message": res["message_en"] if is_en else res["message_zh"],
+                "state": self.get_state(lang=lang),
+            }
+
+    def relay_claim(self, actor: str, claim_id: str, lang: str = "zh") -> dict[str, Any]:
+        lang = norm_lang(lang)
+        is_en = lang == "en"
+        with self.lock:
+            if actor not in ACTORS_META:
+                return {"ok": False, "error": f"unknown actor {actor}"}
+            if claim_id not in set(self.ws.get("notebook_claims") or []):
+                return {"ok": False, "error": "Record not yet in your folio." if is_en else "该记录尚未收录入公证手账。"}
+            if self.ws.get("backfire_ending"):
+                return {"ok": False, "error": "Investigative authority suspended." if is_en else "调查权已被暂停。"}
+            self._advance_clock(2)
+            title_zh = self._claim_title(claim_id, "zh")
+            title_en = self._claim_title(claim_id, "en")
+            clean = CLEAN_CLAIM_DISPLAY.get(claim_id) or {}
+            text_zh = clean.get("text") or (self.wt["claims_catalog"].get(claim_id) or {}).get("text") or title_zh
+            res = self.arbiter.execute_epistemic_relay(
+                target_actor=actor,
+                claim_id=claim_id,
+                claim_title_zh=title_zh,
+                claim_text_zh=text_zh,
+                claim_title_en=title_en,
+                pool=self.pool,
+                ws=self.ws,
+                wt=self.wt,
+                callbacks=self._arbiter_callbacks(),
+                llm_config=self.llm_config,
+            )
+            ts = self.ws["clock_iso"]
+            self.ws["chat_history"].setdefault(actor, []).append({
+                "at": ts,
+                "player": f"【认知传话】向对方转述「{title_zh}」",
+                "player_en": f"[Epistemic Relay] Shared \"{title_en}\"",
+                "reply": res["reaction_zh"],
+                "reply_en": res["reaction_en"],
+                "body": "神色微动，暗中权衡你转述的外部情报",
+                "body_en": "They quietly weigh the outside testimony you just relayed",
+                "action": "new",
+                "created_ids": [res["written_sb_id"]] if res.get("written_sb_id") else [],
+                "granted_claims": [],
+                "granted_titles": [],
+                "mode": "epistemic_relay",
+            })
+            self._save_ws()
+            return {
+                **res,
+                "message": res["reaction_en"] if is_en else res["reaction_zh"],
+                "state": self.get_state(lang=lang),
+            }
 
     def inspect(self, target: str, zone: str, method: str, lang: str = "zh") -> dict[str, Any]:
         t0 = time.perf_counter()
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
-            if self.ws.get("backfire_ending"):
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
                 err = (
-                    "Deputy Barton has suspended your investigative authority. Roll back to a saved snapshot or start a new investigation."
+                    "This investigation has already concluded. Roll back to a saved snapshot or start a new investigation."
                     if is_en
-                    else "巴顿副官已依法暂停你的公证调查权，请翻开手账回滚档案或重新开局。"
+                    else "本次调查已经结束，请翻开手账回滚档案或重新开局。"
                 )
                 return {"ok": False, "error": err}
             cu = self.wt["forensics"].get(target)
             if not cu:
                 return {"ok": False, "error": f"unknown target {target}"}
+            unlocked = self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar", "conservatory_archive"]
+            if cu["room"] not in unlocked:
+                err = (
+                    "The courtyard passage to the Conservatory & Archive is snow-locked until Day 2 dawn."
+                    if is_en
+                    else "通往后院温室与档案偏厅的雪径今夜被暴雪封堵，须待第二日清晨铲通后方可进入勘验。"
+                )
+                return {"ok": False, "code": "ROOM_SNOW_LOCKED", "error": err}
             merged_zones = self._merged_forensic_zones(target)
             if zone not in merged_zones or method not in merged_zones[zone]["methods"]:
                 return {"ok": False, "error": f"unknown zone/method {zone}/{method}"}
             m = merged_zones[zone]["methods"][method]
-            self.ws["player_room"] = cu["room"]
             flag_k = cu.get("supports_a_prime_flag")
             is_ap = bool(flag_k and str(self.ws.get(flag_k, "")).startswith("A_PRIME"))
             state_key = "AP" if is_ap else "A"
+            mkey_preview = f"{target}:{method}:{state_key}"
+            is_first_preview = mkey_preview not in self.ws["inspected_methods"]
+            cur_day = int(self.ws.get("day", 1))
+            max_days = int(self.ws.get("max_days", MAX_DAYS))
+            if is_first_preview and int(m.get("cost") or 0) > 0 and int(self.ws.get("slots_left", 0)) <= 0 and cur_day < max_days:
+                err = (
+                    f"Day {cur_day} inspection slots are exhausted (0 left). You may still re-inspect checked details, question suspects, petition Deputy Barton, or click 'End Day {cur_day}' in the top bar to advance to Day {cur_day + 1} with fresh slots."
+                    if is_en
+                    else f"第 {cur_day} 日的新勘验时段已用尽（余 0 时段）。你仍可继续交谈、复勘已查细节、翻阅手账呈请裁决，或点击顶部「结束第{cur_day}日」推进至次日清晨以恢复时段。"
+                )
+                return {"ok": False, "code": "DAY_SLOTS_EXHAUSTED", "error": err}
+            self.ws["player_room"] = cu["room"]
             cid = m.get("claim_id_a_prime") if (is_ap and m.get("claim_id_a_prime")) else m.get("claim_id")
 
             # Chinese title & observation
@@ -2349,6 +2527,11 @@ class LiveMRMemGameEngine:
                 raw_obs = "【勘验入卷】炭笔记分纸工整记录着每墩胜负：索恩、伊芙琳、克拉拉三人自 21:55 开局切牌，直至 23:05 散局，全程在一楼壁炉大厅。"
             elif target == "cu_barograph" and method == "lens_gear_scratch_check" and "C_CLOCK_SMASH" not in self.ws["notebook_claims"]:
                 raw_obs = "【勘验入卷】停在平安夜 00:15 的铜盒自记气压计齿轮留有细铜丝强行逆拨亮痕，显然曾被人刻意拨停并篡改过走纸时刻！"
+            elif target == "cu_camera_negatives" and method == "red_paper_side_check" and is_ap:
+                burnt_iso = str(self.ws.get("negatives_burnt_at") or "")
+                burnt_hhmm = burnt_iso[11:16] if len(burnt_iso) >= 16 else "03:15"
+                when_zh = "凌晨 03:15 " if burnt_hhmm == "03:15" else f"不久前（约 {burnt_hhmm}）"
+                raw_obs = f"【焚毁铁证】铁柜暗角已空，但温室铸铁炭炉尚有余温！你用火钳拨开炉灰，赫然夹出未烧化的银盐胶片齿孔残片、一滴新凝的书房暗红火漆，以及半截刻着律所编号「M.V.-19」的焦黑黄铜暗盒盖——有人{when_zh}刚在此销赃毁证！"
             elif target == "cu_camera_negatives" and method == "open_canister_in_daylight" and is_ap:
                 raw_obs = "【灾难失误】冷水泼下瞬间冲散了脆化的银盐胶片残片与未凝牢的暗红火漆屑，公信大跌（-14%）。"
             obs_title_zh, clean_obs_zh = clean_observation_text(raw_obs)
@@ -2399,6 +2582,45 @@ class LiveMRMemGameEngine:
                 "state": self.get_state(lang=lang),
             }
 
+    def _enforce_expression_guard(
+        self,
+        *,
+        actor: str,
+        reply_zh: str,
+        reply_en: str,
+        interaction_id: str,
+        is_en: bool,
+    ) -> tuple[str, str, dict[str, Any]]:
+        """Run Mind-Runtime DeterministicExpressionGuardChain and enforce safe 1920s fallback on REJECT/REWRITE."""
+        target_text = reply_en if is_en else reply_zh
+        expr_guard = self.mr.guard_expression(
+            actor=actor,
+            text=target_text,
+            day=int(self.ws.get("day", 1)),
+            interaction_id=interaction_id,
+        )
+        disp = str(expr_guard.get("disposition", "accept")).lower()
+        if disp in ("reject", "rewrite"):
+            expr_guard["enforced_fallback"] = True
+            expr_guard["original_rejected_text"] = target_text
+            safe_zh, safe_en = EXPRESSION_GUARD_FALLBACKS.get(
+                actor,
+                (
+                    "（神色微敛，压回方才失言）莫尔先生，暴雪封山寒气逼人，还是按公证卷宗里的实证说话吧。",
+                    "(Composing themselves after a slip of the tongue) Mr. Moore, this blizzard peak leaves no room for careless talk—let us keep strictly to the notarized facts.",
+                ),
+            )
+            self.ws.setdefault("gm_causal_log", []).append({
+                "at": self.ws["clock_iso"],
+                "type": "expression_guard_enforced",
+                "actor": actor,
+                "disposition": disp,
+                "violations": list(expr_guard.get("violations") or []),
+            })
+            return safe_zh, safe_en, expr_guard
+        expr_guard["enforced_fallback"] = False
+        return reply_zh, reply_en, expr_guard
+
     def talk(self, actor: str, utterance: str, spend_slot: bool = False, lang: str = "zh") -> dict[str, Any]:
         t0 = time.perf_counter()
         lang = norm_lang(lang)
@@ -2406,11 +2628,11 @@ class LiveMRMemGameEngine:
         with self.lock:
             if actor not in ACTORS_META:
                 return {"ok": False, "error": f"unknown actor {actor}"}
-            if self.ws.get("backfire_ending"):
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
                 err = (
-                    "Deputy Barton has suspended your investigative authority. Roll back to a saved snapshot."
+                    "This investigation has already concluded. Roll back to a saved snapshot or reset."
                     if is_en
-                    else "巴顿副官已暂停你的调查权，请回滚读档！"
+                    else "本次调查已结束，请回滚读档或重新开局！"
                 )
                 return {"ok": False, "error": err}
             recall_pkt = self._recall_internal(actor, utterance or "书房 案发 座钟")
@@ -2418,18 +2640,28 @@ class LiveMRMemGameEngine:
             mode_used = "local_llm" if llm_out else "mrmem_cognitive_builtin"
             res = llm_out or self._builtin_cognitive_reply(actor, recall_pkt, utterance)
 
-            g_claims = res.get("grant_claims") or []
-            if isinstance(g_claims, str):
-                g_claims = [x.strip() for x in g_claims.split(",") if x.strip()]
+            raw_g_claims = res.get("grant_claims") or []
+            if isinstance(raw_g_claims, str):
+                raw_g_claims = [x.strip() for x in raw_g_claims.split(",") if x.strip()]
+            if mode_used == "local_llm":
+                wl = ACTOR_CLAIM_WHITELIST.get(actor, set())
+                g_claims = [c for c in raw_g_claims if c in wl]
+            else:
+                g_claims = list(raw_g_claims)
             facets = res.get("facets") or ["现场对话"]
             if isinstance(facets, str):
                 facets = [x.strip() for x in facets.split(",") if x.strip()]
+
+            reply_zh_raw = res.get("public_reply", "")
+            body_zh = res.get("visible_body_language", "")
+            reply_en_raw = res.get("public_reply_en") or reply_zh_raw
+            body_en = res.get("visible_body_language_en") or body_zh
 
             commit_res = self._commit_internal(
                 actor=actor,
                 speaker="player_lyndon",
                 utterance=utterance,
-                reply=res.get("public_reply", ""),
+                reply=reply_zh_raw,
                 memory_action=res.get("memory_action", "new"),
                 memory_text=res.get("memory_text") or f"林登与{ACTORS_META[actor]['name']}交谈",
                 facets=facets,
@@ -2442,7 +2674,7 @@ class LiveMRMemGameEngine:
             if res.get("ready_for_redaction_deal") and actor not in self.ws.get("redaction_offers_unlocked", []):
                 self.ws.setdefault("redaction_offers_unlocked", []).append(actor)
 
-            # ---- Mind-Runtime (MR) Cognitive Step + ActionArbiter Adjudication ----
+            # ---- Mind-Runtime (MR) Cognitive Step + LLM proposed_action + ActionArbiter ----
             fresh_recall = self._recall_internal(actor, utterance or "书房 案发 座钟")
             mr_sig = self.mr.classify_talk_signal(
                 actor=actor,
@@ -2460,6 +2692,14 @@ class LiveMRMemGameEngine:
                 utterance=utterance,
                 llm_config=self.llm_config,
             )
+            ext_admission = None
+            if mode_used == "local_llm" and isinstance(res, dict):
+                ext_admission = self.mr.admit_external_proposed_action(
+                    actor=actor,
+                    proposed_action=res.get("proposed_action"),
+                    legacy_private_intent=res.get("private_intent"),
+                    source="local_llm",
+                )
             arbiter_outcomes = self.arbiter.adjudicate_all_candidates(
                 actor=actor,
                 pool=self.pool,
@@ -2469,16 +2709,12 @@ class LiveMRMemGameEngine:
                 llm_config=self.llm_config,
             )
 
-            reply_zh = res.get("public_reply", "")
-            body_zh = res.get("visible_body_language", "")
-            reply_en = res.get("public_reply_en") or reply_zh
-            body_en = res.get("visible_body_language_en") or body_zh
-
-            expr_guard = self.mr.guard_expression(
+            reply_zh, reply_en, expr_guard = self._enforce_expression_guard(
                 actor=actor,
-                text=(reply_en if is_en else reply_zh),
-                day=self.ws.get("day", 1),
+                reply_zh=reply_zh_raw,
+                reply_en=reply_en_raw,
                 interaction_id=mr_step["interaction_id"],
+                is_en=is_en,
             )
 
             self.ws["chat_history"].setdefault(actor, []).append({
@@ -2517,6 +2753,195 @@ class LiveMRMemGameEngine:
                 "ready_for_redaction_deal": bool(res.get("ready_for_redaction_deal")),
                 "redaction_offer": offer_out,
                 "commit_info": commit_res,
+                "proposed_action_admission": ext_admission,
+                "mr_step": mr_step,
+                "arbiter_outcomes": arbiter_outcomes,
+                "expression_guard": expr_guard,
+                "state": self.get_state(lang=lang),
+            }
+
+    def get_actor_subagent_context(self, actor: str, query: str = "", lang: str = "zh") -> dict[str, Any]:
+        """Strictly isolated per-actor context for external LLM Suspect subagents (0 cross-shard leakage)."""
+        lang = norm_lang(lang)
+        with self.lock:
+            if actor not in ACTORS_META:
+                return {"ok": False, "error": f"unknown actor {actor}"}
+            recall_pkt = self._recall_internal(actor, query or "案发 书房 座钟 遗嘱 矿难")
+            prompt_file = PROMPTS_DIR / f"npc_{actor}_prompt.md"
+            sys_prompt = prompt_file.read_text(encoding="utf-8") if prompt_file.exists() else ""
+            active_sb_ids = [b["global_id"] for b in recall_pkt["active_blocks_in_own_shard"]]
+            shard_corpus = " ".join(str(b.get("text") or "") for b in recall_pkt["active_blocks_in_own_shard"])
+            owned_now = set(self.ws.get("notebook_claims") or [])
+            visible_ev_ids: list[str] = []
+            if (
+                any(k in shard_corpus for k in ("画箱", "氰化钾", "瓶签", "衣帽间", "洗银版"))
+                and self.ws.get("cloakroom_trunk_state") == "A_INTACT"
+                and "C_EVELYN_TRUNK_STOLEN" not in owned_now
+            ):
+                visible_ev_ids.append("cloakroom_trunk")
+            if (
+                any(k in shard_corpus for k in ("底片", "暗盒", "胶卷", "M.V.-19", "档案偏厅"))
+                and self.ws.get("negatives_state") == "A_INTACT"
+                and "C_MARCUS_NEGATIVE_A" not in owned_now
+            ):
+                visible_ev_ids.append("camera_negatives")
+            inst = self.mr.actors[actor]
+            return {
+                "ok": True,
+                "actor": actor,
+                "name": self._actor_name(actor, lang),
+                "system_prompt": sys_prompt,
+                "scene_ambient": recall_pkt["scene_ambient"],
+                "defense_tier": self.ws["npc_defense_tier"].get(actor, "L0"),
+                "is_redacted": actor in (self.ws.get("redacted_actors") or []),
+                "mr_affect_guidance": self.mr.build_prompt_affect_guidance(actor, lang=lang),
+                "active_sb_ids": active_sb_ids,
+                "active_blocks_in_own_shard": recall_pkt["active_blocks_in_own_shard"],
+                "recalled_summaries": recall_pkt["recalled_summaries"],
+                "recalled_true_spans": recall_pkt["recalled_true_spans"],
+                "sealed_or_archived_block_count": recall_pkt["sealed_or_archived_block_count"],
+                "recent_pattern_hits": inst.last_patterns[-4:],
+                "allowed_proposed_actions": {
+                    "verbs": [
+                        "TAMPER_EVIDENCE",
+                        "WHISPER_NPC",
+                        "COORDINATE_ALIBI",
+                        "OFFER_COOPERATION",
+                        "TIP_OFF_PLAYER",
+                        "MOVE_ROOM",
+                        "HOLD_STEADY",
+                    ],
+                    "target_evidence_ids": visible_ev_ids,
+                    "unlocked_rooms": list(self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar"]),
+                    "authorized_grant_claims": sorted(ACTOR_CLAIM_WHITELIST.get(actor, set())),
+                },
+            }
+
+    def submit_actor_turn(
+        self,
+        actor: str,
+        player_utterance: str,
+        actor_response: dict[str, Any],
+        spend_slot: bool = False,
+        lang: str = "zh",
+    ) -> dict[str, Any]:
+        """Accept an external isolated Suspect subagent's structured JSON turn and run full MR + ActionArbiter + ExpressionGuard."""
+        t0 = time.perf_counter()
+        lang = norm_lang(lang)
+        is_en = lang == "en"
+        with self.lock:
+            if actor not in ACTORS_META:
+                return {"ok": False, "error": f"unknown actor {actor}"}
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+                return {"ok": False, "error": "Investigation already concluded."}
+            if not isinstance(actor_response, dict):
+                return {"ok": False, "error": "actor_response must be a JSON object"}
+
+            raw_g = actor_response.get("grant_claims") or []
+            if isinstance(raw_g, str):
+                raw_g = [x.strip() for x in raw_g.split(",") if x.strip()]
+            wl = ACTOR_CLAIM_WHITELIST.get(actor, set())
+            allowed_claims = [c for c in raw_g if c in wl]
+            rejected_claims = [c for c in raw_g if c not in wl]
+
+            facets = actor_response.get("facets") or ["现场对话", "子代理回合"]
+            if isinstance(facets, str):
+                facets = [x.strip() for x in facets.split(",") if x.strip()]
+
+            reply_zh_raw = str(actor_response.get("public_reply") or "……")
+            body_zh = str(actor_response.get("visible_body_language") or "")
+            reply_en_raw = str(actor_response.get("public_reply_en") or reply_zh_raw)
+            body_en = str(actor_response.get("visible_body_language_en") or body_zh)
+
+            mem_action = str(actor_response.get("memory_action") or "new").strip().lower()
+            if mem_action not in ("new", "updates", "contradicts"):
+                mem_action = "new"
+
+            commit_res = self._commit_internal(
+                actor=actor,
+                speaker="player_lyndon",
+                utterance=player_utterance,
+                reply=reply_zh_raw,
+                memory_action=mem_action,
+                memory_text=str(actor_response.get("memory_text") or f"林登与{ACTORS_META[actor]['name']}交谈（子代理回合）"),
+                facets=facets,
+                target_ids=[str(x) for x in (actor_response.get("target_ids") or []) if str(x).strip()],
+                sin_text=str(actor_response.get("sin_text") or ""),
+                grant_claims=allowed_claims,
+                spend_slot=spend_slot,
+            )
+
+            if actor_response.get("ready_for_redaction_deal") and actor not in self.ws.get("redaction_offers_unlocked", []):
+                self.ws.setdefault("redaction_offers_unlocked", []).append(actor)
+
+            fresh_recall = self._recall_internal(actor, player_utterance or "书房 案发 座钟")
+            mr_sig = self.mr.classify_talk_signal(
+                actor=actor,
+                utterance=player_utterance,
+                active_blocks=fresh_recall["active_blocks_in_own_shard"],
+                owned_claims=set(self.ws["notebook_claims"]),
+                ws=self.ws,
+            )
+            mr_step = self.mr.step_actor(
+                actor=actor,
+                event_kind=mr_sig.event_kind,
+                signal=mr_sig,
+                active_blocks=fresh_recall["active_blocks_in_own_shard"],
+                elapsed_minutes=0.0,
+                utterance=player_utterance,
+                llm_config=self.llm_config,
+                emit_builtin_intents=False,  # External LLM subagent holds sole behavioral agency (no dual-track override!)
+            )
+
+            ext_admission = self.mr.admit_external_proposed_action(
+                actor=actor,
+                proposed_action=actor_response.get("proposed_action"),
+                legacy_private_intent=actor_response.get("private_intent"),
+                source="external_subagent",
+            )
+            arbiter_outcomes = self.arbiter.adjudicate_all_candidates(
+                actor=actor,
+                pool=self.pool,
+                ws=self.ws,
+                wt=self.wt,
+                callbacks=self._arbiter_callbacks(),
+                llm_config=self.llm_config,
+            )
+
+            reply_zh, reply_en, expr_guard = self._enforce_expression_guard(
+                actor=actor,
+                reply_zh=reply_zh_raw,
+                reply_en=reply_en_raw,
+                interaction_id=mr_step["interaction_id"],
+                is_en=is_en,
+            )
+
+            self.ws["chat_history"].setdefault(actor, []).append({
+                "at": self.ws["clock_iso"],
+                "player": player_utterance,
+                "reply": reply_zh,
+                "reply_en": reply_en,
+                "body": body_zh,
+                "body_en": body_en,
+                "action": mem_action,
+                "created_ids": commit_res["created_block_ids"],
+                "granted_claims": commit_res["granted_claims"],
+                "granted_titles": [self._claim_title(c, "zh") for c in commit_res["granted_claims"]],
+                "mode": "external_subagent",
+            })
+            self._save_ws()
+
+            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            return {
+                "ok": True,
+                "latency_ms": ms,
+                "mode_used": "external_subagent",
+                "actor": actor,
+                "public_reply": reply_en if is_en else reply_zh,
+                "visible_body_language": body_en if is_en else body_zh,
+                "commit_info": commit_res,
+                "rejected_grant_claims": rejected_claims,
+                "proposed_action_admission": ext_admission,
                 "mr_step": mr_step,
                 "arbiter_outcomes": arbiter_outcomes,
                 "expression_guard": expr_guard,
@@ -2633,6 +3058,44 @@ class LiveMRMemGameEngine:
                 "granted_titles": [self._claim_title(c, "zh") for c in added],
                 "mode": "claim_pair_judge",
             })
+
+            # Step Mind-Runtime live when Red-Pen breaks a defense tier!
+            press_recall = self._recall_internal(actor, f"{title_a_zh} {title_b_zh}")
+            press_refs = tuple(b["global_id"] for b in press_recall["active_blocks_in_own_shard"][-2:])
+            is_ally_turn = actor in ("evelyn", "clara", "grace")
+            press_sig = ClassifiedSignal(
+                event_kind="red_pen_tier_broken",
+                meanings=("contradiction_pierced", "ally_breakthrough" if is_ally_turn else "defense_shattered"),
+                valence="positive" if is_ally_turn else "negative",
+                relationship_relevance="trust_breakthrough" if is_ally_turn else "direct_exposure",
+                salience=0.90,
+                confidence=0.92,
+                ambiguity_score=0.05,
+                evidence_refs=press_refs,
+                impulses=(
+                    (("agent.player_trust", 0.24), ("agent.agitation", -0.06), ("agent.defensive_resolve", -0.18))
+                    if is_ally_turn
+                    else (("agent.alarm", 0.36), ("agent.agitation", 0.28), ("agent.guilt_pressure", 0.20), ("agent.defensive_resolve", -0.12))
+                ),
+            )
+            press_mr_step = self.mr.step_actor(
+                actor=actor,
+                event_kind="red_pen_tier_broken",
+                signal=press_sig,
+                active_blocks=press_recall["active_blocks_in_own_shard"],
+                elapsed_minutes=0.0,
+                utterance=f"{title_a_zh} vs {title_b_zh}",
+                llm_config=self.llm_config,
+            )
+            press_arbiter = self.arbiter.adjudicate_all_candidates(
+                actor=actor,
+                pool=self.pool,
+                ws=self.ws,
+                wt=self.wt,
+                callbacks=self._arbiter_callbacks(),
+                llm_config=self.llm_config,
+            )
+
             self._log_fog(
                 ts,
                 f"红笔指证击穿 {ACTORS_META[actor]['name']} 的辩辞：{dramatic_reply}",
@@ -2648,6 +3111,8 @@ class LiveMRMemGameEngine:
                 "unlocked_claims": added,
                 "unlocked_titles": [self._claim_title(c, lang) for c in added],
                 "message": dramatic_reply_en if is_en else dramatic_reply,
+                "mr_step": press_mr_step,
+                "arbiter_outcomes": press_arbiter,
                 "state": self.get_state(lang=lang),
             }
 
@@ -2799,6 +3264,15 @@ class LiveMRMemGameEngine:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+                return {"ok": False, "error": "This investigation has already concluded." if is_en else "本次调查已经结束。"}
+            if stage == "act2" and (not self.ws.get("act1_victor_broken") or int(self.ws.get("day", 1)) < 2):
+                err = (
+                    "First detain Dr. Thorne and let the night pass so the snowbound conservatory unlocks before presenting the Act 2 reckoning."
+                    if is_en
+                    else "请先在第一幕请巴顿副官看押索恩，并推进至次日清晨（温室解锁与凌晨变故发生后），再呈交终局双凶卷宗。"
+                )
+                return {"ok": False, "code": "ACT2_LOCKED_UNTIL_DAY2", "error": err}
             owned = set(self.ws["notebook_claims"])
             submitted_sets = [set(p) for p in pairs if len(p) == 2]
             all_c = {c for s in submitted_sets for c in s}
@@ -2837,24 +3311,38 @@ class LiveMRMemGameEngine:
                 self._apply_trust(-0.06)
                 self._save_ws()
                 if stage == "act1":
-                    if "clock_alibi_shatter" in missing:
+                    p1_ok = "clock_alibi_shatter" not in missing
+                    p2_ok = "victor_direct_link" not in missing
+                    if is_en:
                         hint = (
-                            "Deputy Barton frowns over the folio: 'You haven't even demolished the 22:30 time-of-death alibi yet—how can I silence the room with this?' (-6% Trust)"
-                            if is_en
-                            else "巴顿副官皱眉翻看卷宗：「眼下连 22:30 死亡这条不在场说法都还没彻底推翻，怎么能堵住众人之口？」（公信 -6%）"
+                            "Deputy Barton checks your dossier (-6% Trust): "
+                            f"[{'✓' if p1_ok else '✗'}] Demolish the 22:30 time-of-death claim (pair Thorne's 22:30 claim against the smashed clock or timing witnesses); "
+                            f"[{'✓' if p2_ok else '✗'}] Bind Thorne directly to the study crime (e.g., cold bitter-almond tea / Clara's 21:40 testimony / Grace's aconite warning vs. Thorne's 22:30 claim, or cuff glass / borrowed hammer vs. smashed clock)."
                         )
                     else:
                         hint = (
-                            "Deputy Barton shakes his head: 'Even if 22:30 doesn't hold, you still lack hard proof binding this suspect directly to the crime scene.' (-6% Trust)"
-                            if is_en
-                            else "巴顿副官沉声摇头：「纵然 22:30 的死时站不住脚，你仍缺一条把此人与案发现场直接绑死的铁证。」（公信 -6%）"
+                            "巴顿副官逐条核对卷宗后摇头驳回（公信 -6%）：\n"
+                            f"{'✓' if p1_ok else '✗'} 推翻 22:30 停钟死时（将索恩 22:30 口供与碎裂座钟或时间证词配对）；\n"
+                            f"{'✓' if p2_ok else '✗'} 把索恩本人与书房作案直接绑死（例如冷茶毒迹 / 克拉拉 21:40 / 格蕾丝乌头证词 × 索恩 22:30 口供，或袖口玻璃屑 / 借走黄铜小锤 × 碎裂座钟）。"
                         )
                 else:
-                    hint = (
-                        "Deputy Barton studies the dossier and shakes his head: 'Not enough to pin a senior Salem Port solicitor—you must establish the second poison, clear the framed bystander, and lock down his opportunity or motive.' (-6% Trust)"
-                        if is_en
-                        else "巴顿副官凝视卷宗良久，缓缓摇头：「仅凭现有几组矛盾，仍堵不住一名塞伦港资深律师的嘴——毒源异样、排除旁人嫌疑与锁死其行踪或动机，缺一不可。」（公信 -6%）"
-                    )
+                    s1 = "second_killer_chemical_proof" not in missing
+                    s2 = "bridge_polarity_exclusion" not in missing
+                    s3 = "marcus_opportunity_and_motive" not in missing
+                    if is_en:
+                        hint = (
+                            "Deputy Barton checks your dossier against Marcus (-6% Trust) — all 3 pillars required: "
+                            f"[{'✓' if s1 else '✗'}] Second-poison proof (pair bitter-almond rim powder against odorless aconite vial / Clara / Grace / Thorne's roar); "
+                            f"[{'✓' if s2 else '✗'}] Clear the downstairs bridge table (pair bridge score sheet against rim powder or Evelyn framing); "
+                            f"[{'✓' if s3 else '✗'}] Pin Marcus's opportunity or motive (pair his denial against M.V.-19 canister / stove ash / revoked seal / Oliver's confession, or Miner Tag #13 vs. backdated autopsy)."
+                        )
+                    else:
+                        hint = (
+                            "巴顿副官核对指控马库斯的卷宗后摇头驳回（公信 -6%），须同时具备三项支柱：\n"
+                            f"{'✓' if s1 else '✗'} 证实存在第二种毒药（干杯壁苦杏仁白粉 × 无臭乌头药瓶 / 克拉拉茶苦 / 格蕾丝 / 索恩乌头宣言）；\n"
+                            f"{'✓' if s2 else '✗'} 排除一楼牌桌三人嫌疑（大厅桥牌记分纸 × 干杯壁苦杏仁白粉或嫁祸破产）；\n"
+                            f"{'✓' if s3 else '✗'} 锁死马库斯行踪或动机（马库斯否认涉案 × 剥权令 / M.V.-19 暗盒或炭炉铜盖 / 奥利弗招认，或矿灯牌 × 倒签尸检共谋）。"
+                        )
                 return {"ok": True, "verdict": "REJECT_DERIVATION", "missing_pillars": missing, "message": hint, "state": self.get_state(lang=lang)}
 
             counter_bite = False
@@ -2912,8 +3400,16 @@ class LiveMRMemGameEngine:
                     callbacks=self._arbiter_callbacks(),
                     llm_config=self.llm_config,
                 )
-                msg_zh = "裁决生效！巴顿副官佩枪将铁青着脸的索恩押入二楼书房偏室通宵看管。只是临关门前，索恩听见「苦杏仁」三字时，眼底却闪过一丝近乎荒谬的错愕……夜色已深，可点击顶部「结束今晚 · 静候次晨」休整入夜。"
-                msg_en = "Ruling executed! Armed Deputy Barton locks a pale Dr. Thorne into the upstairs side room for the night. Yet just before the latch shuts, at the words 'bitter almonds,' a flicker of genuine bewilderment crosses Thorne's eyes... The night grows late; click 'End Night · Await Dawn' in the top bar when ready."
+                cur_d = int(self.ws.get("day", 1))
+                max_d = int(self.ws.get("max_days", MAX_DAYS))
+                if cur_d < max_d:
+                    next_hint_zh = f"可点击顶部「结束第{cur_d}日」入夜休整，观察明晨庄园暗流。"
+                    next_hint_en = f"Click 'End Day {cur_d}' in the top bar to rest and see what unfolds by dawn."
+                else:
+                    next_hint_zh = "今日已是最后一日，切勿放过任何破绽，继续深挖书房案背后的第二只黑手！"
+                    next_hint_en = "Today is the final day before the snowplow arrives—keep digging to expose the second hand before nightfall!"
+                msg_zh = f"裁决生效！巴顿副官佩枪将铁青着脸的索恩押入二楼书房偏室看管。只是临关门前，索恩听见「苦杏仁」三字时，眼底却闪过一丝近乎荒谬的错愕……{next_hint_zh}"
+                msg_en = f"Ruling executed! Armed Deputy Barton locks a pale Dr. Thorne into the upstairs side room. Yet just before the latch shuts, at the words 'bitter almonds,' a flicker of genuine bewilderment crosses Thorne's eyes... {next_hint_en}"
                 self._log_fog(ts, msg_zh, msg_en)
             else:
                 self._evaluate_ending()
@@ -2934,156 +3430,327 @@ class LiveMRMemGameEngine:
                 "state": self.get_state(lang=lang),
             }
 
-    def advance_night(self, lang: str = "zh") -> dict[str, Any]:
+    def advance_night(self, lang: str = "zh", night_actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
-            if not self.ws.get("act1_victor_broken"):
-                err = (
-                    "First present sufficient proof for Deputy Barton to detain Dr. Thorne before ending the night."
-                    if is_en
-                    else "请先以确凿证据请巴顿副官依法看押索恩，再结束今晚休整入夜。"
-                )
-                return {"ok": False, "error": err}
-            if self.ws["day"] >= 2:
-                return {"ok": False, "error": "Day 2 morning has already begun." if is_en else "天色已明，已处于次日清晨阶段。"}
-
-            # 1. Run real MR-Mem sleep_prepare + dual-segment [E3] morning epiphanies for clara, grace, evelyn!
-            epi_texts = {
-                "clara": "一夜辗转反侧后猛然惊醒：昨夜书房强拨座钟与平安夜温室铜盒气压计齿轮细铜丝逆拨划痕如出一辙，且 21:40 书房热茶只苦无杏仁味！",
-                "grace": "次晨彻悟：五年前海伦娜无臭苦乌头药渣、平安夜白大褂现身、昨夜 21:49 通风口空药瓶与 22:15 超前停钟，索恩只用无臭乌头，冷茶杏仁味另有补刀黑手！",
-                "evelyn": "次晨惊醒：亡母海伦娜生前同样抱怨索恩的乌头安神酊苦得刺喉；既已查明索恩不用苦杏仁，那偷我画廊氰化钾的补刀真凶就藏在牌桌三人之外！",
-            }
-            for aid, etxt in epi_texts.items():
-                uid = f"{TENANT_PREFIX}::{aid}"
-                self.pool.sleep_prepare({"user_id": uid, "mode": "DREAM", "max_tasks": 8})
-                self.ws["turn_seq"] += 1
-                prev_id = self.ws["last_live_sb_id"].get(aid)
-                item: dict[str, Any] = {
-                    "action": "new", "anchors": ["msg:0"], "text": etxt,
-                    "facets": ["清晨顿悟", "跨夜巩固"], "standing": False, "occurred_at_hint": "2026-01-11",
-                }
-                if prev_id:
-                    item["after"] = [prev_id]
-                self.pool.add({
-                    "user_id": uid, "session_id": f"night1_epiphany_{aid}_t{self.ws['turn_seq']:03d}",
-                    "compile_profile": "companion", "occurred_at_hint": "2026-01-11",
-                    "messages": [{"role": "user", "speaker": aid, "timestamp": "2026-01-11T08:45:00Z", "content": etxt}],
-                    "inline_proposal": {"v": 1, "items": [item]},
-                })
-                with self.pool.lease(uid) as svc:
-                    bid = svc.runtime.store.blocks[-1].global_id
-                self.ws["last_live_sb_id"][aid] = bid
-                self.ws["night_epiphanies"][aid] = {
-                    "at": "2026-01-11T08:45:00Z",
-                    "block_id": bid,
-                    "text": etxt,
-                    "text_en": NIGHT_EPIPHANIES_EN.get(aid, etxt),
+            if self.ws.get("backfire_ending") or self.ws.get("day2_reckoning_done") or self.ws.get("deadline_expired"):
+                return {
+                    "ok": False,
+                    "error": "This investigation has already concluded." if is_en else "本次调查已经落幕，无需继续推进日程。",
                 }
 
-            # 2. Dual-Track Night 1 (03:15) Escalation!
-            track = "TRACK_A_BLACKPEN_BACKFIRE" if "marcus" in self.ws["redacted_actors"] else "TRACK_B_CLEAN_NIGHT_ALLIANCE"
-            self.ws["night1_track"] = track
-            self.ws["negatives_state"] = "A_PRIME_BURNT_ASH"
+            cur_day = int(self.ws.get("day", 1))
+            max_days = int(self.ws.get("max_days", MAX_DAYS))
 
-            ts_0315 = "2026-01-11T03:15:00Z"
-            unlocked = ["C_VICTOR_0315_ACONITE_ROAR", "C_MARCUS_DENIES_MOTIVE"]
-            self.ws["turn_seq"] += 1
-            self.pool.add({
-                "user_id": f"{TENANT_PREFIX}::victor",
-                "session_id": f"night1_0315_victor_roar_t{self.ws['turn_seq']:03d}",
-                "compile_profile": "companion", "occurred_at_hint": "2026-01-11",
-                "messages": [{"role": "user", "speaker": "victor", "timestamp": ts_0315, "content": "凌晨 03:15 被巴顿副官反锁在书房时我彻底醒悟：我下的是无臭苦乌头碱！杯壁苦杏仁白粉是 22:00 后有人借我假钟补的刀！"}],
-                "inline_proposal": {"v": 1, "items": [{
-                    "action": "new", "anchors": ["msg:0"],
-                    "text": "索恩凌晨在看押室惊觉杯中苦杏仁白粉绝非无臭乌头碱遂隔门嘶吼必有第二凶手借钟补刀",
-                    "facets": ["凌晨翻供", "乌头无臭宣言"], "standing": True, "occurred_at_hint": "2026-01-11",
-                }]},
-            })
+            # ---- CASE A: Day 5 Night -> Day 6 08:00 Snowplow DDL (Real 5-Day Deadline!) ----
+            if cur_day >= max_days:
+                self.ws["clock_iso"] = "2026-01-15T08:00:00Z"
+                self.ws["phase"] = "day6_snowplow_deadline"
+                self.ws["deadline_expired"] = True
+                self.mr.advance_virtual_clock(self.ws["clock_iso"])
+                self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
+                self._evaluate_ending()
+                det_zh = self.ws["ending_detail"]
+                det_en = self._localized_ending_detail("en") or det_zh
+                banner_zh = f"【一月十五日 08:00 · 蒸汽除雪车破雪开道】\n五日暴雪期限已至，巡回法庭车队驶过石拱吊桥。{det_zh['title']}"
+                banner_en = f"[January 15 08:00 · Steam Snowplow Clears the Pass]\nThe five-day blizzard deadline has arrived as the circuit court convoy crosses the stone bridge. {det_en['title']}"
+                self._log_fog(self.ws["clock_iso"], banner_zh, banner_en)
+                self._save_ws()
+                return {
+                    "ok": True,
+                    "deadline_expired": True,
+                    "ending_code": self.ws["ending_code"],
+                    "banner": banner_en if is_en else banner_zh,
+                    "banner_zh": banner_zh,
+                    "banner_en": banner_en,
+                    "state": self.get_state(lang=lang),
+                }
 
-            if track == "TRACK_A_BLACKPEN_BACKFIRE":
-                unlocked.append("C_MARCUS_SEAL_HOLE")
+            # ---- CASE B: Day N -> Day N+1 (1->2, 2->3, 3->4, 4->5) ----
+            next_day = cur_day + 1
+            next_date = DAY_DATE_ISO.get(next_day, f"2026-01-{9 + next_day:02d}")
+            ts_0315 = f"{next_date}T03:15:00Z"
+            ts_0845 = f"{next_date}T08:45:00Z"
+            ts_0900 = f"{next_date}T09:00:00Z"
+
+            # Advance clock to 03:15 for overnight events (strictly monotonic)
+            self.ws["clock_iso"] = ts_0315
+            self.mr.advance_virtual_clock(ts_0315)
+
+            # 1. Execute optional isolated subagent overnight `night_actions`
+            night_action_outcomes: list[dict[str, Any]] = []
+            if night_actions and isinstance(night_actions, list):
+                saved_room = self.ws.get("player_room", "parlor")
+                self.ws["player_room"] = "guest_quarters"
+                try:
+                    for na in night_actions:
+                        if not isinstance(na, dict):
+                            continue
+                        na_actor = str(na.get("actor") or "").strip()
+                        na_prop = na.get("proposed_action") or na
+                        if na_actor not in ACTORS_META:
+                            continue
+                        adm = self.mr.admit_external_proposed_action(
+                            actor=na_actor,
+                            proposed_action=na_prop,
+                            source="subagent_night",
+                        )
+                        outs = self.arbiter.adjudicate_all_candidates(
+                            actor=na_actor,
+                            pool=self.pool,
+                            ws=self.ws,
+                            wt=self.wt,
+                            callbacks=self._arbiter_callbacks(),
+                            llm_config=self.llm_config,
+                        )
+                        night_action_outcomes.append({
+                            "actor": na_actor,
+                            "admission": adm,
+                            "outcomes": outs,
+                        })
+                finally:
+                    self.ws["player_room"] = saved_room
+
+            # 2. Unlock Conservatory & Archive on Day 2 dawn (snowdrifts cleared!)
+            unlocked_rooms = list(self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar"])
+            conservatory_just_unlocked = False
+            if next_day >= 2 and "conservatory_archive" not in unlocked_rooms:
+                unlocked_rooms.append("conservatory_archive")
+                self.ws["unlocked_rooms"] = unlocked_rooms
+                conservatory_just_unlocked = True
+
+            # 3. Dynamic Dual-Track 03:15 Upheaval + Real MR-Mem sleep_prepare(DREAM) epiphanies
+            #    Fires on whichever night FIRST follows `act1_victor_broken`!
+            roar_fired_tonight = False
+            banner_parts_zh: list[str] = []
+            banner_parts_en: list[str] = []
+            days_left_after = max(0, max_days - next_day + 1)
+
+            if self.ws.get("act1_victor_broken") and not self.ws.get("thorns_roar_fired"):
+                roar_fired_tonight = True
+                self.ws["thorns_roar_fired"] = True
+                epi_texts = {
+                    "clara": "一夜辗转反侧后猛然惊醒：昨夜书房强拨座钟与平安夜温室铜盒气压计齿轮细铜丝逆拨划痕如出一辙，且 21:40 书房热茶只苦无杏仁味！",
+                    "grace": "次晨彻悟：五年前海伦娜无臭苦乌头药渣、平安夜白大褂现身、昨夜 21:49 通风口空药瓶与 22:15 超前停钟，索恩只用无臭乌头，冷茶杏仁味另有补刀黑手！",
+                    "evelyn": "次晨惊醒：亡母海伦娜生前同样抱怨索恩的乌头安神酊苦得刺喉；既已查明索恩不用苦杏仁，那偷我画廊氰化钾的补刀真凶就藏在牌桌三人之外！",
+                }
+                for aid, base_zh in epi_texts.items():
+                    uid = f"{TENANT_PREFIX}::{aid}"
+                    synth = synthesize_overnight_epiphany(
+                        pool=self.pool,
+                        user_id=uid,
+                        actor_id=aid,
+                        baseline_zh=base_zh,
+                        baseline_en=NIGHT_EPIPHANIES_EN.get(aid, base_zh),
+                        ws=self.ws,
+                    )
+                    etxt = synth["text_zh"]
+                    self.ws["turn_seq"] += 1
+                    prev_id = self.ws["last_live_sb_id"].get(aid)
+                    item: dict[str, Any] = {
+                        "action": "new", "anchors": ["msg:0"], "text": etxt,
+                        "facets": ["清晨顿悟", "跨夜巩固"], "standing": False, "occurred_at_hint": next_date,
+                    }
+                    if prev_id:
+                        item["after"] = [prev_id]
+                    self.pool.add({
+                        "user_id": uid, "session_id": f"night{cur_day}_epiphany_{aid}_t{self.ws['turn_seq']:03d}",
+                        "compile_profile": "companion", "occurred_at_hint": next_date,
+                        "messages": [{"role": "user", "speaker": aid, "timestamp": ts_0845, "content": etxt}],
+                        "inline_proposal": {"v": 1, "items": [item]},
+                    })
+                    with self.pool.lease(uid) as svc:
+                        bid = svc.runtime.store.blocks[-1].global_id
+                    self.ws["last_live_sb_id"][aid] = bid
+                    self.ws["night_epiphanies"][aid] = {
+                        "at": ts_0845,
+                        "block_id": bid,
+                        "text": etxt,
+                        "text_en": synth["text_en"],
+                        "support_sb_ids": synth["support_sb_ids"],
+                        "stretch_ids": synth["stretch_ids"],
+                        "h1_live_support_ok": synth["h1_live_support_ok"],
+                        "h3_cross_session_ok": synth["h3_cross_session_ok"],
+                        "dynamic_events_incorporated": synth["dynamic_events_incorporated"],
+                    }
+
+                track = "TRACK_A_BLACKPEN_BACKFIRE" if "marcus" in self.ws["redacted_actors"] else "TRACK_B_CLEAN_NIGHT_ALLIANCE"
+                self.ws["night1_track"] = track
+                self.ws["negatives_state"] = "A_PRIME_BURNT_ASH"
+                self.ws["negatives_burnt_at"] = ts_0315
+
+                unlocked = ["C_VICTOR_0315_ACONITE_ROAR", "C_MARCUS_DENIES_MOTIVE"]
                 self.ws["turn_seq"] += 1
                 self.pool.add({
-                    "user_id": f"{TENANT_PREFIX}::marcus",
-                    "session_id": f"night1_0315_trackA_marcus_t{self.ws['turn_seq']:03d}",
-                    "compile_profile": "companion", "occurred_at_hint": "2026-01-11",
-                    "messages": [{"role": "user", "speaker": "marcus", "timestamp": ts_0315, "content": "凌晨 03:15 趁巴顿副官守二楼，我溜进酒窖敲晕奥利弗撕走酒馆账页并去温室炭炉焚毁暗盒，且握有林登亲签黑笔封条自恃无忧。"}],
+                    "user_id": f"{TENANT_PREFIX}::victor",
+                    "session_id": f"night{cur_day}_0315_victor_roar_t{self.ws['turn_seq']:03d}",
+                    "compile_profile": "companion", "occurred_at_hint": next_date,
+                    "messages": [{"role": "user", "speaker": "victor", "timestamp": ts_0315, "content": "凌晨 03:15 被巴顿副官反锁在书房时我彻底醒悟：我下的是无臭苦乌头碱！杯壁苦杏仁白粉是 22:00 后有人借我假钟补的刀！"}],
                     "inline_proposal": {"v": 1, "items": [{
                         "action": "new", "anchors": ["msg:0"],
-                        "text": "马库斯凌晨击晕奥利弗并在温室焚毁暗盒且恃公证黑笔封条自以为高枕无忧",
-                        "facets": ["凌晨暗动", "黑笔盾牌"], "standing": True, "occurred_at_hint": "2026-01-11",
+                        "text": "索恩凌晨在看押室惊觉杯中苦杏仁白粉绝非无臭乌头碱遂隔门嘶吼必有第二凶手借钟补刀",
+                        "facets": ["凌晨翻供", "乌头无臭宣言"], "standing": True, "occurred_at_hint": next_date,
                     }]},
                 })
-                banner_zh = (
-                    "【一月十一日 · 暴雪初歇 · 凌晨惊变】\n"
-                    "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
-                    "② 同一个凌晨，地下酒窖里主厨奥利弗遭人从背后敲晕，后院温室的铸铁炭炉飘出焦糊的火漆气息。\n"
-                    "③ 你连夜翻开皮面公证手账，心头骤然一沉——昨夜亲手替马库斯涂黑封存的那段行踪，正好卡在十点至十点十分之间……"
-                )
-                banner_en = (
-                    "[January 11 · Blizzard Easing · 03:15 Upheaval]\n"
-                    "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
-                    "(2) That same hour, Chef Oliver is struck unconscious in the wine cellar while a sharp smell of scorched sealing wax drifts from the conservatory's cast-iron stove.\n"
-                    "(3) Opening your leather notary folio, your blood runs cold—the passage you sealed in black ink for Marcus last night falls squarely across 22:00 to 22:10..."
-                )
-            else:
-                unlocked.append("C_OLIVER_NIGHT_AMNESIA")
-                self.ws["turn_seq"] += 1
-                self.pool.add({
-                    "user_id": f"{TENANT_PREFIX}::oliver",
-                    "session_id": f"night1_0315_trackB_bribe_oliver_t{self.ws['turn_seq']:03d}",
-                    "compile_profile": "companion", "occurred_at_hint": "2026-01-11",
-                    "messages": [
-                        {"role": "user", "speaker": "marcus", "timestamp": ts_0315, "content": "奥利弗，我没拿到黑笔，拿三百金镑堵住你赌债——明早林登问起酒馆本票你一律装作失忆！"},
-                        {"role": "assistant", "speaker": "oliver", "timestamp": ts_0315, "content": "我答应您马库斯先生，明早我一定咬死什么都记不清！"},
-                    ],
-                    "inline_proposal": {"v": 1, "items": [{
-                        "action": "new", "anchors": ["msg:0", "msg:1"],
-                        "text": "奥利弗凌晨遭马库斯以赌债与三百金镑威逼收买决定次晨装作失忆否认见过马库斯收受辛迪加本票",
-                        "facets": ["夜间封口同盟", "当下心理"], "standing": True, "occurred_at_hint": "2026-01-11",
-                    }]},
-                })
-                self.ws["npc_defense_tier"]["oliver"] = "L1"
-                no_seals = self.ws.get("redaction_debts", 0) == 0
-                clean_line_zh = (
-                    "② 昨夜你严守公证底线、未落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
-                    if no_seals
-                    else "② 昨夜你虽守住公证底线、未替马库斯妄落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
-                )
-                clean_line_en = (
-                    "(2) You kept your ledger spotless last night without striking a single black seal—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
-                    if no_seals
-                    else "(2) You held your notary line and refused Marcus a single stroke of black ink—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
-                )
-                banner_zh = (
-                    "【一月十一日 · 暴雪初歇 · 凌晨惊变】\n"
-                    "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
-                    + clean_line_zh
-                    + "③ 更反常的是，昨夜老实交代的主厨奥利弗今晨眼神躲闪，一口咬定自己什么都记不清了……"
-                )
-                banner_en = (
-                    "[January 11 · Blizzard Easing · 03:15 Upheaval]\n"
-                    "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
-                    + clean_line_en
-                    + "(3) Stranger still, Chef Oliver—so cooperative last night—averts his gaze at dawn and swears he cannot remember a thing..."
-                )
 
-            self._grant_claims(unlocked)
-            self.ws["day"] = 2
-            self.ws["phase"] = "day2_morning"
-            self.ws["clock_iso"] = "2026-01-11T09:00:00Z"
-            self.ws["slots_left"] = self.ws["slots_left"] + self.wt["rules"]["day2_bonus_slots"]
+                if track == "TRACK_A_BLACKPEN_BACKFIRE":
+                    unlocked.append("C_MARCUS_SEAL_HOLE")
+                    self.ws["turn_seq"] += 1
+                    self.pool.add({
+                        "user_id": f"{TENANT_PREFIX}::marcus",
+                        "session_id": f"night{cur_day}_0315_trackA_marcus_t{self.ws['turn_seq']:03d}",
+                        "compile_profile": "companion", "occurred_at_hint": next_date,
+                        "messages": [{"role": "user", "speaker": "marcus", "timestamp": ts_0315, "content": "凌晨 03:15 趁巴顿副官守二楼，我溜进酒窖敲晕奥利弗撕走酒馆账页并去温室炭炉焚毁暗盒，且握有林登亲签黑笔封条自恃无忧。"}],
+                        "inline_proposal": {"v": 1, "items": [{
+                            "action": "new", "anchors": ["msg:0"],
+                            "text": "马库斯凌晨击晕奥利弗并在温室焚毁暗盒且恃公证黑笔封条自以为高枕无忧",
+                            "facets": ["凌晨暗动", "黑笔盾牌"], "standing": True, "occurred_at_hint": next_date,
+                        }]},
+                    })
+                    banner_parts_zh.append(
+                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 凌晨 03:15 惊变】\n"
+                        "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
+                        "② 同一个凌晨，地下酒窖里主厨奥利弗遭人从背后敲晕，后院温室的铸铁炭炉飘出焦糊的火漆气息。\n"
+                        "③ 你翻开皮面公证手账，心头骤然一沉——亲手替马库斯涂黑封存的那段行踪，正好卡在十点至十点十分之间……"
+                    )
+                    banner_parts_en.append(
+                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · 03:15 Upheaval]\n"
+                        "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
+                        "(2) That same hour, Chef Oliver is struck unconscious in the wine cellar while a sharp smell of scorched sealing wax drifts from the conservatory's cast-iron stove.\n"
+                        "(3) Opening your leather notary folio, your blood runs cold—the passage you sealed in black ink for Marcus falls squarely across 22:00 to 22:10..."
+                    )
+                else:
+                    unlocked.append("C_OLIVER_NIGHT_AMNESIA")
+                    self.ws["turn_seq"] += 1
+                    self.pool.add({
+                        "user_id": f"{TENANT_PREFIX}::oliver",
+                        "session_id": f"night{cur_day}_0315_trackB_bribe_oliver_t{self.ws['turn_seq']:03d}",
+                        "compile_profile": "companion", "occurred_at_hint": next_date,
+                        "messages": [
+                            {"role": "user", "speaker": "marcus", "timestamp": ts_0315, "content": "奥利弗，我没拿到黑笔，拿三百金镑堵住你赌债——明早林登问起酒馆本票你一律装作失忆！"},
+                            {"role": "assistant", "speaker": "oliver", "timestamp": ts_0315, "content": "我答应您马库斯先生，明早我一定咬死什么都记不清！"},
+                        ],
+                        "inline_proposal": {"v": 1, "items": [{
+                            "action": "new", "anchors": ["msg:0", "msg:1"],
+                            "text": "奥利弗凌晨遭马库斯以赌债与三百金镑威逼收买决定次晨装作失忆否认见过马库斯收受辛迪加本票",
+                            "facets": ["夜间封口同盟", "当下心理"], "standing": True, "occurred_at_hint": next_date,
+                        }]},
+                    })
+                    self.ws["npc_defense_tier"]["oliver"] = "L1"
+                    no_seals = self.ws.get("redaction_debts", 0) == 0
+                    clean_line_zh = (
+                        "② 昨夜你严守公证底线、未落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
+                        if no_seals
+                        else "② 你守住了公证底线、未替马库斯妄落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
+                    )
+                    clean_line_en = (
+                        "(2) You kept your ledger spotless without striking a single black seal—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
+                        if no_seals
+                        else "(2) You held your notary line and refused Marcus a single stroke of black ink—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
+                    )
+                    banner_parts_zh.append(
+                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 凌晨 03:15 惊变】\n"
+                        "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
+                        + clean_line_zh
+                        + "③ 更反常的是，原本老实交代的主厨奥利弗今晨眼神躲闪，一口咬定自己什么都记不清了……"
+                    )
+                    banner_parts_en.append(
+                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · 03:15 Upheaval]\n"
+                        "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
+                        + clean_line_en
+                        + "(3) Stranger still, Chef Oliver—so cooperative earlier—averts his gaze at dawn and swears he cannot remember a thing..."
+                    )
+                self._grant_claims(unlocked)
+
+            # 4. Standard Dawn progression (Day 2 conservatory unlock & Days 3-5 Two-Way Entropy)
+            if conservatory_just_unlocked and not roar_fired_tonight:
+                banner_parts_zh.append(
+                    f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 暴雪初歇 · 温室通道已铲通】\n"
+                    "一夜狂雪暂歇，巴顿副官带人铲通了通往后院玻璃温室与旧档案偏厅的走廊。索恩仍在庄园内自由活动，距离第六日蒸汽除雪车开道尚余四日。"
+                )
+                banner_parts_en.append(
+                    f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · Blizzard Easing · Conservatory Cleared]\n"
+                    "With the gale easing at dawn, Deputy Barton and the staff cleared the snowdrift blocking the Conservatory & Old Archive. Dr. Thorne remains at large; four days remain until the steam snowplow arrives."
+                )
+            elif conservatory_just_unlocked and roar_fired_tonight:
+                banner_parts_zh.append("④ 天亮后巴顿副官带人铲通了后院雪径，【玻璃温室与旧档案偏厅】现已开放勘验。")
+                banner_parts_en.append("(4) At daybreak Deputy Barton cleared the rear snowdrift—the Conservatory & Old Archive is now accessible.")
+
+            entropy_shifts: dict[str, Any] = {}
+            if next_day >= 3:
+                entropy_shifts = self.mr.apply_overnight_two_way_entropy(next_day, self.ws)
+                self.ws.setdefault("two_way_entropy_log", []).append({"day": next_day, "shifts": entropy_shifts})
+                if not roar_fired_tonight:
+                    if next_day == 3:
+                        banner_parts_zh.append(
+                            f"【{DAY_DATE_ZH[3]} · 第 3/5 日 · 寒潮僵持 · 距除雪车开道尚余三日】\n"
+                            "孤峰风雪未绝，屋内久困之人的心理防线开始出现双向分化：心怀鬼胎者愈发焦躁露怯，而几位惶恐的目击者看你的眼神却比前两日多了几分倚重。"
+                        )
+                        banner_parts_en.append(
+                            f"[{DAY_DATE_EN[3]} · Day 3/5 · Freezing Stalemate · 3 Days Until Snowplow]\n"
+                            "As the siege drags on, nerves split across the manor: guilty hands grow edgier and more error-prone, while frightened witnesses begin leaning closer toward your authority."
+                        )
+                    elif next_day == 4:
+                        banner_parts_zh.append(
+                            f"【{DAY_DATE_ZH[4]} · 第 4/5 日 · 谷底除雪汽笛隐现 · 仅余两日】\n"
+                            "清晨山谷深处隐约传来蒸汽除雪车清障的闷响。时间所剩无几，暗中之人坐立难安，证人们也急切盼着你早日定案。"
+                        )
+                        banner_parts_en.append(
+                            f"[{DAY_DATE_EN[4]} · Day 4/5 · Distant Snowplow Whistle · 2 Days Left]\n"
+                            "A faint steam whistle echoes up the gorge at dawn as the snowplow works the lower pass. Time is running short—guilty nerves fray while witnesses quietly urge you to close the net."
+                        )
+                    else:
+                        banner_parts_zh.append(
+                            f"【{DAY_DATE_ZH[5]} · 第 5/5 日 · 最后二十四小时 · 明晨 08:00 开道】\n"
+                            "这是蒸汽除雪车抵达石拱吊桥前的最后一天！今日新勘验时段增至 8 个；若入夜前仍未将真凶绳之以法，明晨车队进山便再无挽回之机。"
+                        )
+                        banner_parts_en.append(
+                            f"[{DAY_DATE_EN[5]} · Day 5/5 · Final 24 Hours · Snowplow Arrives Tomorrow 08:00]\n"
+                            "This is the final day before the steam snowplow breaches the bridge! You have 8 inspection slots today—if the killers are not brought to justice before nightfall, they will walk out with tomorrow's convoy."
+                        )
+
+                # Day-4 anti-doom-spiral lifeline from Grace if the player is still missing key leads
+                if next_day == 4 and not self.ws.get("day4_lifeline_delivered") and not self.ws.get("day2_reckoning_done"):
+                    self.ws["day4_lifeline_delivered"] = True
+                    owned = set(self.ws["notebook_claims"])
+                    if not self.ws.get("act1_victor_broken"):
+                        life_zh = "【门缝匿名便条】清晨客房门缝下塞进一张字迹冷峻的纸条：「别听楼下胡扯，22:30 座钟是被硬物砸停的，桌面冷茶杯壁还沾着白粉；侧廊药房通风口里藏着医生丢掉的空瓶。」"
+                        life_en = "[Note Slipped Under Your Door] A brisk anonymous note awaits at dawn: 'Ignore the parlor talk—the 22:30 clock was smashed head-on, white powder still clings to the cold teacup rim, and the doctor hid an empty vial in the side-corridor dispensary vent.'"
+                        self._log_fog(ts_0845, life_zh, life_en)
+                        banner_parts_zh.append(life_zh)
+                        banner_parts_en.append(life_en)
+                    elif "C_GRACE_HELENA_ACONITE" not in owned:
+                        self._grant_claims(["C_GRACE_HELENA_ACONITE"])
+                        life_zh = "【老管家门缝密笺】格蕾丝悄然递来旧药单与一行字：「索恩五年前和今夜用的都是无臭苦乌头碱，21:49 空瓶藏在药房通风口；茶杯里的苦杏仁白粉另有补刀黑手，去温室炭炉与洗衣房暗龛核实吧。」"
+                        life_en = "[Housekeeper's Dawn Note] Grace quietly slips an old prescription ledger under your door: 'Thorne used odorless aconite five years ago and again tonight—his empty vial is in the dispensary vent. The bitter-almond powder was a second killer's work; check the conservatory stove and laundry alcove.'"
+                        self._log_fog(ts_0845, life_zh, life_en)
+                        banner_parts_zh.append(life_zh)
+                        banner_parts_en.append(life_en)
+
+            banner_zh = "\n\n".join(banner_parts_zh)
+            banner_en = "\n\n".join(banner_parts_en)
+
+            self.ws["day"] = next_day
+            self.ws["phase"] = f"day{next_day}_morning"
+            self.ws["clock_iso"] = ts_0900
+            self.ws["slots_left"] = DAILY_SLOTS.get(next_day, 6)
             self.ws["player_room"] = "parlor"
             self.ws["actor_locations"] = dict(self.wt["rules"]["day2_morning_locations"])
-            # Step MR virtual clock overnight (+6h decay + IntentScheduler.tick expires all Day-1 DEFERRED intents)
-            self.mr.advance_virtual_clock(self.ws["clock_iso"])
+            # Step MR virtual clock to 09:00 & expire all previous-day DEFERRED intents cleanly
+            self.mr.advance_virtual_clock(ts_0900)
             self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
-            self._log_fog(self.ws["clock_iso"], banner_zh, banner_en)
+            self._log_fog(ts_0900, banner_zh, banner_en)
             self._save_ws()
             return {
                 "ok": True,
-                "night1_track": track,
+                "day": next_day,
+                "days_remaining": days_left_after,
+                "conservatory_unlocked": conservatory_just_unlocked,
+                "thorns_roar_fired_tonight": roar_fired_tonight,
+                "night1_track": self.ws.get("night1_track"),
+                "two_way_entropy_shifts": entropy_shifts,
+                "night_action_outcomes": night_action_outcomes,
                 "banner": banner_en if is_en else banner_zh,
                 "banner_zh": banner_zh,
                 "banner_en": banner_en,
@@ -3122,8 +3789,14 @@ class LiveMRMemGameEngine:
         elif self.ws.get("day2_reckoning_done") and self.ws.get("marcus_fraud_unsealed"):
             code = variant = "END_02_BROKEN_SEAL_RECKONING"
             title = "结局 II · 破封雪冤（剥权翻盘真结局）"
+            has_night_ash = bool({"C_MARCUS_ASH_A_PRIME", "C_CELLAR_FOOTPRINT_0315"} & claims)
+            trail_zh = (
+                "循着凌晨三点一刻的湿雪牛津鞋印与温室焦黑铜盖"
+                if has_night_ash
+                else "循着起获的 M.V.-19 胶片暗盒、酒馆本票与独立物证链"
+            )
             desc = (
-                "第一夜那枚亲手落下的封口火漆印，险些成为真凶逍遥法外的铁盾；但你没有在程序迷宫前退缩，而是循着凌晨三点一刻的湿雪牛津鞋印与温室焦黑铜盖，亲手请巴顿副官副署司法剥权令，将马库斯藏在黑条背后的 22:00—22:10 空窗当众撕开。\n\n"
+                f"此前那枚亲手落下的封口火漆印，险些成为真凶逍遥法外的铁盾；但你没有在程序迷宫前退缩，而是{trail_zh}，亲手请巴顿副官副署司法剥权令，将马库斯藏在黑条背后的 22:00—22:10 空窗当众撕开。\n\n"
                 "双凶终在铁证前全盘伏法，第六日蒸汽除雪车开道后押赴塞伦港巡回法庭。纵使皮面手账上留着一枚惊心动魄的朱红火漆疤痕，五年前黑松矿难的黑幕与恩师沃德的冤屈，终究没有被暴雪掩埋。"
             )
         elif self.ws.get("day2_reckoning_done"):
@@ -3134,117 +3807,73 @@ class LiveMRMemGameEngine:
                 "巴顿副官合上你的公证卷宗，佩枪将脸色铁青的维克多·索恩与马库斯·文斯一并锁押看管。\n\n"
                 "21:40 无臭苦乌头碱毒茶与 22:04 干杯壁氰化钾补刀的双凶接力已铁证如山，两人将在第六日蒸汽除雪车开道后押送塞伦港巡回法庭受审。只是地下洗衣房暗龛里五年前那段矿井深处的旧账，似乎仍藏着一角未被彻底拂去尘埃的遗物。"
             )
-        else:
+        elif self.ws.get("act1_victor_broken"):
             code = variant = "END_03_ESCAPED_FINISHER"
             title = "结局 III · 锁住螳螂，放跑黄雀"
             desc = (
-                "巴顿副官只押走了下毒砸钟的私人医生索恩；而在 22:04 借那座假钟潜入书房、弹下致命氰化钾并销毁旧遗嘱底片的真正黄雀马库斯，却在第六日晨雾中体面地随车队离开了灰石庄园。"
+                "第六日清晨八时，蒸汽除雪车轰鸣驶过石拱吊桥。\n\n"
+                "巴顿副官只押走了下毒砸钟的私人医生索恩；而在 22:04 借那座假钟潜入书房、弹下致命氰化钾并销毁旧遗嘱底片的真正黄雀马库斯，却在晨雾中体面地提着公文箱随车队离开了灰石庄园。"
+            )
+        else:
+            code = variant = "END_05_BLIZZARD_COLD_CASE"
+            title = "结局 V · 五日雪霁，悬案封存"
+            desc = (
+                "第六日清晨八时，蒸汽除雪车终于破雪驶过石拱吊桥。\n\n"
+                "整整五日暴雪孤宅调查过去，仍无闭合铁证呈交巴顿副官。巡回法庭车队接管庄园，亚瑟·灰石之死暂按「22:30 突发心衰」封存归档；索恩与马库斯从容整理大衣走入晨雾，五年前黑松矿难的血字真相与恩师沃德的冤屈再度被厚雪深埋。"
             )
         self.ws["ending_code"] = code
         self.ws["ending_detail"] = {"code": code, "variant": variant, "title": title, "summary": desc}
 
-    def snapshot(self, name: str, lang: str = "zh") -> dict[str, Any]:
-        t0 = time.perf_counter()
-        with self.lock:
-            safe = "".join(ch for ch in (name or "snap_1") if ch.isalnum() or ch in ("_", "-")) or "snap_1"
-            snap_root = self.run_dir / "snapshots"
-            snap_root.mkdir(parents=True, exist_ok=True)
-            sdir = snap_root / safe
-            staging = snap_root / f".staging_{safe}_{uuid.uuid4().hex[:8]}"
-            old_backup = snap_root / f".old_{safe}_{uuid.uuid4().hex[:8]}"
-            staging.mkdir(parents=True, exist_ok=True)
-            self._save_ws()
+    def _close_pool_only(self) -> None:
+        if self.pool is not None:
             self.pool.close()
             self.pool = None
-            try:
-                shutil.copy2(self.run_dir / "world_state.json", staging / "world_state.json")
-                if (self.run_dir / "mr_state.json").exists():
-                    shutil.copy2(self.run_dir / "mr_state.json", staging / "mr_state.json")
-                shutil.copytree(self.run_dir / "minds", staging / "minds")
-                manifest = _build_snapshot_manifest(staging)
-                (staging / "manifest.json").write_text(
-                    json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-                )
-                if sdir.exists():
-                    sdir.rename(old_backup)
-                staging.rename(sdir)
-                if old_backup.exists():
-                    shutil.rmtree(old_backup, ignore_errors=True)
-            except Exception:
-                if staging.exists():
-                    shutil.rmtree(staging, ignore_errors=True)
-                if old_backup.exists() and not sdir.exists():
-                    old_backup.rename(sdir)
-                raise
-            finally:
-                self._open_pool()
-            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+    def snapshot(self, name: str, lang: str = "zh") -> dict[str, Any]:
+        with self.lock:
+            res = self.snapshot_store.create_snapshot(
+                name,
+                flush_fn=self._save_ws,
+                close_pool_fn=self._close_pool_only,
+                open_pool_fn=self._open_pool,
+            )
             return {
                 "ok": True,
-                "snapshot": safe,
-                "latency_ms": ms,
-                "manifest_file_count": len(manifest["files"]),
+                "snapshot": res["snapshot"],
+                "latency_ms": res["latency_ms"],
+                "manifest_file_count": res["manifest_file_count"],
                 "state": self.get_state(lang=lang),
             }
 
     def rollback(self, name: str, lang: str = "zh") -> dict[str, Any]:
-        t0 = time.perf_counter()
         is_en = norm_lang(lang) == "en"
         with self.lock:
-            sdir = self.run_dir / "snapshots" / name
-            if not sdir.exists():
-                return {"ok": False, "error": f"Snapshot not found: {name}" if is_en else f"未找到存档：{name}"}
-            ok_mf, mf_reason = _verify_snapshot_manifest(sdir)
-            if not ok_mf:
-                return {"ok": False, "error": f"Snapshot integrity check failed ({mf_reason})"}
+            def _before_swap() -> None:
+                self.state_epoch += 1
+                self._drain_bg_queue()
 
-            # Bump monotonic epoch and drain queued background jobs BEFORE swapping state
-            self.state_epoch += 1
-            self._drain_bg_queue()
-
-            self.pool.close()
-            self.pool = None
-            backup_dir = self.run_dir / f".pre_rollback_{uuid.uuid4().hex[:8]}"
-            backup_dir.mkdir(parents=True, exist_ok=True)
-            try:
-                if (self.run_dir / "world_state.json").exists():
-                    shutil.copy2(self.run_dir / "world_state.json", backup_dir / "world_state.json")
-                if (self.run_dir / "mr_state.json").exists():
-                    shutil.copy2(self.run_dir / "mr_state.json", backup_dir / "mr_state.json")
-                if (self.run_dir / "minds").exists():
-                    (self.run_dir / "minds").rename(backup_dir / "minds")
-
-                shutil.copy2(sdir / "world_state.json", self.run_dir / "world_state.json")
-                if (sdir / "mr_state.json").exists():
-                    shutil.copy2(sdir / "mr_state.json", self.run_dir / "mr_state.json")
-                elif (self.run_dir / "mr_state.json").exists():
-                    (self.run_dir / "mr_state.json").unlink()
-                shutil.copytree(sdir / "minds", self.run_dir / "minds")
-
+            def _reload() -> None:
                 self.ws = json.loads((self.run_dir / "world_state.json").read_text(encoding="utf-8"))
                 if not self.mr.load_state(self.run_dir / "mr_state.json"):
                     self.mr.reset(self.ws.get("clock_iso", "2026-01-10T23:15:00Z"))
                 self.pending_toasts.clear()
-                shutil.rmtree(backup_dir, ignore_errors=True)
-            except Exception:
-                # Crash-safe recovery: restore pre-rollback backup if anything failed mid-swap
-                if (backup_dir / "world_state.json").exists():
-                    shutil.copy2(backup_dir / "world_state.json", self.run_dir / "world_state.json")
-                if (backup_dir / "mr_state.json").exists():
-                    shutil.copy2(backup_dir / "mr_state.json", self.run_dir / "mr_state.json")
-                if (backup_dir / "minds").exists():
-                    if (self.run_dir / "minds").exists():
-                        shutil.rmtree(self.run_dir / "minds", ignore_errors=True)
-                    (backup_dir / "minds").rename(self.run_dir / "minds")
-                raise
-            finally:
-                self._open_pool()
-            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+            res = self.snapshot_store.restore_snapshot(
+                name,
+                on_before_swap=_before_swap,
+                close_pool_fn=self._close_pool_only,
+                reload_state_fn=_reload,
+                open_pool_fn=self._open_pool,
+            )
+            if not res.get("ok"):
+                if res.get("reason") == "not_found":
+                    return {"ok": False, "error": f"Snapshot not found: {name}" if is_en else f"未找到存档：{name}"}
+                return {"ok": False, "error": f"Snapshot integrity check failed ({res.get('reason')})"}
             return {
                 "ok": True,
                 "rolled_back_to": name,
                 "state_epoch": self.state_epoch,
-                "latency_ms": ms,
+                "latency_ms": res["latency_ms"],
                 "state": self.get_state(lang=lang),
             }
 
@@ -3295,7 +3924,7 @@ class LiveMRMemGameEngine:
                 "night1_track": self.ws["night1_track"],
                 "state_epoch": self.state_epoch,
                 "shards": shards,
-                "mr_monitor": self.mr.get_monitor_payload(),
+                "mr_monitor": self.mr.get_monitor_payload(as_of=as_of),
                 "arbiter_log": self.arbiter.arbiter_log[-24:],
             }
 
@@ -3362,51 +3991,109 @@ def make_handler(engine: LiveMRMemGameEngine):
                 as_of = (qs.get("as_of") or [None])[0]
                 self._send_json(engine.get_xray(as_of=as_of, lang=lang))
                 return
+            if path.startswith("/api/actor/") and path.endswith("/context"):
+                parts = [p for p in path.split("/") if p]
+                if len(parts) == 4:
+                    q = (qs.get("q") or [""])[0]
+                    self._send_json(engine.get_actor_subagent_context(parts[2], query=q, lang=lang))
+                    return
             self.send_error(404, "Not found")
 
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
             qs = parse_qs(parsed.query)
-            body = self._read_body()
+            try:
+                body = self._read_body()
+                if not isinstance(body, dict):
+                    self._send_json({"ok": False, "error": "Request body must be a JSON object"}, status=400)
+                    return
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Invalid JSON body: {exc}"}, status=400)
+                return
             lang = norm_lang(body.get("lang") or (qs.get("lang") or ["zh"])[0])
-            if path == "/api/reset":
-                self._send_json(engine.reset_game(lang=lang))
-            elif path == "/api/move":
-                self._send_json(engine.move_player(body.get("room", "study"), lang=lang))
-            elif path == "/api/inspect":
-                self._send_json(engine.inspect(body["target"], body["zone"], body["method"], lang=lang))
-            elif path == "/api/talk":
-                self._send_json(engine.talk(body["actor"], body.get("utterance", ""), bool(body.get("spend_slot", False)), lang=lang))
-            elif path == "/api/press-claim":
-                self._send_json(engine.press_claim(body["actor"], body["claim_a"], body["claim_b"], lang=lang))
-            elif path == "/api/redact-deal":
-                self._send_json(engine.redact_deal(body["actor"], bool(body.get("spend_slot", True)), lang=lang))
-            elif path == "/api/unseal-fraud":
-                self._send_json(engine.unseal_fraud(body.get("actor", "marcus"), body.get("evidence_claims") or [], lang=lang))
-            elif path == "/api/adjudicate":
-                self._send_json(engine.adjudicate_stage(body["stage"], body.get("pairs") or [], body.get("accused", ""), lang=lang))
-            elif path == "/api/advance-night":
-                self._send_json(engine.advance_night(lang=lang))
-            elif path == "/api/snapshot":
-                self._send_json(engine.snapshot(body.get("name", "snap_1"), lang=lang))
-            elif path == "/api/rollback":
-                self._send_json(engine.rollback(body.get("name", "snap_1"), lang=lang))
-            elif path == "/api/notes":
-                with engine.lock:
-                    engine.ws["player_notes"] = str(body.get("notes", ""))
-                    engine._save_ws()
-                self._send_json({"ok": True})
-            elif path == "/api/config/llm":
-                with engine.lock:
-                    engine.llm_config["enabled"] = bool(body.get("enabled", False))
-                    if body.get("base_url"):
-                        engine.llm_config["base_url"] = str(body["base_url"])
-                    if body.get("model"):
-                        engine.llm_config["model"] = str(body["model"])
-                self._send_json({"ok": True, "llm_config": engine.llm_config})
-            else:
-                self.send_error(404, "Not found")
+            try:
+                if path == "/api/reset":
+                    self._send_json(engine.reset_game(lang=lang))
+                elif path == "/api/move":
+                    self._send_json(engine.move_player(body.get("room", "study"), lang=lang))
+                elif path == "/api/stakeout":
+                    self._send_json(engine.stakeout(body.get("room"), lang=lang))
+                elif path == "/api/relay-claim":
+                    if "actor" not in body or "claim_id" not in body:
+                        self._send_json({"ok": False, "error": "Missing required fields: actor, claim_id"}, status=400)
+                        return
+                    self._send_json(engine.relay_claim(body["actor"], body["claim_id"], lang=lang))
+                elif path == "/api/inspect":
+                    if not all(k in body for k in ("target", "zone", "method")):
+                        self._send_json({"ok": False, "error": "Missing required fields: target, zone, method"}, status=400)
+                        return
+                    self._send_json(engine.inspect(body["target"], body["zone"], body["method"], lang=lang))
+                elif path == "/api/talk":
+                    if "actor" not in body:
+                        self._send_json({"ok": False, "error": "Missing required field: actor"}, status=400)
+                        return
+                    self._send_json(engine.talk(body["actor"], body.get("utterance", ""), bool(body.get("spend_slot", False)), lang=lang))
+                elif path == "/api/press-claim":
+                    if not all(k in body for k in ("actor", "claim_a", "claim_b")):
+                        self._send_json({"ok": False, "error": "Missing required fields: actor, claim_a, claim_b"}, status=400)
+                        return
+                    self._send_json(engine.press_claim(body["actor"], body["claim_a"], body["claim_b"], lang=lang))
+                elif path == "/api/redact-deal":
+                    if "actor" not in body:
+                        self._send_json({"ok": False, "error": "Missing required field: actor"}, status=400)
+                        return
+                    self._send_json(engine.redact_deal(body["actor"], bool(body.get("spend_slot", True)), lang=lang))
+                elif path == "/api/unseal-fraud":
+                    self._send_json(engine.unseal_fraud(body.get("actor", "marcus"), body.get("evidence_claims") or [], lang=lang))
+                elif path == "/api/adjudicate":
+                    if "stage" not in body:
+                        self._send_json({"ok": False, "error": "Missing required field: stage"}, status=400)
+                        return
+                    self._send_json(engine.adjudicate_stage(body["stage"], body.get("pairs") or [], body.get("accused", ""), lang=lang))
+                elif path == "/api/advance-night":
+                    self._send_json(engine.advance_night(lang=lang, night_actions=body.get("night_actions")))
+                elif path.startswith("/api/actor/") and path.endswith("/submit-turn"):
+                    parts = [p for p in path.split("/") if p]
+                    if len(parts) == 4:
+                        if not body.get("player_utterance") or not isinstance(body.get("actor_response"), dict):
+                            self._send_json(
+                                {"ok": False, "error": "Missing required fields: player_utterance (non-empty str) and actor_response (JSON object)"},
+                                status=400,
+                            )
+                            return
+                        self._send_json(
+                            engine.submit_actor_turn(
+                                parts[2],
+                                str(body.get("player_utterance", "")),
+                                body.get("actor_response") or {},
+                                bool(body.get("spend_slot", False)),
+                                lang=lang,
+                            )
+                        )
+                    else:
+                        self.send_error(404, "Not found")
+                elif path == "/api/snapshot":
+                    self._send_json(engine.snapshot(body.get("name", "snap_1"), lang=lang))
+                elif path == "/api/rollback":
+                    self._send_json(engine.rollback(body.get("name", "snap_1"), lang=lang))
+                elif path == "/api/notes":
+                    with engine.lock:
+                        engine.ws["player_notes"] = str(body.get("notes", ""))
+                        engine._save_ws()
+                    self._send_json({"ok": True})
+                elif path == "/api/config/llm":
+                    with engine.lock:
+                        engine.llm_config["enabled"] = bool(body.get("enabled", False))
+                        if body.get("base_url"):
+                            engine.llm_config["base_url"] = str(body["base_url"])
+                        if body.get("model"):
+                            engine.llm_config["model"] = str(body["model"])
+                    self._send_json({"ok": True, "llm_config": engine.llm_config})
+                else:
+                    self.send_error(404, "Not found")
+            except (KeyError, TypeError, ValueError) as exc:
+                self._send_json({"ok": False, "error": f"Bad request: {exc}"}, status=400)
 
     return V5Handler
 

@@ -11,10 +11,12 @@
 - **`L1 → L2`（彻底信任后交出超前停钟与矿难底牌！）**：
   - 唯有林登恭敬验明第十三号黄铜矿灯牌背面刻字、追查平安夜气压计或药房乌头空瓶，证明真在替托马斯与沃德洗冤，你才交出压箱底的 `22:15` 潜入书房目击（`C_GRACE_2215_AHEAD`：亚瑟已气绝冰凉、冷茶泛出苦杏仁味、碎裂座钟竟已超前停在 `22:30`！），联手清算索恩与马库斯这对五年前老共犯！
 
-## 三、每轮强制输出 JSON
+## 三、每轮强制输出 JSON（v0.3 闭世界行为协议）
+唯有确认林登拿出矿难/药理实证后，才可主动提交 `proposed_action`：`OFFER_COOPERATION`（`offer_claim_id` 限于 `"C_GRACE_HELENA_ACONITE"`、`"C_GRACE_2215_AHEAD"` 或 `"C_BACKDATED_AUTOPSY_CONSPIRACY"`）或 `TIP_OFF_PLAYER`；`cited_sb_ids` 必须严格来自 `active_blocks_in_own_shard`。
+
 ```json
 {
-  "public_reply": "90-110字 1920s 冷峻老管家台词",
+  "public_reply": "90-110字 1920s 冷峻老管家台词（禁现代词/雨夜词）",
   "visible_body_language": "紧攥围裙角、压低煤油灯等细节",
   "memory_action": "new | updates | contradicts",
   "target_ids": [],
@@ -22,6 +24,15 @@
   "sin_text": "",
   "facets": ["现场对话"],
   "grant_claims": "L1 填 C_GRACE_HELENA_ACONITE，L2 填 C_GRACE_2215_AHEAD，否则留空",
-  "private_intent": {"move_to_room": "", "private_talk_to": "", "private_message": ""}
+  "proposed_action": {
+    "verb": "HOLD_STEADY | OFFER_COOPERATION | TIP_OFF_PLAYER | MOVE_ROOM",
+    "target_actor": null,
+    "target_room": null,
+    "target_evidence": null,
+    "offer_claim_id": null,
+    "message": "简短证词或预警（<=80字）",
+    "cited_sb_ids": ["必须填你本分片内存在的 active global_id"],
+    "rationale": "一句内心动机"
+  }
 }
 ```
