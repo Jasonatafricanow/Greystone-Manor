@@ -16,6 +16,15 @@ Zero paid API calls. Zero modifications to upstream MR-Mem source.
 """
 from __future__ import annotations
 
+import sys
+
+if sys.version_info < (3, 12):
+    sys.exit(
+        f"[Greystone Manor v0.3.1] Python 3.12+ is required (detected {sys.version.split()[0]}).\n"
+        "Upstream Mind-Runtime uses PEP 695 type statement syntax (`type ImmutableValue = ...`).\n"
+        "Please launch with Python 3.12+ (e.g., `py -3.12 v5_webapp/server.py` or `python3.12 v5_webapp/server.py`)."
+    )
+
 import argparse
 import hashlib
 import json
@@ -23,7 +32,6 @@ import mimetypes
 import os
 import queue
 import shutil
-import sys
 import threading
 import time
 import urllib.error
@@ -1162,6 +1170,7 @@ class LiveMRMemGameEngine:
 
     def _save_ws(self) -> None:
         self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.ws["arbiter_log"] = list(self.arbiter.arbiter_log[-64:])
         (self.run_dir / "world_state.json").write_text(
             json.dumps(self.ws, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
@@ -1172,6 +1181,7 @@ class LiveMRMemGameEngine:
             self.ws = json.loads((self.run_dir / "world_state.json").read_text(encoding="utf-8"))
             if not self.mr.load_state(self.run_dir / "mr_state.json"):
                 self.mr.reset(self.ws.get("clock_iso", "2026-01-10T23:15:00Z"))
+            self.arbiter.arbiter_log = list(self.ws.get("arbiter_log") or [])[-64:]
             self._open_pool()
 
     def reset_game(self, lang: str = "zh") -> dict[str, Any]:
@@ -1226,7 +1236,10 @@ class LiveMRMemGameEngine:
                 "actor_locations": dict(self.wt["rules"]["day1_initial_locations"]),
                 "npc_defense_tier": {"clara": "L0", "evelyn": "L0", "oliver": "L0", "grace": "L0", "marcus": "L0"},
                 "cloakroom_trunk_state": "A_INTACT",
+                "cloakroom_trunk_cause": None,
                 "negatives_state": "A_INTACT",
+                "negatives_burnt_cause": None,
+                "arbiter_log": [],
                 "evelyn_pressure_escalated": False,
                 "world_ticks_fired": [],
                 "bg_events_fired": [],
@@ -1448,7 +1461,9 @@ class LiveMRMemGameEngine:
         if slots <= 2 and "tick_d1_slot2_trunk_label" not in fired:
             self.ws["world_ticks_fired"].append("tick_d1_slot2_trunk_label")
             if "C_EVELYN_TRUNK_STOLEN" not in self.ws["notebook_claims"]:
-                self.ws["cloakroom_trunk_state"] = "A_PRIME_SCORCHED"
+                if self.ws.get("cloakroom_trunk_state") != "A_PRIME_SCORCHED":
+                    self.ws["cloakroom_trunk_state"] = "A_PRIME_SCORCHED"
+                    self.ws["cloakroom_trunk_cause"] = "world_tick_slot2"
                 ts = self.ws["clock_iso"]
                 fog = "一楼壁炉火光突然蹿亮一瞬，空气里飘过一丝烫金厚纸被匆匆投入火舌的焦糊味，旋即被人用火钳压进了炉灰里。"
                 fog_en = "Flames in the ground-floor hearth flare suddenly; a sharp scorch of heavy gilt paper drifts into the air before someone presses it down beneath the ash with iron tongs."
@@ -2318,7 +2333,9 @@ class LiveMRMemGameEngine:
                 "two_way_entropy_log": list(self.ws.get("two_way_entropy_log") or [])[-8:],
                 "world_evidence_states": {
                     "cloakroom_trunk_state": self.ws["cloakroom_trunk_state"],
+                    "cloakroom_trunk_cause": self.ws.get("cloakroom_trunk_cause"),
                     "negatives_state": self.ws["negatives_state"],
+                    "negatives_burnt_cause": self.ws.get("negatives_burnt_cause"),
                     "evelyn_pressure_escalated": self.ws["evelyn_pressure_escalated"],
                 },
                 "npc_defense_tier": self.ws["npc_defense_tier"],
@@ -2363,7 +2380,9 @@ class LiveMRMemGameEngine:
                 "observed_fog_log": fog_out,
                 "world_evidence_states": {
                     "cloakroom_trunk_state": self.ws["cloakroom_trunk_state"],
+                    "cloakroom_trunk_cause": self.ws.get("cloakroom_trunk_cause"),
                     "negatives_state": self.ws["negatives_state"],
+                    "negatives_burnt_cause": self.ws.get("negatives_burnt_cause"),
                     "evelyn_pressure_escalated": self.ws["evelyn_pressure_escalated"],
                 },
             }
@@ -2554,9 +2573,17 @@ class LiveMRMemGameEngine:
 
             mkey = f"{target}:{method}:{state_key}"
             first_time = mkey not in self.ws["inspected_methods"]
+            is_ambient_free = bool(
+                zone.startswith("z_")
+                and not cid
+                and not m.get("reckless")
+                and float(m.get("trust_delta") or 0.0) >= 0.0
+            )
+            effective_cost = 0 if (not first_time or is_ambient_free) else int(m.get("cost") or 0)
             if first_time:
                 self.ws["inspected_methods"].append(mkey)
-                self.ws["slots_left"] = max(0, self.ws["slots_left"] - m["cost"])
+                if effective_cost > 0:
+                    self.ws["slots_left"] = max(0, self.ws["slots_left"] - effective_cost)
                 if m.get("trust_delta"):
                     self._apply_trust(float(m["trust_delta"]))
             added = self._grant_claims([cid] if cid else [])
@@ -2564,13 +2591,15 @@ class LiveMRMemGameEngine:
             clean_cu_title_zh = cu["title"].split("（")[0].strip()
             clean_cu_title_en = (FORENSICS_EN.get(target) or {}).get("title", clean_cu_title_zh)
             self._log_fog(ts, f"勘验「{clean_cu_title_zh}」：{clean_obs_zh}", f"Inspected {clean_cu_title_en}: {clean_obs_en}")
-            ticks = self._check_world_ticks() if first_time else []
+            ticks = self._check_world_ticks() if (first_time and effective_cost > 0) else []
             self._save_ws()
             ms = round((time.perf_counter() - t0) * 1000.0, 1)
             return {
                 "ok": True,
                 "latency_ms": ms,
                 "first_time": first_time,
+                "slot_cost_applied": effective_cost,
+                "ambient_free_glance": bool(first_time and is_ambient_free),
                 "evidence_state_mode": "A_PRIME" if is_ap else "A_INTACT",
                 "title": obs_title_en if is_en else obs_title_zh,
                 "observation": clean_obs_en if is_en else clean_obs_zh,
@@ -3430,7 +3459,54 @@ class LiveMRMemGameEngine:
                 "state": self.get_state(lang=lang),
             }
 
-    def advance_night(self, lang: str = "zh", night_actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    def _normalize_night_actions(
+        self,
+        night_actions: list[dict[str, Any]] | dict[str, Any] | None,
+    ) -> tuple[list[tuple[str, dict[str, Any]]], str | None]:
+        """Validate & normalize night_actions (list or {actor: action} dict); never silently drop malformed payloads."""
+        if night_actions is None:
+            return [], None
+        raw_items: list[tuple[str, Any]] = []
+        if isinstance(night_actions, dict):
+            for k, v in night_actions.items():
+                raw_items.append((str(k or "").strip(), v))
+        elif isinstance(night_actions, list):
+            for idx, item in enumerate(night_actions):
+                if not isinstance(item, dict):
+                    return [], f"night_actions[{idx}] must be a JSON object"
+                na_actor = str(item.get("actor") or item.get("actor_id") or "").strip()
+                raw_items.append((na_actor, item))
+        else:
+            return [], "night_actions must be a list of {actor, proposed_action} objects or a dict mapping actor -> proposed_action"
+
+        normalized: list[tuple[str, dict[str, Any]]] = []
+        for idx, (na_actor, item) in enumerate(raw_items):
+            if na_actor not in ACTORS_META:
+                return [], f"night_actions[{idx}] has unknown or missing actor '{na_actor}'"
+            if not isinstance(item, dict):
+                return [], f"night_actions[{idx}] payload for '{na_actor}' must be a JSON object"
+            prop: dict[str, Any] | None = None
+            if isinstance(item.get("proposed_action"), dict):
+                prop = dict(item["proposed_action"])
+            elif isinstance(item.get("actor_response"), dict) and isinstance(item["actor_response"].get("proposed_action"), dict):
+                prop = dict(item["actor_response"]["proposed_action"])
+            elif isinstance(item.get("action"), dict):
+                prop = dict(item["action"])
+            elif "verb" in item:
+                prop = dict(item)
+            if not isinstance(prop, dict) or not str(prop.get("verb") or "").strip():
+                return [], (
+                    f"night_actions[{idx}] for '{na_actor}' must provide proposed_action.verb "
+                    "(accepted shapes: {actor, proposed_action: {verb, ...}}, {actor, actor_response: {proposed_action: ...}}, or {actor: {verb, ...}})"
+                )
+            normalized.append((na_actor, prop))
+        return normalized, None
+
+    def advance_night(
+        self,
+        lang: str = "zh",
+        night_actions: list[dict[str, Any]] | dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
@@ -3439,6 +3515,10 @@ class LiveMRMemGameEngine:
                     "ok": False,
                     "error": "This investigation has already concluded." if is_en else "本次调查已经落幕，无需继续推进日程。",
                 }
+
+            parsed_night_actions, na_err = self._normalize_night_actions(night_actions)
+            if na_err:
+                return {"ok": False, "code": "INVALID_NIGHT_ACTIONS", "error": na_err}
 
             cur_day = int(self.ws.get("day", 1))
             max_days = int(self.ws.get("max_days", MAX_DAYS))
@@ -3478,38 +3558,44 @@ class LiveMRMemGameEngine:
             self.ws["clock_iso"] = ts_0315
             self.mr.advance_virtual_clock(ts_0315)
 
-            # 1. Execute optional isolated subagent overnight `night_actions`
+            # 1. Execute optional isolated subagent overnight `night_actions` with full arbiter_log phase/source audit
             night_action_outcomes: list[dict[str, Any]] = []
-            if night_actions and isinstance(night_actions, list):
+            if parsed_night_actions:
                 saved_room = self.ws.get("player_room", "parlor")
                 self.ws["player_room"] = "guest_quarters"
+                self.arbiter._current_phase = "night_transition"
                 try:
-                    for na in night_actions:
-                        if not isinstance(na, dict):
-                            continue
-                        na_actor = str(na.get("actor") or "").strip()
-                        na_prop = na.get("proposed_action") or na
-                        if na_actor not in ACTORS_META:
-                            continue
+                    for na_actor, na_prop in parsed_night_actions:
                         adm = self.mr.admit_external_proposed_action(
                             actor=na_actor,
                             proposed_action=na_prop,
                             source="subagent_night",
                         )
-                        outs = self.arbiter.adjudicate_all_candidates(
-                            actor=na_actor,
-                            pool=self.pool,
-                            ws=self.ws,
-                            wt=self.wt,
-                            callbacks=self._arbiter_callbacks(),
-                            llm_config=self.llm_config,
-                        )
+                        if adm and adm.get("verb") == "HOLD_STEADY" and not adm.get("admitted"):
+                            outs = [
+                                self.arbiter.record_external_hold(
+                                    actor=na_actor,
+                                    source="subagent_night",
+                                    reason="hold_steady",
+                                    phase="night_transition",
+                                )
+                            ]
+                        else:
+                            outs = self.arbiter.adjudicate_all_candidates(
+                                actor=na_actor,
+                                pool=self.pool,
+                                ws=self.ws,
+                                wt=self.wt,
+                                callbacks=self._arbiter_callbacks(),
+                                llm_config=self.llm_config,
+                            )
                         night_action_outcomes.append({
                             "actor": na_actor,
                             "admission": adm,
                             "outcomes": outs,
                         })
                 finally:
+                    self.arbiter._current_phase = "day_turn"
                     self.ws["player_room"] = saved_room
 
             # 2. Unlock Conservatory & Archive on Day 2 dawn (snowdrifts cleared!)
@@ -3577,8 +3663,12 @@ class LiveMRMemGameEngine:
 
                 track = "TRACK_A_BLACKPEN_BACKFIRE" if "marcus" in self.ws["redacted_actors"] else "TRACK_B_CLEAN_NIGHT_ALLIANCE"
                 self.ws["night1_track"] = track
-                self.ws["negatives_state"] = "A_PRIME_BURNT_ASH"
-                self.ws["negatives_burnt_at"] = ts_0315
+                if self.ws.get("negatives_state") != "A_PRIME_BURNT_ASH":
+                    self.ws["negatives_state"] = "A_PRIME_BURNT_ASH"
+                    self.ws["negatives_burnt_at"] = ts_0315
+                    self.ws["negatives_burnt_cause"] = (
+                        "scripted_track_a" if track == "TRACK_A_BLACKPEN_BACKFIRE" else "scripted_track_b"
+                    )
 
                 unlocked = ["C_VICTOR_0315_ACONITE_ROAR", "C_MARCUS_DENIES_MOTIVE"]
                 self.ws["turn_seq"] += 1
@@ -3856,6 +3946,7 @@ class LiveMRMemGameEngine:
                 self.ws = json.loads((self.run_dir / "world_state.json").read_text(encoding="utf-8"))
                 if not self.mr.load_state(self.run_dir / "mr_state.json"):
                     self.mr.reset(self.ws.get("clock_iso", "2026-01-10T23:15:00Z"))
+                self.arbiter.arbiter_log = list(self.ws.get("arbiter_log") or [])[-64:]
                 self.pending_toasts.clear()
 
             res = self.snapshot_store.restore_snapshot(
@@ -3923,9 +4014,16 @@ class LiveMRMemGameEngine:
                 "encoder_id": self.encoder_id,
                 "night1_track": self.ws["night1_track"],
                 "state_epoch": self.state_epoch,
+                "world_evidence_states": {
+                    "cloakroom_trunk_state": self.ws["cloakroom_trunk_state"],
+                    "cloakroom_trunk_cause": self.ws.get("cloakroom_trunk_cause"),
+                    "negatives_state": self.ws["negatives_state"],
+                    "negatives_burnt_cause": self.ws.get("negatives_burnt_cause"),
+                    "evelyn_pressure_escalated": self.ws["evelyn_pressure_escalated"],
+                },
                 "shards": shards,
                 "mr_monitor": self.mr.get_monitor_payload(as_of=as_of),
-                "arbiter_log": self.arbiter.arbiter_log[-24:],
+                "arbiter_log": self.arbiter.arbiter_log[-64:],
             }
 
 
@@ -4052,7 +4150,8 @@ def make_handler(engine: LiveMRMemGameEngine):
                         return
                     self._send_json(engine.adjudicate_stage(body["stage"], body.get("pairs") or [], body.get("accused", ""), lang=lang))
                 elif path == "/api/advance-night":
-                    self._send_json(engine.advance_night(lang=lang, night_actions=body.get("night_actions")))
+                    adv_res = engine.advance_night(lang=lang, night_actions=body.get("night_actions"))
+                    self._send_json(adv_res, status=400 if adv_res.get("code") == "INVALID_NIGHT_ACTIONS" else 200)
                 elif path.startswith("/api/actor/") and path.endswith("/submit-turn"):
                     parts = [p for p in path.split("/") if p]
                     if len(parts) == 4:

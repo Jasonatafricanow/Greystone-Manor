@@ -96,6 +96,7 @@ class ActionArbiter:
         self.bridge = bridge
         self.tenant_prefix = tenant_prefix
         self.arbiter_log: list[dict[str, Any]] = []
+        self._current_phase: str = "day_turn"
 
     def _active_sb_map(self, pool: Any, actor: str) -> dict[str, Any]:
         uid = f"{self.tenant_prefix}::{actor}"
@@ -478,9 +479,16 @@ class ActionArbiter:
                 inst.scope, intent_id, IntentStatus.ALLOWED, ("room_clear_conservation_ok",), now,
                 f"allow-tamper-{intent_id}-v{cur.sync.version}",
             )
+            src_tag = str(meta.get("source") or "builtin_mr")
+            tamper_cause = (
+                "llm_night_action"
+                if self._current_phase == "night_transition"
+                else ("llm_daytime_tamper" if src_tag in ("external_subagent", "local_llm", "llm_subagent") else "mr_daytime_tamper")
+            )
             if is_negatives:
                 ws["negatives_state"] = "A_PRIME_BURNT_ASH"
                 ws["negatives_burnt_at"] = ts
+                ws["negatives_burnt_cause"] = tamper_cause
                 write_sb(
                     actor=actor, speaker=actor, content=msg_zh,
                     text="马库斯趁温室无人将刻字底片暗盒投入铸铁炭炉焚烧但灰堆残留银盐齿孔与焦黑铜盖",
@@ -492,6 +500,7 @@ class ActionArbiter:
                 push_toast("温室炭炉焦味", fog_zh, "danger", "Scorched Wax in Conservatory", fog_en)
             else:
                 ws["cloakroom_trunk_state"] = "A_PRIME_SCORCHED"
+                ws["cloakroom_trunk_cause"] = tamper_cause
                 if "tick_d1_slot2_trunk_label" not in ws.get("world_ticks_fired", []):
                     ws.setdefault("world_ticks_fired", []).append("tick_d1_slot2_trunk_label")
                 write_sb(
@@ -1187,6 +1196,26 @@ class ActionArbiter:
                         return self._record("marcus", "unseen_marcus_oliver_pressure", "RUMOR_RELAY", "blocked", "leverage_redacted_refused")
         return None
 
+    def record_external_hold(
+        self,
+        *,
+        actor: str,
+        source: str = "subagent_night",
+        reason: str = "hold_steady",
+        phase: str | None = None,
+    ) -> dict[str, Any]:
+        """Audit explicit HOLD_STEADY proposals submitted during night_actions."""
+        ts_slug = self.bridge.clock.now().strftime("%H%M")
+        return self._record(
+            actor,
+            f"intent-{actor}-{source}-{ts_slug}-hold_steady",
+            "HOLD_STEADY",
+            "completed",
+            reason,
+            phase=phase or self._current_phase,
+            source=source,
+        )
+
     def _record(
         self,
         actor: str,
@@ -1195,9 +1224,18 @@ class ActionArbiter:
         outcome: str,
         reason: str,
         articulation_fallback: str | None = None,
+        phase: str | None = None,
+        source: str | None = None,
     ) -> dict[str, Any]:
+        resolved_source = source
+        if not resolved_source and actor in self.bridge.actors:
+            meta = self.bridge.actors[actor].intent_meta.get(intent_id)
+            if isinstance(meta, dict) and meta.get("source"):
+                resolved_source = str(meta["source"])
         entry = {
             "at": self.bridge.clock.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "phase": phase or self._current_phase,
+            "source": resolved_source or "builtin_mr",
             "actor": actor,
             "intent_id": intent_id,
             "verb": verb,
@@ -1206,5 +1244,5 @@ class ActionArbiter:
             "articulation_fallback": articulation_fallback,
         }
         self.arbiter_log.append(entry)
-        self.arbiter_log = self.arbiter_log[-48:]
+        self.arbiter_log = self.arbiter_log[-64:]
         return entry

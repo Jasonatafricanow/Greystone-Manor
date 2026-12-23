@@ -16,6 +16,9 @@ Verifies all 11 v0.3 guarantees against REAL in-process MR-Mem + Mind-Runtime:
       `OFFER_COOPERATION`, hallucinated `cited_sb_ids` -> terminal `BLOCKED`, unauthorized `grant_claims` filtered, and `ExpressionGuard` era-leak enforcement
   10. `press_claim()` steps Mind-Runtime live (affect + longitudinal reappraisal on Red-Pen defense tier break)
   11. Overnight subagent `night_actions` in `POST /api/advance-night` executes real `ActionArbiter` consequence
+  12. Playtest P0 regressions (no subagent override, real WHISPER_NPC fog, room-accurate stakeout, dynamic burn timestamp)
+  13. v0.3.1 audit & UX regressions (night_actions dict/nested/400 validation, arbiter_log phase/source persistence,
+      negatives_burnt_cause llm_night_action vs scripted_track_b attribution, zero-spoiler ambient slot waiver, Python 3.12+ guard)
 """
 from __future__ import annotations
 
@@ -513,6 +516,105 @@ def check_12_playtest_p0_regressions(tmp_root: Path) -> None:
         eng.pool.close()
 
 
+def check_13_v031_audit_ambient_and_validation(tmp_root: Path) -> None:
+    # 13A: Python 3.12+ version guard sits before Mind-Runtime/mr_bridge imports in server.py
+    srv_src = (PACK_ROOT / "v5_webapp" / "server.py").read_text(encoding="utf-8")
+    idx_guard = srv_src.find("sys.version_info < (3, 12)")
+    idx_mr_imp = srv_src.find("from mr_bridge import")
+    assert idx_guard != -1 and idx_mr_imp != -1 and idx_guard < idx_mr_imp, "Python 3.12+ guard missing or placed too late"
+
+    # 13B: Ambient free glance (B-04) waives slot cost without spoiling pre-click; real clue still spends 1 slot
+    eng = _make_engine(tmp_root, "v03_c13_audit")
+    try:
+        eng.move_player("wine_cellar")
+        s_before = eng.ws["slots_left"]
+        amb = eng.inspect("cu_vent_and_shrine", "z_shrine_candle", "m_shrine_wax")
+        assert amb["ok"] and amb["ambient_free_glance"] is True and amb["slot_cost_applied"] == 0
+        assert eng.ws["slots_left"] == s_before, f"Ambient candle inspection should not spend a slot: {eng.ws['slots_left']}"
+
+        real_ev = eng.inspect("cu_vent_and_shrine", "laundry_shrine", "cotton_gloved_reverse_check")
+        assert real_ev["ok"] and real_ev["ambient_free_glance"] is False and real_ev["slot_cost_applied"] == 1
+        assert eng.ws["slots_left"] == s_before - 1
+
+        # 13C: Malformed night_actions returns INVALID_NIGHT_ACTIONS instead of silent skip
+        bad1 = eng.advance_night(night_actions="not-a-list")  # type: ignore[arg-type]
+        assert not bad1["ok"] and bad1.get("code") == "INVALID_NIGHT_ACTIONS"
+        bad2 = eng.advance_night(night_actions=[{"actor": "marcus", "actor_response": {}}])
+        assert not bad2["ok"] and bad2.get("code") == "INVALID_NIGHT_ACTIONS"
+
+        # 13D: Detain Victor, then run advance_night with dict/nested night_actions (Marcus burns camera_negatives, Clara tips off)
+        eng.move_player("study")
+        eng.inspect("cu_clock", "glass_face", "side_light_check")
+        eng.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
+        a1 = eng.adjudicate_stage(
+            "act1",
+            [["C_VICTOR_2230", "C_CLOCK_SMASH"], ["C_VICTOR_2230", "C_TEA_DRY_RIM_KCN"]],
+            accused="victor",
+        )
+        assert a1["ok"] and a1["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED"
+
+        eng.snapshot("pre_night_audit")
+        m_sb = eng.get_actor_subagent_context("marcus", query="底片 暗盒")["active_sb_ids"][0]
+        c_sb = eng.get_actor_subagent_context("clara", query="气压计 温室")["active_sb_ids"][0]
+        adv = eng.advance_night(
+            night_actions={
+                "marcus": {
+                    "proposed_action": {
+                        "verb": "TAMPER_EVIDENCE",
+                        "target_evidence": "camera_negatives",
+                        "target_room": "conservatory_archive",
+                        "cited_sb_ids": [m_sb],
+                        "message": "趁凌晨看押索恩之机将 M.V.-19 暗盒投入炭炉",
+                    }
+                },
+                "clara": {
+                    "actor_response": {
+                        "proposed_action": {
+                            "verb": "TIP_OFF_PLAYER",
+                            "cited_sb_ids": [c_sb],
+                            "message": "天亮后请务必去查温室里的铜盒气压计！",
+                        }
+                    }
+                },
+            }
+        )
+        assert adv["ok"] and adv["day"] == 2 and adv["thorns_roar_fired_tonight"] is True
+        xr = eng.get_xray()
+        assert xr["world_evidence_states"]["negatives_state"] == "A_PRIME_BURNT_ASH"
+        assert xr["world_evidence_states"]["negatives_burnt_cause"] == "llm_night_action", (
+            f"Expected llm_night_action cause, got {xr['world_evidence_states']}"
+        )
+        night_entries = [e for e in xr["arbiter_log"] if e.get("phase") == "night_transition"]
+        assert len(night_entries) >= 2, f"Missing night_transition arbiter_log entries: {xr['arbiter_log']}"
+        assert any(e["actor"] == "marcus" and e["verb"] == "TAMPER_EVIDENCE" and e["source"] == "subagent_night" and e["outcome"] == "completed" for e in night_entries)
+        assert any(e["actor"] == "clara" and e["verb"] == "TIP_OFF_PLAYER" and e["source"] == "subagent_night" and e["outcome"] == "completed" for e in night_entries)
+
+        # 13E: Reload engine from disk -> persisted arbiter_log & negatives_burnt_cause survive restart
+        eng.pool.close()
+        eng = _make_engine(tmp_root, "v03_c13_audit")
+        xr_reloaded = eng.get_xray()
+        assert xr_reloaded["world_evidence_states"]["negatives_burnt_cause"] == "llm_night_action"
+        assert any(e.get("phase") == "night_transition" and e.get("actor") == "marcus" for e in xr_reloaded["arbiter_log"])
+
+        # 13F: Roll back to pre_night_audit -> advance_night with HOLD_STEADY -> scripted_track_b attribution + HOLD audited!
+        rb = eng.rollback("pre_night_audit")
+        assert rb["ok"]
+        adv_hold = eng.advance_night(
+            night_actions=[{"actor": "marcus", "proposed_action": {"verb": "HOLD_STEADY", "cited_sb_ids": []}}]
+        )
+        assert adv_hold["ok"] and adv_hold["day"] == 2
+        xr_hold = eng.get_xray()
+        assert xr_hold["world_evidence_states"]["negatives_burnt_cause"] == "scripted_track_b"
+        assert any(
+            e.get("phase") == "night_transition" and e.get("actor") == "marcus" and e.get("verb") == "HOLD_STEADY"
+            for e in xr_hold["arbiter_log"]
+        )
+        print("[PASS] V03-CHECK 13: v0.3.1 regressions (night_actions validation & dict/nested parsing, night_transition arbiter_log persistence, llm_night_action vs scripted_track_b cause, ambient free glance, Python 3.12+ guard)")
+    finally:
+        if eng.pool is not None:
+            eng.pool.close()
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="greystone_v03_test_", ignore_cleanup_errors=True) as td:
         tmp_root = Path(td)
@@ -528,7 +630,8 @@ def main() -> None:
         check_10_press_claim_steps_mr(tmp_root)
         check_11_subagent_overnight_night_actions(tmp_root)
         check_12_playtest_p0_regressions(tmp_root)
-    print("\nALL 12/12 V0.3 DEEP MR + MR-MEM COGNITIVE AGENCY CHECKS PASSED!")
+        check_13_v031_audit_ambient_and_validation(tmp_root)
+    print("\nALL 13/13 V0.3.1 DEEP MR + MR-MEM COGNITIVE AGENCY CHECKS PASSED!")
 
 
 if __name__ == "__main__":

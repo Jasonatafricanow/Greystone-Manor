@@ -1,1 +1,2 @@
+# Requires Python >= 3.12 (upstream Mind-Runtime uses PEP 695 `type ... =` syntax)
 numpy>=1.26,<3

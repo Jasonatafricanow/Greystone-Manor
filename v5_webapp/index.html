@@ -321,7 +321,13 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
 .mag-hint-pill { position: absolute; left: 16px; bottom: 14px; z-index: 5; pointer-events: none; background: rgba(10,14,19,0.88); border: 1px solid var(--line-dark); padding: 5px 12px; font-size: 12.5px; color: #ddd2be; }
 .cu-side { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 0; max-height: calc(86vh - 4px); overflow-y: auto; }
 .cu-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line-dark); padding-bottom: 8px; gap: 10px; }
+.cu-head-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cu-head h2 { margin: 0; font-family: var(--font-serif); font-size: 17px; color: var(--amber); }
+.cu-zone-progress {
+  font-size: 11px; padding: 2px 7px; border: 1px solid rgba(212, 155, 75, 0.45);
+  background: rgba(212, 155, 75, 0.12); color: #ebd08c; white-space: nowrap; font-family: var(--font-sans);
+}
+.cu-zone-progress.done { border-color: rgba(124, 197, 159, 0.55); background: rgba(34, 63, 56, 0.48); color: #bfe8d1; }
 .cu-brief { font-size: 13px; color: var(--ink-muted); margin: 8px 0 0; line-height: 1.6; }
 .zone-card { border: 1px solid var(--amber); background: rgba(34, 63, 56, 0.22); padding: 12px 13px; }
 .zone-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
@@ -585,7 +591,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 @keyframes flipNext { 0% { opacity: 0.55; transform: rotateY(-8deg) translateX(14px); } 100% { opacity: 1; transform: rotateY(0) translateX(0); } }
 @keyframes flipPrev { 0% { opacity: 0.55; transform: rotateY(8deg) translateX(-14px); } 100% { opacity: 1; transform: rotateY(0) translateX(0); } }
 
-.nb-page { padding: 20px 30px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; position: relative; }
+.nb-page { padding: 20px 30px 16px; overflow-y: auto; scroll-padding-top: 10px; display: flex; flex-direction: column; gap: 11px; position: relative; }
 .nb-page.left { border-right: 1px solid var(--paper-rule-soft); padding-right: 34px; }
 .nb-page.right { padding-left: 34px; }
 .pg-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px double var(--paper-rule); padding-bottom: 6px; gap: 10px; }
@@ -625,19 +631,39 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .red-thread { height: 2px; background: var(--vermilion); position: relative; }
 .red-thread::after { content: ""; position: absolute; right: -1px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--vermilion); }
 
-.pair-queue-list { max-height: 112px; overflow-y: auto; padding-right: 4px; margin-bottom: 6px; }
+.pair-queue-list {
+  max-height: 196px; overflow-y: auto; padding-right: 6px; margin-bottom: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--paper-rule) rgba(90, 72, 48, 0.14);
+}
+.pair-queue-list::-webkit-scrollbar { width: 7px; }
+.pair-queue-list::-webkit-scrollbar-track { background: rgba(90, 72, 48, 0.12); border-radius: 3px; }
+.pair-queue-list::-webkit-scrollbar-thumb { background: var(--paper-rule); border-radius: 3px; }
 .pair-queue-item {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 6px 9px; border: 1px solid var(--vermilion); background: var(--vermilion-soft);
-  font-size: 12.2px; margin-bottom: 5px;
+  padding: 5px 8px; border: 1px solid var(--vermilion); background: var(--vermilion-soft);
+  font-size: 12px; margin-bottom: 4px;
 }
+.pair-scroll-hint { font-size: 11px; color: var(--audit-blue); text-align: right; margin: -2px 0 6px; font-weight: 700; }
 .docket-submit-bar { position: sticky; bottom: -14px; background: var(--paper); padding: 8px 0 4px; display: flex; justify-content: flex-end; border-top: 1px solid var(--paper-rule-soft); margin-top: 6px; z-index: 3; }
-.pair-rm { appearance: none; background: transparent; border: 1px solid var(--vermilion); color: var(--vermilion); padding: 1px 7px; font-size: 11px; cursor: pointer; }
+.pair-rm { appearance: none; background: transparent; border: 1px solid var(--vermilion); color: var(--vermilion); padding: 1px 7px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
 
 .redact-draft { position: relative; background: #fbf7ef; border: 1.5px solid var(--paper-rule); padding: 16px 18px; font-family: var(--font-serif); font-size: 15.5px; line-height: 2.02; }
 .r-seg { display: inline; padding: 5px 7px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: all 170ms ease; }
 .r-seg:hover { background: rgba(26,25,23,0.14); }
+.r-seg.inked-draft {
+  background: rgba(24, 22, 20, 0.80); color: rgba(235, 224, 204, 0.82);
+  text-decoration: line-through 2px rgba(212, 155, 75, 0.88);
+  border-bottom-color: #141312; padding: 3px 7px; border-radius: 2px;
+  box-shadow: inset 0 0 6px rgba(0,0,0,0.45);
+}
+.r-seg.inked-draft:hover { background: rgba(68, 28, 24, 0.88); color: #fff6e8; text-decoration-color: #ff9c90; }
 .r-seg.inked { background: #141312; color: #141312; border-bottom-color: #141312; user-select: none; padding: 2px 6px; border-radius: 2px; box-shadow: inset 0 0 6px rgba(0,0,0,0.65); }
+.paper-msg.warn.redact-alert { border: 1.5px solid var(--vermilion); border-left-width: 4px; font-weight: 700; animation: redactShake 280ms ease; }
+@keyframes redactShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
 .wax-seal-btn { appearance: none; background: var(--vermilion); color: #fff6ec; border: 2px solid #6b1510; padding: 8px 16px; font-family: var(--font-serif); font-size: 13.5px; font-weight: 800; letter-spacing: 0.06em; cursor: pointer; }
 .wax-seal-btn:hover { background: #8f1b14; }
 .wax-stamp-svg { position: absolute; right: 14px; bottom: -22px; width: 68px; height: 68px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); pointer-events: none; }
@@ -676,11 +702,11 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 
 /* BACKFIRE / ENDING OVERLAY */
 .backfire-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(10, 8, 9, 0.93); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.backfire-card { width: min(680px, 90vw); padding: 38px 44px; background: #141214; border: 2px solid var(--amber); box-shadow: 0 30px 90px rgba(0,0,0,0.95); }
+.backfire-card { width: min(720px, 92vw); padding: 38px 44px; background: #141214; border: 2px solid var(--amber); box-shadow: 0 30px 90px rgba(0,0,0,0.95); }
 .backfire-card.danger { background: #170e10; border-color: var(--crimson); }
 .backfire-card h2 { font-family: var(--font-serif); font-size: 26px; color: #fce8c5; margin: 0 0 14px; }
 .backfire-card.danger h2 { color: #ffaba2; }
-.backfire-card p { font-family: var(--font-serif); font-size: 16px; line-height: 1.85; color: #e8ded3; margin: 0 0 24px; white-space: pre-line; }
+.backfire-card p { font-family: var(--font-serif); font-size: 16px; line-height: 1.85; color: #e8ded3; margin: 0 0 24px; white-space: pre-line; text-wrap: pretty; }
 
 /* LAYER 4: HIDDEN MR-MEM X-RAY DEVELOPER DRAWER */
 .xray-drawer {
@@ -855,6 +881,9 @@ const I18N = {
     defaultMood: '神色莫测',
     locked: '已锁定',
     clickLock: '点击锁定',
+    checkedClickView: '已勘验 · 点击复看',
+    zoneProgress: function(c, t) { return '已勘验 ' + c + ' / ' + t + ' 处'; },
+    ambientFreeTag: ' · 未耗时段',
     unlock: '解除锁定',
     tried: '已试',
     freeReinspect: '可复勘',
@@ -914,6 +943,7 @@ const I18N = {
     btnPressNow: '当面指证',
     btnQueuePair: '记入裁决卷宗',
     docketTitle: function(n) { return '呈请巴顿副官介入裁决（已附 ' + n + ' 组矛盾）'; },
+    docketScrollHint: function(n) { return '共 ' + n + ' 组矛盾 · 可上下滚动查看全部'; },
     accusedLabel: '指控对象：',
     chooseAccused: '请选择指控对象…',
     docketEmpty: '将相互矛盾的物证与口供以红线配对并记入卷宗。确认证据链已无破绽后，选定指控对象呈请巴顿副官介入。',
@@ -939,7 +969,10 @@ const I18N = {
     pg5StatusSealed: '已落火漆封存',
     pg5StatusOpen: '点选私事涂黑',
     redactSuccessDefault: '黄铜火漆印鉴已生效：私事子句永久涂黑封存，关键证词保留入卷（手账记 1 枚封口黑印）。',
-    redactHint: '点击句子涂黑或擦除',
+    redactHint: '点击句子涂黑或撤回',
+    redactSelectedCount: function(n) { return '已涂选 ' + n + ' 处（再次点击可撤回）'; },
+    redactSegUndoTip: '再次点击可擦除黑墨',
+    redactSegMarkTip: '点击标记为待涂黑',
     btnWaxSeal: '落火漆印',
     btnWaxSealCost: '落火漆印 (-1 时段)',
     sealDebtShort: function(n) { return '封口黑印：' + n; },
@@ -1060,6 +1093,9 @@ const I18N = {
     defaultMood: 'Unreadable',
     locked: 'Locked',
     clickLock: 'Click to Lock',
+    checkedClickView: 'Checked · View',
+    zoneProgress: function(c, t) { return 'Checked ' + c + ' / ' + t + ' spots'; },
+    ambientFreeTag: ' · 0 slots',
     unlock: 'Unlock',
     tried: 'Tried',
     freeReinspect: 'Free',
@@ -1119,6 +1155,7 @@ const I18N = {
     btnPressNow: 'Confront Now',
     btnQueuePair: 'Add to Docket',
     docketTitle: function(n) { return 'Petition Deputy Barton (' + n + (n === 1 ? ' pair' : ' pairs') + ')'; },
+    docketScrollHint: function(n) { return n + ' pairs total · scroll list to review all'; },
     accusedLabel: 'Accused Suspect:',
     chooseAccused: 'Select accused suspect…',
     docketEmpty: 'Pair contradicting records with red ink and add them to the docket. Once your chain is airtight, name the suspect and summon Deputy Barton.',
@@ -1144,7 +1181,10 @@ const I18N = {
     pg5StatusSealed: 'Wax-Sealed',
     pg5StatusOpen: 'Click private clause to black out',
     redactSuccessDefault: 'Brass wax seal executed: private clause permanently redacted while key testimony stays on record (1 Black Seal logged).',
-    redactHint: 'Click a clause to black out or clear',
+    redactHint: 'Click a clause to mark or clear',
+    redactSelectedCount: function(n) { return n + ' marked (click again to undo)'; },
+    redactSegUndoTip: 'Click again to clear black ink',
+    redactSegMarkTip: 'Click to mark for redaction',
     btnWaxSeal: 'Stamp Wax Seal',
     btnWaxSealCost: 'Stamp Wax Seal (-1 Slot)',
     sealDebtShort: function(n) { return 'Black Seals: ' + n; },
@@ -2203,9 +2243,10 @@ async function uiRunMethod(cuId, zoneId, methodId) {
   gs = res.state;
   consumeServerToasts();
   const kind = res.new_claim_unlocked ? 'key' : ((res.reckless || (res.trust_delta && res.trust_delta < 0)) ? 'warn' : 'info');
+  const titleText = (res.title || T('inspectFallbackTitle')) + (res.ambient_free_glance ? T('ambientFreeTag') : '');
   ui.closeupFeedback = {
     kind: kind,
-    title: res.title || T('inspectFallbackTitle'),
+    title: titleText,
     text: res.observation || ''
   };
   if (res.new_claim_unlocked) {
@@ -2293,7 +2334,10 @@ function bindMagnifierEvents() {
     lens.classList.toggle('hot', Boolean(hit));
     if (hit) {
       badge.style.display = 'block';
-      badge.textContent = (ui.selectedZoneId === hit.id) ? T('locked') : T('clickLock');
+      const backendId = cu.backendTarget || ui.activeCloseupId;
+      const zLive = gs && gs.forensics && gs.forensics[backendId] && gs.forensics[backendId].zones && gs.forensics[backendId].zones[hit.id];
+      const zChecked = Boolean(zLive && zLive.methods && Object.keys(zLive.methods).some(function(mk) { return zLive.methods[mk].done; }));
+      badge.textContent = (ui.selectedZoneId === hit.id) ? T('locked') : (zChecked ? T('checkedClickView') : T('clickLock'));
       if (py > 76) {
         badge.style.top = '-28px';
         badge.style.bottom = 'auto';
@@ -2685,20 +2729,29 @@ async function uiCommitRedact() {
   const inkedIds = segs.filter(function(s) { return Boolean(ui.inkedSegments[s.id]); }).map(function(s) { return s.id; });
   if (!inkedIds.length) {
     ui.redactFeedback = { kind: 'warn', text: T('errNeedInk') };
-    render(true); return;
+    render(true);
+    const lp = document.querySelector('#notebookLayer .nb-page.left');
+    if (lp) lp.scrollTop = lp.scrollHeight;
+    return;
   }
   const secretIds = segs.filter(function(s) { return s.is_secret; }).map(function(s) { return s.id; });
   const wrongNonSecret = segs.some(function(s) { return !s.is_secret && Boolean(ui.inkedSegments[s.id]); });
   const missedSecret = secretIds.some(function(id) { return !ui.inkedSegments[id]; });
   if (wrongNonSecret || missedSecret) {
     ui.redactFeedback = { kind: 'warn', text: wrongNonSecret ? T('errWrongInk') : T('errMissedInk') };
-    render(true); return;
+    render(true);
+    const lp = document.querySelector('#notebookLayer .nb-page.left');
+    if (lp) lp.scrollTop = lp.scrollHeight;
+    return;
   }
   sfx('stamp');
   const res = await apiPost('/api/redact-deal', { actor: ui.redactActor, spend_slot: true });
   if (!res || !res.ok) {
     ui.redactFeedback = { kind: 'warn', text: (res && res.error) || T('errCannotSeal') };
-    render(true); return;
+    render(true);
+    const lp = document.querySelector('#notebookLayer .nb-page.left');
+    if (lp) lp.scrollTop = lp.scrollHeight;
+    return;
   }
   gs = res.state;
   ui.toastRibbon = null;
@@ -3580,11 +3633,24 @@ function render(skipTypewriter) {
     const fbHtml = ui.closeupFeedback
       ? '<div class="cu-fb ' + ui.closeupFeedback.kind + '"><strong>' + escHtml(ui.closeupFeedback.title) + '</strong>' + escHtml(ui.closeupFeedback.text) + '</div>'
       : '';
+    const totalZones = (cu && cu.zones) ? cu.zones.length : 0;
+    let checkedZones = 0;
+    if (cu && cu.zones && liveF && liveF.zones) {
+      cu.zones.forEach(function(z) {
+        const zl = liveF.zones[z.id];
+        if (zl && zl.methods && Object.keys(zl.methods).some(function(mk) { return zl.methods[mk].done; })) {
+          checkedZones += 1;
+        }
+      });
+    }
+    const zoneProgHtml = totalZones > 1
+      ? '<span class="cu-zone-progress ' + (checkedZones >= totalZones ? 'done' : '') + '">' + escHtml(T('zoneProgress')(checkedZones, totalZones)) + '</span>'
+      : '';
     cuLayer.innerHTML =
       '<div class="closeup-frame">' +
         '<div class="mag-viewport" id="magViewport"><img class="mag-base-img" id="magBaseImg" src="' + cu.img + '" alt="' + escHtml(cu.title) + '">' + ringHtml +
           '<div class="mag-lens" id="magLens"><div class="mag-lens-badge" id="magBadge" style="display:none;"></div></div></div>' +
-        '<div class="cu-side"><div><div class="cu-head"><h2>' + escHtml(cu.title) + '</h2><button type="button" class="ghost-btn" onclick="uiCloseCloseup()">' + escHtml(T('btnBack')) + '</button></div><p class="cu-brief">' + escHtml(cu.brief) + '</p></div>' +
+        '<div class="cu-side"><div><div class="cu-head"><div class="cu-head-left"><h2>' + escHtml(cu.title) + '</h2>' + zoneProgHtml + '</div><button type="button" class="ghost-btn" onclick="uiCloseCloseup()">' + escHtml(T('btnBack')) + '</button></div><p class="cu-brief">' + escHtml(cu.brief) + '</p></div>' +
           rightPanelHtml + fbHtml +
           '<div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="nb-open-btn" onclick="uiToggleNotebook(1,\'red\');">' + escHtml(T('btnOpenFolio')) + '</button></div>' +
         '</div></div>';
@@ -3773,7 +3839,7 @@ function render(skipTypewriter) {
             ? '<div class="pair-queue-list">' + ui.queuedPairs.map(function(p, idx) {
                 const a = claimById(p[0]); const b = claimById(p[1]);
                 return '<div class="pair-queue-item"><span><strong>' + escHtml(a ? a.title : '') + '</strong> <span style="color:var(--vermilion);">⚡</span> <strong>' + escHtml(b ? b.title : '') + '</strong></span><button type="button" class="pair-rm" onclick="uiRemoveQueuedPair(' + idx + ')">' + escHtml(T('removeSlot')) + '</button></div>';
-              }).join('') + '</div>'
+              }).join('') + '</div>' + (ui.queuedPairs.length >= 5 ? '<div class="pair-scroll-hint">' + escHtml(T('docketScrollHint')(ui.queuedPairs.length)) + '</div>' : '')
             : '<div style="font-size:12.5px;color:var(--paper-muted);margin-bottom:8px;">' + escHtml(T('docketEmpty')) + '</div>') +
           (ui.showdownFeedback
             ? '<div class="paper-msg ' + ui.showdownFeedback.kind + '" style="margin-top:8px;">' + escHtml(ui.showdownFeedback.text) +
@@ -3807,9 +3873,15 @@ function render(skipTypewriter) {
         const actorTabs = availActors.map(function(a) {
           return '<button type="button" class="tool-pill ' + (a === rAid ? 'active-red' : '') + '" style="margin-right:6px;" onclick="uiSelectRedactActor(\'' + a + '\')">' + escHtml(shortActorName(gs.actors_meta[a].name)) + escHtml((gs.redacted_actors || []).indexOf(a) >= 0 ? T('sealedTag') : T('pendingTag')) + '</button>';
         }).join('');
-        const segHtml = (draft.segments || []).map(function(s) {
-          const inked = isSealed ? s.is_secret : Boolean(ui.inkedSegments[s.id]);
-          return '<span class="r-seg ' + (inked ? 'inked' : '') + '" onclick="' + (isSealed ? '' : 'uiToggleRedactSeg(\'' + s.id + '\')') + '">' + (inked ? '██████████████████' : escHtml(s.text)) + '</span>';
+        const segsList = draft.segments || [];
+        const inkedDraftCount = segsList.filter(function(s) { return Boolean(ui.inkedSegments[s.id]); }).length;
+        const segHtml = segsList.map(function(s) {
+          if (isSealed) {
+            const inked = Boolean(s.is_secret);
+            return '<span class="r-seg ' + (inked ? 'inked' : '') + '">' + (inked ? '██████████████████' : escHtml(s.text)) + '</span>';
+          }
+          const marked = Boolean(ui.inkedSegments[s.id]);
+          return '<span class="r-seg ' + (marked ? 'inked-draft' : '') + '" title="' + escHtml(marked ? T('redactSegUndoTip') : T('redactSegMarkTip')) + '" onclick="uiToggleRedactSeg(\'' + s.id + '\')">' + escHtml(s.text) + '</span>';
         }).join('');
 
         leftHtml =
@@ -3817,10 +3889,10 @@ function render(skipTypewriter) {
           '<div>' + actorTabs + '</div>' +
           '<div style="font-size:12.8px;color:var(--paper-muted);">' + escHtml(draft.intro) + '</div>' +
           '<div class="redact-draft">' + segHtml + (isSealed ? getWaxSealSvg().replace('class="wax-stamp-svg"', ui.waxSlamActor === rAid ? 'class="wax-stamp-svg slam"' : 'class="wax-stamp-svg"') : '') + '</div>' +
-          (!isSealed && ui.redactFeedback ? '<div class="paper-msg ' + ui.redactFeedback.kind + '">' + escHtml(ui.redactFeedback.text) + '</div>' : '') +
+          (!isSealed && ui.redactFeedback ? '<div class="paper-msg ' + ui.redactFeedback.kind + (ui.redactFeedback.kind === 'warn' ? ' redact-alert' : '') + '">' + (ui.redactFeedback.kind === 'warn' ? '⚠ ' : '') + escHtml(ui.redactFeedback.text) + '</div>' : '') +
           (isSealed
             ? '<div class="paper-msg success" style="margin-top:16px;">' + escHtml((ui.redactFeedback && ui.redactFeedback.kind === 'success' && ui.redactFeedback.text) || T('redactSuccessDefault')) + '</div>'
-            : '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12.5px;color:var(--paper-muted);">' + escHtml(T('redactHint')) + '</span><button type="button" class="wax-seal-btn" onclick="uiCommitRedact()">' + escHtml(gs.slots_left > 0 ? T('btnWaxSealCost') : T('btnWaxSeal')) + '</button></div>');
+            : '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12.5px;color:var(--paper-muted);">' + escHtml(inkedDraftCount > 0 ? T('redactSelectedCount')(inkedDraftCount) : T('redactHint')) + '</span><button type="button" class="wax-seal-btn" onclick="uiCommitRedact()">' + escHtml(gs.slots_left > 0 ? T('btnWaxSealCost') : T('btnWaxSeal')) + '</button></div>');
       } else {
         leftHtml =
           '<div class="pg-head"><h3>' + escHtml(T('pg5Title')) + '</h3><span>' + escHtml(T('sealDebtShort')(gs.redaction_debts)) + '</span></div>' +

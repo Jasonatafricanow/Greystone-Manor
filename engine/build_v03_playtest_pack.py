@@ -18,20 +18,21 @@ import zipfile
 
 PACK_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-BRIEF_MD = """# Greystone Manor `v0.3` — Multi-Subagent LLM Playtest Task Brief
+BRIEF_MD = """# Greystone Manor `v0.3.1` — Multi-Subagent LLM Playtest Task Brief
 
 ## Objective
-Run an authentic **multi-agent roleplay & cognitive-substrate playtest** of **Greystone Manor `v0.3`** (`MR-Mem` + `Mind-Runtime` + `ActionArbiter` + 5-Day Blizzard Loop) by spawning isolated subagents:
+Run an authentic **multi-agent roleplay & cognitive-substrate playtest** of **Greystone Manor `v0.3.1`** (`MR-Mem` + `Mind-Runtime` + `ActionArbiter` + 5-Day Blizzard Loop) by spawning isolated subagents:
 1. **1 Blind Detective Player Subagent (`Lyndon Moore`)** — plays completely blind using ONLY HTTP player responses from `v5_webapp/server.py` (NEVER reads `cartridge/`, `docs/`, or `prompts/`).
 2. **6 Isolated Suspect Subagents (`victor`, `marcus`, `evelyn`, `clara`, `oliver`, `grace`)** — on every turn, fetch ONLY that actor's isolated context via `GET /api/actor/<id>/context`, ask that actor's subagent to reply with closed-world JSON (`public_reply` + `proposed_action` + `cited_sb_ids`), and submit it via `POST /api/actor/<id>/submit-turn`. NEVER share cross-actor memory or player folio state with suspect subagents!
-3. **Optional Overnight Subagent Actions** — before calling `POST /api/advance-night`, you may query free suspects via `GET /api/actor/<id>/context` and submit their overnight proposals inside `POST /api/advance-night` (`{"night_actions": [{"actor": "...", "proposed_action": {...}}]}`).
+3. **Optional Overnight Subagent Actions** — before calling `POST /api/advance-night`, you may query free suspects via `GET /api/actor/<id>/context` and submit their overnight proposals inside `POST /api/advance-night` (`{"night_actions": [{"actor": "...", "proposed_action": {...}}]}` or `{"night_actions": {"marcus": {"proposed_action": {...}}}}`). Every overnight action is audited to persisted `arbiter_log` with `phase: "night_transition"` and causal `negatives_burnt_cause` (`llm_night_action` vs `scripted_track_b`).
 
-## Quickstart (Zero External Clones Needed, `paid_api: forbidden`)
+## Quickstart (Requires Python 3.12+, Zero External Clones, `paid_api: forbidden`)
 ```bash
 pip install -r requirements.txt
-python3 v5_webapp/server.py --host 127.0.0.1 --port 8765
+python3.12 v5_webapp/server.py --host 127.0.0.1 --port 8765
+# Note: if browser URLBlocklist blocks 127.0.0.1/localhost, pass `--host 127.0.0.2`.
 ```
-`server.py` automatically detects bundled `vendor/MR-Mem` and `vendor/Mind-Runtime`.
+`server.py` enforces `Python >= 3.12` (required by PEP 695 `type ... =` in `vendor/Mind-Runtime`) and automatically detects bundled `vendor/MR-Mem` and `vendor/Mind-Runtime`.
 
 ## 5-Day Blizzard Pacing Rules (`v0.3`)
 - **Day 1 (`8` forensic slots)**: `conservatory_archive` is snow-locked (`ROOM_SNOW_LOCKED`); investigate `study`, `parlor`, and `wine_cellar`. At `0` slots, new inspections return `DAY_SLOTS_EXHAUSTED` (talking, Red-Pen pressing, adjudicating, and re-inspecting stay open until you click/call `POST /api/advance-night`).
@@ -79,7 +80,7 @@ def add_tree(zf: zipfile.ZipFile, src_root: pathlib.Path, arc_prefix: str) -> No
         zf.write(fp, f"{arc_prefix}/{rel}")
 
 
-def build_pack(out_zip: pathlib.Path, mrmem_repo: pathlib.Path, mr_repo: pathlib.Path, prefix: str = "Greystone-Manor-v0.3.0") -> None:
+def build_pack(out_zip: pathlib.Path, mrmem_repo: pathlib.Path, mr_repo: pathlib.Path, prefix: str = "Greystone-Manor-v0.3.1") -> None:
     out_zip.parent.mkdir(parents=True, exist_ok=True)
     res = subprocess.run(
         ["git", "-C", str(PACK_ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
@@ -111,7 +112,7 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--mrmem-repo", default=r"D:\repos\MR-Mem")
     parser.add_argument("--mr-repo", default=r"D:\repos\Mind-Runtime")
-    parser.add_argument("--prefix", default="Greystone-Manor-v0.3.0")
+    parser.add_argument("--prefix", default="Greystone-Manor-v0.3.1")
     args = parser.parse_args()
     build_pack(pathlib.Path(args.out), pathlib.Path(args.mrmem_repo), pathlib.Path(args.mr_repo), args.prefix)
 
