@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Ephemeral local runtime & snapshots
+v5_webapp/run_v5_live/
+run_*/
+*.db
+*.sqlite
+*.sqlite3
+
+# Bundled read-only vendor copy (included only in standalone release zips)
+vendor/
+
+# Release archives & OS metadata
+*.zip
+.DS_Store
+Thumbs.db

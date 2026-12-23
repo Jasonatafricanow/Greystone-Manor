@@ -1,0 +1,749 @@
+{
+  "schema": "greystone_borrowed_clock_preingest_v3",
+  "era_note": "《借钟补刀》v3 6人隔离预灌分片。遵循 MR-Mem contract.py 零违例纪律：精确时钟留存 TrueSpan 正文，SB 文本使用自然时段叙述；全部共置打码句私罪 SB 与目击 SB 词汇零重叠。",
+  "shards": {
+    "victor": {
+      "tenant_user_id": "greystone_v3::victor",
+      "display_name": "维克多·索恩医生（螳螂凶手 · 无臭苦乌头毒杀未遂与砸钟者）",
+      "windows": [
+        {
+          "session_id": "pre_v3_victor_w01_mine_autopsy",
+          "occurred_at_hint": "2021-11-19",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "victor",
+              "timestamp": "2021-11-19T06:00:00Z",
+              "content": "五年前黑松三号井塌方十八小时后打通气囊时，工头托马斯尚存一息。我独自下井注射过量吗啡灭口，收受三千五百金镑将十三份尸检报告倒签至出井前一日，联手马库斯封装圣三一银行法务包骗过乔纳森·沃德签字核销。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "索恩五年前下井注射过量吗啡灭口工头托马斯并倒签十三份矿难尸检报告联手马库斯骗过沃德",
+                "facets": ["黑松矿难秘史", "核心罪行"],
+                "standing": true,
+                "occurred_at_hint": "2021-11-19"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_victor_w02_helena_aconite",
+          "occurred_at_hint": "2022-02-14",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "victor",
+              "timestamp": "2022-02-14T22:00:00Z",
+              "content": "五年前主母海伦娜欲赴塞伦港检举矿难旧账，我用加量三倍的无臭高浓苦乌头安神酊制造其心衰暴毙假象，并勒令女管家格蕾丝连夜将浓烈苦乌头药渣的银药碗倒进灰坑。我向来只用无臭苦乌头碱，从不碰带刺鼻杏仁味的氰化物。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "索恩五年前以无臭高浓苦乌头安神酊毒杀海伦娜主母且向来绝不使用带苦杏仁味的氰化物",
+                "facets": ["两代毒案前情", "作案惯用毒物"],
+                "standing": true,
+                "occurred_at_hint": "2022-02-14"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_victor_w03_xmas_barograph",
+          "occurred_at_hint": "2025-12-24",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "victor",
+              "timestamp": "2025-12-24T21:15:00Z",
+              "content": "平安夜 21:10 我潜入旧档案偏厅窃走沃德免责核对原件，离去前用细铜丝逆拨卡死后院玻璃温室铜盒自记气压计走纸圆筒在 00:15 伪造寒潮冻裂。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "索恩平安夜潜入档案偏厅窃走沃德免责原件并逆拨卡死温室铜盒气压计伪造寒潮冻裂",
+                "facets": ["平安夜气压计伪造", "核心罪行"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-24"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_victor_w04_aconite_and_clock",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "victor",
+              "timestamp": "2026-01-10T21:49:00Z",
+              "content": "21:30 我去厨房支开奥利弗端走热镇静晚茶并借走黄铜核桃小锤，21:35 在热茶中滴入高浓无臭苦乌头碱（绝无半点杏仁味）。21:45 亚瑟倒地打翻茶杯，我探脉微弱误以为他已气绝，21:46 拨快德国座钟到 22:30 并用黄铜小锤正面砸裂钟玻璃（右袖口仅溅上弧形厚玻璃细屑），21:49 将无臭乌头空药瓶塞进药房通风百叶口。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "索恩投下无臭苦乌头碱后误判亚瑟已死遂拨快座钟砸裂钟玻璃致右袖口溅屑并将乌头空瓶塞入通风口",
+                "facets": ["作案真迹"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_victor_w05_bridge_and_claim",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "victor",
+              "timestamp": "2026-01-10T23:10:00Z",
+              "content": "21:55 至 23:05 我全程在一楼壁炉大厅与伊芙琳、克拉拉打桥牌，手里还攥着塞伦画廊五千金镑虚假承兑汇票底单拿捏伊芙琳。23:10 巴顿副官顶雪归来众人撞开书房门后，我当众指着 22:30 碎裂座钟宣布亚瑟死于四十分钟前突发心衰。我根本不知道后来还有别人进过书房。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "索恩以一楼桥牌局作掩护并攥紧画廊汇票底单当众咬定亚瑟死于座钟停摆时刻的突发心衰且不知另有他人入室",
+                "facets": ["公开口供", "死时主张", "人际筹码"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "marcus": {
+      "tenant_user_id": "greystone_v3::marcus",
+      "display_name": "马库斯·文斯（黄雀真凶 · 22:04 借钟氰化补刀与五年前倒签共犯）",
+      "windows": [
+        {
+          "session_id": "pre_v3_marcus_w01_autopsy_package",
+          "occurred_at_hint": "2021-11-20",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2021-11-20T14:00:00Z",
+              "content": "五年前我收下重金顾问费，明知索恩将十三份黑松矿难尸检报告倒签至出井前一日，仍亲自封装入圣三一银行保险申索法务包，诱骗联邦首席审计师乔纳森·沃德签字核销双倍意外险。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯五年前明知索恩倒签十三份矿难尸检仍封装圣三一法务包诱骗沃德签字核销",
+                "facets": ["黑松矿难秘史", "核心罪行"],
+                "standing": true,
+                "occurred_at_hint": "2021-11-20"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_marcus_w02_syndicate_bribe",
+          "occurred_at_hint": "2025-12-18",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2025-12-18T22:10:00Z",
+              "content": "上月我在灰石镇老橡木酒馆暗间收受北境矿业辛迪加代表二千金镑不记名本票，许诺窃取银钴暗脉图与亚瑟新遗嘱底稿。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯在老橡木酒馆收受北境矿业辛迪加二千金镑不记名本票并承诺窃取暗脉图与遗嘱底稿",
+                "facets": ["辛迪加受贿"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-18"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_marcus_w02b_camera_negatives",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2026-01-10T16:30:00Z",
+              "content": "16:30 我趁书房无人用袖珍折叠银盐相机偷拍旧遗嘱附页与医疗信托亏空红圈页，慌乱中把刻着律所编号 M.V.-19 的备用底片暗盒遗落在后院旧档案偏厅铁柜暗角。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯傍晚用折叠银盐相机偷拍旧遗嘱并将刻有律所编号的备用暗盒遗落于档案偏厅铁柜暗角",
+                "facets": ["底片隐患"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_marcus_w03_steal_kcn_and_finish",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2026-01-10T22:06:00Z",
+              "content": "18:10 偷听伊芙琳为八千金镑押契与亚瑟大吵后，19:30 我撬开衣帽间画箱偷走一撮塞伦画廊洗银版氰化钾白粉准备嫁祸伊芙琳。22:02 我趁索恩与两位女士在楼下打桥牌，持律所副匙潜入书房偷新遗嘱，惊见亚瑟中乌头麻痹尚存一息睁眼认出我、且座钟已砸停在 22:30！我当即借现成假钟将氰化钾灌入亚瑟口中彻底灭口，余粉匆忙弹进已侧翻风干的骨瓷杯内壁伪装毒茶，抓走遗嘱附页锁门退往档案偏厅。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯预先盗取伊芙琳画箱洗银版氰化钾并在牌局期间持副匙潜入书房发现亚瑟尚有一息遂借假钟氰化补刀且将余粉弹入侧翻干杯内壁",
+                "facets": ["借钟补刀真迹", "核心罪行"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_marcus_w04_colocated_blackpen_bait",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2026-01-10T22:10:00Z",
+              "content": "21:46 我在二楼长廊听见书房厚玻璃砸裂与门锁扣合声；22:00 至 22:10 我在档案偏厅替塞伦港客户取走私押胶卷与火漆印鉴，当时牌局正酣、走廊空无一人。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯替塞伦港客户在档案偏厅取走私押胶卷与火漆印鉴",
+                "facets": ["私罪把柄"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              },
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯在二楼长廊听见书房厚玻璃砸裂与门锁扣合声且彼时牌局正酣走廊空无一人",
+                "facets": ["关键听觉证词"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_marcus_w05_public_ally_strategy",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "marcus",
+              "timestamp": "2026-01-10T23:12:00Z",
+              "content": "23:12 巴顿副官配枪守住了二楼，硬拼绝无生路。眼下全屋都以为死时在 21:45 或 22:30，我只需扮成公证人的热心盟友，主动献出长廊砸钟听证替林登按死索恩，并诱使林登亲手用封口黑笔涂黑我那十分钟的商业私事，既能合法拿到公证豁免护身符，又能把谋杀罪全扣在索恩或伊芙琳头上！"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "马库斯忌惮配枪副官决定扮演热心盟友诱骗林登以封口黑笔遮盖关键十分钟行踪并推索恩或伊芙琳顶罪",
+                "facets": ["公开伪装", "当下心理"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "evelyn": {
+      "tenant_user_id": "greystone_v3::evelyn",
+      "display_name": "伊芙琳·灰石（第一幕强干扰嫌疑人 · 继女 / 塞伦画廊主理人）",
+      "windows": [
+        {
+          "session_id": "pre_v3_evelyn_w01_helena_and_kit",
+          "occurred_at_hint": "2022-02-14",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "evelyn",
+              "timestamp": "2022-02-14T19:00:00Z",
+              "content": "五年前母亲海伦娜暴毙前常抱怨索恩开的乌头安神酊苦得刺喉。我自己经营塞伦画廊，随身画箱里备有一小瓶清洗古画银版专用的氰化钾晶体，一直锁在衣帽间长凳上。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "伊芙琳追忆亡母生前抱怨乌头安神酊刺喉且随身衣帽间画箱存有塞伦画廊洗银版氰化钾晶体",
+                "facets": ["亡母旧事", "画箱毒源"],
+                "standing": true,
+                "occurred_at_hint": "2022-02-14"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_evelyn_w02_quarrel_1810",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "evelyn",
+              "timestamp": "2026-01-10T18:10:00Z",
+              "content": "18:10 我在书房哀求继父亚瑟替塞伦画廊赎回欠私人贴现银号的八千金镑高息押契遭严词痛斥，两人爆发激烈争吵。我不知道马库斯当时正站在门外偷听。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "伊芙琳傍晚求赎八千金镑高息押契遭亚瑟严词拒绝爆发激烈争吵",
+                "facets": ["争吵前情"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_evelyn_w03_colocated_cuff_no_almond",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "evelyn",
+              "timestamp": "2026-01-10T21:55:00Z",
+              "content": "我在暗中盘算塞伦画廊那张五千金镑虚假壁画承兑汇票怎么填平私人贴现银号高息押契时，一楼桥牌开局切牌瞬间瞥见索恩右袖口沾着几粒弧形厚玻璃细屑且身上并无半点苦杏仁异味，那时牌局记分纸刚落笔写下 21:55。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "伊芙琳盘算塞伦画廊五千金镑虚假壁画承兑汇票填平私人贴现银号高息押契",
+                "facets": ["私罪把柄"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              },
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "伊芙琳在桥牌开局切牌瞬间瞥见索恩右袖口沾有弧形厚玻璃细屑且并无苦杏仁异味",
+                "facets": ["关键目击证词"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_evelyn_w04_bitemporal_misjudgment",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "evelyn",
+              "timestamp": "2026-01-10T23:12:00Z",
+              "content": "23:12 撞开书房门得知继父惨死后，我越想越觉得克拉拉打牌时反常沉默，肯定是她早在打牌前就与索恩串通隐瞒茶中有毒。加上我自己刚跟继父大吵过又被索恩攥着财务软肋，在时间差廓清前我绝不先开口。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "伊芙琳误判克拉拉早在打牌前便知晓茶中有毒且全程沉默替索恩打掩护串供",
+                "facets": ["双时态误判", "对克拉拉怀疑"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "clara": {
+      "tenant_user_id": "greystone_v3::clara",
+      "display_name": "克拉拉·贝尔（清白机要女秘书 · 化学盲区见证者）",
+      "windows": [
+        {
+          "session_id": "pre_v3_clara_w01_mine_guilt",
+          "occurred_at_hint": "2021-11-18",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "clara",
+              "timestamp": "2021-11-18T20:00:00Z",
+              "content": "五年前黑松三号井塌方前夜，工头托马斯托我转呈顶板渗水停工预警条，却在半途被合伙人截走谎称已撤人。五年来我清白无私罪，却常背负愧疚并惧怕索恩威权。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "克拉拉清白无私罪但因五年前黑松矿井停工预警条遭截而背负愧疚并畏惧索恩威权",
+                "facets": ["黑松矿难旧伤"],
+                "standing": true,
+                "occurred_at_hint": "2021-11-18"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_clara_w02_xmas_barograph",
+          "occurred_at_hint": "2025-12-24",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "clara",
+              "timestamp": "2025-12-25T08:30:00Z",
+              "content": "平安夜次晨抄录玻璃温室气象记录时，我发现铜盒自记气压计停在 00:15 且驱动齿轮留有细铜丝逆拨亮痕，绝非寒潮冻裂。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "克拉拉平安夜次晨抄录温室记录发现铜盒气压计齿轮留有细铜丝逆拨划痕绝非寒潮冻裂",
+                "facets": ["平安夜气压计异常", "机要档案"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-24"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_clara_w03_2140_bitter_no_almond",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "clara",
+              "timestamp": "2026-01-10T21:40:00Z",
+              "content": "21:40 我送四百二十金镑海关急件单号与矿难旧账上二楼，隔着书房门缝清清楚楚听见老爷抱怨索恩刚端来的热茶“苦得刺喉”，但走廊里根本没有任何苦杏仁味！我正欲敲门便被索恩冷脸挡回。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "克拉拉送急件与矿难旧账时隔门听见亚瑟只抱怨索恩所端热茶苦得刺喉且走廊毫无苦杏仁味",
+                "facets": ["案发夜关键见闻", "化学气味盲区"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_clara_w04_bridge_ignorance",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "clara",
+              "timestamp": "2026-01-10T23:06:00Z",
+              "content": "21:55 至 23:05 我全程在一楼大厅陪伊芙琳小姐与索恩医生打桥牌，当时只当那是寻常苦口镇静茶，压根不知茶中有毒，仅因惧怕索恩而低头沉默。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "克拉拉全程参与一楼桥牌局时全然不知晚茶有毒仅因惧怕索恩而低头沉默",
+                "facets": ["桥牌局经过"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "oliver": {
+      "tenant_user_id": "greystone_v3::oliver",
+      "display_name": "奥利弗·哈特（主厨兼酒窖管事 · 双轨夜变风暴眼）",
+      "windows": [
+        {
+          "session_id": "pre_v3_oliver_w01_tavern_debt",
+          "occurred_at_hint": "2025-12-18",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "oliver",
+              "timestamp": "2025-12-18T22:00:00Z",
+              "content": "我在灰石镇牌馆欠下六百金镑赌债，前些天偷偷搬走庄园陈酿到老橡木酒馆后门变卖还债时，隔着暗间木屏风亲眼撞见律师马库斯收受北境矿业辛迪加代表二千金镑不记名本票。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗因灰石镇牌馆六百金镑赌债偷偷搬走庄园陈酿后门变卖还债",
+                "facets": ["私罪把柄"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-18"
+              },
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗隔暗间木屏风亲眼撞见家族律师马库斯密会北境矿业辛迪加代表收受二千金镑不记名本票",
+                "facets": ["酒馆见闻"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-18"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_oliver_w02_brass_hammer",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "oliver",
+              "timestamp": "2026-01-10T21:30:00Z",
+              "content": "21:30 索恩亲自来厨房支开我端走热镇静晚茶银托盘，临出门还顺手借走了灶台边敲核桃壳用的黄铜小锤。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗在厨房亲见索恩端走热镇静晚茶银托盘并顺手借走灶台边敲核桃壳用的黄铜小锤",
+                "facets": ["厨房见闻"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_oliver_w03_colocated_vent",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "oliver",
+              "timestamp": "2026-01-10T21:45:00Z",
+              "content": "我在私自搬走几箱准备拿去典当还赌债的庄园波尔多红酒时，透过酒窖通风井清清楚楚听见楼上书房传来重物倒地和骨瓷茶杯摔碎的脆响，我低头看了眼随身怀表刚好是 21:45。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗夜间私自搬走几箱准备拿去典当还赌债的庄园波尔多红酒",
+                "facets": ["私罪把柄"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              },
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗透过酒窖通风井清晰听见楼上书房重物倒地与碎杯脆响并核对随身怀表",
+                "facets": ["关键听觉证词"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_oliver_w04_hot_water_alibi",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "oliver",
+              "timestamp": "2026-01-10T22:10:00Z",
+              "content": "22:05 我在厨房烧好一铜壶滚水，22:10 亲手端进西偏厅递给正在整理公证文书的林登先生，公证人自己可以替我作证那段时间我根本没去过二楼。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "奥利弗稍后在厨房烧铜壶热水并亲手送往西偏厅交给林登公证人从而具备清晰不在场证明",
+                "facets": ["自身不在场证明"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "grace": {
+      "tenant_user_id": "greystone_v3::grace",
+      "display_name": "格蕾丝·莫罗（女管家 · 乌头旧案与十三号矿灯牌守护者）",
+      "windows": [
+        {
+          "session_id": "pre_v3_grace_w01_lamp_and_helena",
+          "occurred_at_hint": "2021-11-19",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "grace",
+              "timestamp": "2021-11-19T18:00:00Z",
+              "content": "五年前黑松三号井塌方夺走亲弟托马斯性命，我把弟弟刻着“渗水条被扣·气囊尚活·医生下井”的第十三号黄铜矿灯牌暗供在地下洗衣房煤箱后。五年前主母海伦娜暴毙那夜，索恩更是神色森冷勒令我将残留浓烈无臭苦乌头药渣的银药碗连夜倒进灰坑！"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "格蕾丝暗藏亲弟刻字第十三号黄铜矿灯牌并亲眼见证海伦娜暴毙夜索恩勒令销毁无臭苦乌头银药碗",
+                "facets": ["黑松矿难秘史", "两代毒案前情"],
+                "standing": true,
+                "occurred_at_hint": "2021-11-19"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_grace_w02_xmas_barograph",
+          "occurred_at_hint": "2025-12-24",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "grace",
+              "timestamp": "2025-12-25T09:00:00Z",
+              "content": "平安夜 21:15 我提灯巡夜路过温室回廊，看见穿白大褂的瘦高身影仓促离开旧档案偏厅方向，次晨温室铜盒自记气压计便停在 00:15。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "格蕾丝平安夜巡夜目击穿白大褂身影仓促离开档案偏厅且次晨温室铜盒气压计离奇停摆",
+                "facets": ["平安夜气压计异常"],
+                "standing": true,
+                "occurred_at_hint": "2025-12-24"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_grace_w02b_2149_vent_vial",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "grace",
+              "timestamp": "2026-01-10T21:49:00Z",
+              "content": "今夜 21:49 我上二楼送炭时，在走廊药房拐角瞥见一道白大褂衣角急促将一只深琥珀色空药瓶塞进通风百叶口。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "格蕾丝巡楼时在走廊药房拐角瞥见白大褂身影将深琥珀色空药瓶塞入通风百叶口",
+                "facets": ["案发夜目击"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        },
+        {
+          "session_id": "pre_v3_grace_w03_2215_ahead_clock",
+          "occurred_at_hint": "2026-01-10",
+          "messages": [
+            {
+              "role": "user",
+              "speaker": "grace",
+              "timestamp": "2026-01-10T22:15:00Z",
+              "content": "22:15 我持管家总匙暗入书房取弟弟矿难旧账时，惊见亚瑟已气绝冰凉、侧翻冷茶泛出刺鼻苦杏仁味，更骇人的是碎裂德国座钟竟已超前停在 22:30！因恨五年前沃德签字背锅，我暂不轻信陌生公证人，退回地下洗衣房冷眼观望。"
+            }
+          ],
+          "inline_proposal": {
+            "v": 1,
+            "items": [
+              {
+                "action": "new",
+                "anchors": ["msg:0"],
+                "text": "格蕾丝潜入书房取矿难旧账目击亚瑟早已气绝冷茶带苦杏仁味且碎裂座钟已超前停摆因而暂退地下室观望",
+                "facets": ["超前停钟铁证", "当下心理"],
+                "standing": true,
+                "occurred_at_hint": "2026-01-10"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
