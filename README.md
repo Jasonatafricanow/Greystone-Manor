@@ -11,6 +11,15 @@ The repository is not built to demonstrate long-context prompt roleplay. It test
 - **Bilingual UI (`zh` / `en`)**: full Chinese and English game UI, forensic close-ups, dialogues, notary folio, redaction drafts, and X-Ray inspector switchable live without resetting progress (or via `?lang=en`).
 - **Observability**: built-in `MR-Mem X-Ray` drawer rendering live 4-color governance graphs (`after` / `updates` / `contradicts` / `forgets`) and `as_of` point-in-time slices across all 6 tenant shards.
 
+### Live Screenshots
+
+![ADV Interrogation & Live MR-Mem X-Ray Drawer](./docs/screenshots/en_adv_xray.jpg)
+*ADV interrogation paired side-by-side with the live `MR-Mem X-Ray` drawer (`greystone_v3::marcus`: `forgets` edges, `[REDACTED]` blocks, and `as_of` point-in-time selector).*
+
+| 2.25x Optical Magnifier Forensics | 3-Pen Folio: Red-Pen `Claim-Pair` | Co-located Black-Pen Redaction (`forgets`) |
+| :---: | :---: | :---: |
+| ![2.25x Optical Magnifier](./docs/screenshots/en_magnifier.jpg) | ![3-Pen Notary Folio Red-Pen Press](./docs/screenshots/en_folio_redpen.jpg) | ![Co-located Black-Pen Redaction & Wax Seal](./docs/screenshots/en_folio_redact.jpg) |
+
 ---
 
 ## 1. Runtime Architecture & Ownership Boundaries
@@ -220,5 +229,6 @@ Greystone-Manor/
 │   └── PLAYTEST_SCENARIOS_AND_SCORECARD_v3.md   # Multi-agent playtest scorecard
 └── docs/
     ├── MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md # Architecture whitepaper v1.1 & test ledger
-    └── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # Full story timeline & dual-track design doc (spoilers)
+    ├── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # Full story timeline & dual-track design doc (spoilers)
+    └── screenshots/                             # Live bilingual screenshots (en_* / zh_*)
 ```

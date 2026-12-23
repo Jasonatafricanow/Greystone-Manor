@@ -11,6 +11,15 @@
 - **双语界面（`zh` / `en`）**：内置中英双语实时切换（含序幕、微距勘验、ADV 对话、公证手账、涂黑草稿与 X-Ray 抽屉，切换不重置进度，亦支持 `?lang=en` 直达）。
 - **可观测性**：内置 `MR-Mem X-Ray` 抽屉，实时渲染 6 分片四色治理边拓扑（`after` / `updates` / `contradicts` / `forgets`）与 `as_of` 历史切片。
 
+### 实机截图
+
+![ADV 审讯与实时 MR-Mem X-Ray 抽屉](./docs/screenshots/zh_adv_xray.jpg)
+*ADV 审讯界面与实时 `MR-Mem X-Ray` 抽屉同屏联动（`greystone_v3::marcus`：`forgets` 治理边、`[REDACTED]` 脱敏块与 `as_of` 时间切片）。*
+
+| 2.25× 光学放大镜微距勘验 | 三笔手账：朱砂红笔 `Claim-Pair` 指证 | 封口黑笔共置涂黑（`forgets`）与火漆印 |
+| :---: | :---: | :---: |
+| ![2.25x 光学放大镜](./docs/screenshots/zh_magnifier.jpg) | ![三笔手账红笔矛盾指证](./docs/screenshots/zh_folio_redpen.jpg) | ![封口黑笔涂黑与火漆印](./docs/screenshots/zh_folio_redact.jpg) |
+
 ---
 
 ## 1. 运行时架构与职责边界
@@ -217,5 +226,6 @@ Greystone-Manor/
 │   └── PLAYTEST_SCENARIOS_AND_SCORECARD_v3.md   # 多 Agent 测评场景与评分卡
 └── docs/
     ├── MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md # 架构白皮书 v1.1 与实测账本
-    └── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # 完整剧本时间轴与双轨设计文档（含剧透）
+    ├── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # 完整剧本时间轴与双轨设计文档（含剧透）
+    └── screenshots/                             # 中英双语实机截图（en_* / zh_*）
 ```
