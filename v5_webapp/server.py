@@ -28,6 +28,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -36,8 +38,14 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 
 V5_DIR = Path(__file__).resolve().parent
-if str(V5_DIR) not in sys.path:
-    sys.path.insert(0, str(V5_DIR))
+PACK_ROOT = V5_DIR.parent
+ENGINE_DIR = PACK_ROOT / "engine"
+for _p in (str(V5_DIR), str(ENGINE_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from action_arbiter import ActionArbiter, verify_solvability_kernel
+from mr_bridge import ClassifiedSignal, GreystoneMRBridge, detect_mind_runtime_repo, parse_utc_iso
 
 from i18n_en import (
     ACTOR_MOOD_EN,
@@ -57,7 +65,6 @@ from i18n_en import (
     translate_xray_block_en,
 )
 
-PACK_ROOT = V5_DIR.parent
 CARTRIDGE_DIR = PACK_ROOT / "cartridge"
 PROMPTS_DIR = PACK_ROOT / "prompts"
 ASSETS_DIR = V5_DIR / "assets"
@@ -87,7 +94,53 @@ def detect_mrmem_repo(explicit: str | None = None) -> Path:
 
 
 DEFAULT_MRMEM_REPO = detect_mrmem_repo()
+DEFAULT_MR_REPO = detect_mind_runtime_repo()
 TENANT_PREFIX = "greystone_v3"
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _build_snapshot_manifest(root: Path) -> dict[str, Any]:
+    files: dict[str, str] = {}
+    for rel in ("world_state.json", "mr_state.json"):
+        p = root / rel
+        if p.exists():
+            files[rel] = _sha256_file(p)
+    minds_dir = root / "minds"
+    if minds_dir.exists():
+        for fp in sorted(minds_dir.rglob("*.sqlite")):
+            rel = fp.relative_to(root).as_posix()
+            files[rel] = _sha256_file(fp)
+    return {"schema": "greystone_snapshot_manifest_v02", "files": files}
+
+
+def _verify_snapshot_manifest(root: Path) -> tuple[bool, str]:
+    mf = root / "manifest.json"
+    if not mf.exists():
+        # Legacy v0.1 snapshot compatibility
+        return ((root / "world_state.json").exists() and (root / "minds").exists(), "legacy_no_manifest")
+    try:
+        data = json.loads(mf.read_text(encoding="utf-8"))
+        files = data.get("files") or {}
+        for rel, expected in files.items():
+            fp = root / rel
+            if not fp.exists():
+                return False, f"missing:{rel}"
+            actual = _sha256_file(fp)
+            if actual != expected:
+                return False, f"checksum_mismatch:{rel}"
+        return True, "ok"
+    except Exception as exc:
+        return False, f"manifest_error:{exc}"
 
 ACTORS_META: dict[str, dict[str, str]] = {
     "victor": {
@@ -1020,17 +1073,27 @@ def serialize_stored_sb(
 
 
 class LiveMRMemGameEngine:
-    """Thread-safe in-process real MR-Mem engine powering V5 Hybrid Dual-Mode UI."""
+    """Thread-safe in-process real MR-Mem + Mind-Runtime (MR) engine powering V5/v0.2."""
 
-    def __init__(self, run_dir: Path, mrmem_repo: Path, bge_dir: str | None = None) -> None:
+    def __init__(
+        self,
+        run_dir: Path,
+        mrmem_repo: Path,
+        bge_dir: str | None = None,
+        mr_repo: Path | None = None,
+        personas_override: dict[str, Any] | None = None,
+    ) -> None:
         self.run_dir = run_dir.resolve()
         self.mrmem_repo = mrmem_repo.resolve()
         self.bge_dir = bge_dir
+        self.mr_repo = detect_mind_runtime_repo(str(mr_repo) if mr_repo else None)
         self.lock = threading.RLock()
         self.wt = json.loads((CARTRIDGE_DIR / "borrowed_clock_world_v3.json").read_text(encoding="utf-8"))
         self.pre = json.loads((CARTRIDGE_DIR / "borrowed_clock_preingest_6actors_v3.json").read_text(encoding="utf-8"))
         self.pool: Any = None
+        self._cached_encode_fn: Any = None
         self.encoder_id: str = "local-ngram-512"
+        self.state_epoch: int = 1
         self.ws: dict[str, Any] = {}
         self.pending_toasts: list[dict[str, Any]] = []
         self.llm_config: dict[str, Any] = {
@@ -1038,6 +1101,11 @@ class LiveMRMemGameEngine:
             "base_url": os.environ.get("V5_LLM_URL", "http://127.0.0.1:11434/v1/chat/completions"),
             "model": os.environ.get("V5_LLM_MODEL", "qwen2.5:7b"),
         }
+        self.mr = GreystoneMRBridge(
+            mr_repo=self.mr_repo,
+            personas_override=personas_override,
+        )
+        self.arbiter = ActionArbiter(self.mr, tenant_prefix=TENANT_PREFIX)
         self.bg_queue: queue.Queue[dict[str, Any]] = queue.Queue()
         self._bg_thread = threading.Thread(target=self._bg_worker, daemon=True)
         self._bg_thread.start()
@@ -1046,6 +1114,14 @@ class LiveMRMemGameEngine:
             self._load_existing()
         else:
             self.reset_game()
+
+    def _drain_bg_queue(self) -> None:
+        while True:
+            try:
+                self.bg_queue.get_nowait()
+                self.bg_queue.task_done()
+            except queue.Empty:
+                break
 
     def _open_pool(self) -> None:
         if self.pool is not None:
@@ -1059,20 +1135,21 @@ class LiveMRMemGameEngine:
         from mr_mem_aml.truespan.service import _make_bge_onnx_encoder
         from mr_mem_aml.truespan.tenant_pool import TenantTrueSpanPool
 
-        resolved_bge = detect_bge_dir(self.bge_dir)
-        if resolved_bge is not None:
-            encode_fn = _make_bge_onnx_encoder(resolved_bge)
-            self.encoder_id = f"BAAI/bge-small-zh-v1.5 ({resolved_bge})"
-        else:
-            encode_fn = lambda texts: local_ngram_encode(texts, dim=512)
-            self.encoder_id = "local-ngram-512"
+        if self._cached_encode_fn is None:
+            resolved_bge = detect_bge_dir(self.bge_dir)
+            if resolved_bge is not None:
+                self._cached_encode_fn = _make_bge_onnx_encoder(resolved_bge)
+                self.encoder_id = f"BAAI/bge-small-zh-v1.5 ({resolved_bge})"
+            else:
+                self._cached_encode_fn = lambda texts: local_ngram_encode(texts, dim=512)
+                self.encoder_id = "local-ngram-512"
 
         self.pool = TenantTrueSpanPool(
             data_dir=self.run_dir / "minds",
             tenant_isolation="per_user",
             max_loaded_tenants=16,
             compile_profile="companion",
-            encode_fn=encode_fn,
+            encode_fn=self._cached_encode_fn,
             encoder_id=self.encoder_id,
             vector_dim=512,
         )
@@ -1082,14 +1159,19 @@ class LiveMRMemGameEngine:
         (self.run_dir / "world_state.json").write_text(
             json.dumps(self.ws, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        self.mr.save_state(self.run_dir / "mr_state.json")
 
     def _load_existing(self) -> None:
         with self.lock:
             self.ws = json.loads((self.run_dir / "world_state.json").read_text(encoding="utf-8"))
+            if not self.mr.load_state(self.run_dir / "mr_state.json"):
+                self.mr.reset(self.ws.get("clock_iso", "2026-01-10T23:15:00Z"))
             self._open_pool()
 
     def reset_game(self, lang: str = "zh") -> dict[str, Any]:
         with self.lock:
+            self.state_epoch += 1
+            self._drain_bg_queue()
             if self.pool is not None:
                 try:
                     self.pool.close()
@@ -1111,6 +1193,8 @@ class LiveMRMemGameEngine:
                         "inline_proposal": w["inline_proposal"],
                     })
 
+            self.mr.reset("2026-01-10T23:15:00Z")
+            self.arbiter.arbiter_log.clear()
             self.ws = {
                 "schema": "greystone_borrowed_clock_v5_live",
                 "encoder_id": self.encoder_id,
@@ -1193,18 +1277,69 @@ class LiveMRMemGameEngine:
         return added
 
     def _advance_clock(self, minutes: int = 2) -> str:
-        ts = self.ws["clock_iso"]
-        hh = int(ts[11:13])
-        mm = int(ts[14:16]) + minutes
-        hh += mm // 60
-        mm %= 60
-        if hh >= 24:
-            hh = 23
-            mm = 58
-        nxt = f"{ts[:11]}{hh:02d}:{mm:02d}:00Z"
-        if nxt > ts:
+        cur_dt = parse_utc_iso(self.ws["clock_iso"])
+        nxt_dt = cur_dt + timedelta(minutes=max(0, int(minutes)))
+        if self.ws.get("day", 1) == 1:
+            # Cap Day 1 strictly below 03:00Z so Night 1 (03:15Z) & Day 2 (09:00Z) stay strictly monotonic
+            cap_dt = datetime(2026, 1, 11, 2, 55, 0, tzinfo=UTC)
+            if nxt_dt > cap_dt:
+                nxt_dt = cap_dt
+        else:
+            cap_dt = datetime(2026, 1, 11, 23, 55, 0, tzinfo=UTC)
+            if nxt_dt > cap_dt:
+                nxt_dt = cap_dt
+        nxt = nxt_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if nxt > self.ws["clock_iso"]:
             self.ws["clock_iso"] = nxt
+        self.mr.advance_virtual_clock(self.ws["clock_iso"])
+        if self.pool is not None:
+            self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
         return self.ws["clock_iso"]
+
+    def _write_arbiter_sb(
+        self,
+        *,
+        actor: str,
+        speaker: str,
+        content: str,
+        text: str,
+        facets: list[str],
+        standing: bool = False,
+    ) -> str | None:
+        uid = f"{TENANT_PREFIX}::{actor}"
+        ts = self.ws["clock_iso"]
+        self.ws["turn_seq"] += 1
+        prev_id = self.ws["last_live_sb_id"].get(actor)
+        item: dict[str, Any] = {
+            "action": "new",
+            "anchors": ["msg:0"],
+            "text": text,
+            "facets": facets,
+            "standing": standing,
+            "occurred_at_hint": ts[:10],
+        }
+        if prev_id:
+            item["after"] = [prev_id]
+        self.pool.add({
+            "user_id": uid,
+            "session_id": f"mr_arbiter_{actor}_t{self.ws['turn_seq']:03d}",
+            "compile_profile": "companion",
+            "occurred_at_hint": ts[:10],
+            "messages": [{"role": "user", "speaker": speaker, "timestamp": ts, "content": content}],
+            "inline_proposal": {"v": 1, "items": [item]},
+        })
+        with self.pool.lease(uid) as svc:
+            gid = svc.runtime.store.blocks[-1].global_id
+        self.ws["last_live_sb_id"][actor] = gid
+        return gid
+
+    def _arbiter_callbacks(self) -> dict[str, Any]:
+        return {
+            "log_fog": self._log_fog,
+            "push_toast": self._push_toast,
+            "grant_claims": self._grant_claims,
+            "write_sb": self._write_arbiter_sb,
+        }
 
     def _push_toast(
         self, title: str, text: str, kind: str = "fog", title_en: str | None = None, text_en: str | None = None
@@ -1297,13 +1432,20 @@ class LiveMRMemGameEngine:
         return events
 
     def _bg_worker(self) -> None:
-        """Async non-blocking background NPC-to-NPC intrigue settlement worker!"""
+        """Async non-blocking background NPC-to-NPC intrigue settlement worker with epoch fencing."""
         while True:
             job = self.bg_queue.get()
             try:
                 delay = float(job.get("delay", 1.8))
-                time.sleep(delay)
+                job_epoch = int(job.get("epoch", -1))
+                if delay > 0:
+                    time.sleep(delay)
                 with self.lock:
+                    # Epoch fence: discard any pre-rollback / pre-reset in-flight job (0 future bleed!)
+                    if job_epoch != -1 and job_epoch != self.state_epoch:
+                        continue
+                    if self.pool is None:
+                        continue
                     jtype = job.get("type")
                     if jtype == "victor_whisper_evelyn" and "victor_whisper_evelyn" not in self.ws.get("bg_events_fired", []):
                         self.ws["bg_events_fired"].append("victor_whisper_evelyn")
@@ -1515,6 +1657,7 @@ class LiveMRMemGameEngine:
         user_payload = json.dumps({
             "scene_ambient": recall_pkt["scene_ambient"],
             "defense_tier": self.ws["npc_defense_tier"].get(actor, "L0"),
+            "mr_affect_guidance": self.mr.build_prompt_affect_guidance(actor, lang=lang),
             "active_blocks_in_own_shard": recall_pkt["active_blocks_in_own_shard"],
             "player_utterance": utterance,
         }, ensure_ascii=False)
@@ -2001,7 +2144,7 @@ class LiveMRMemGameEngine:
                     "zones": zones_out,
                 }
             snap_root = self.run_dir / "snapshots"
-            snaps = sorted([p.name for p in snap_root.iterdir() if p.is_dir()]) if snap_root.exists() else []
+            snaps = sorted([p.name for p in snap_root.iterdir() if p.is_dir() and not p.name.startswith(".")]) if snap_root.exists() else []
             snap_meta: dict[str, str] = {}
             for sn in snaps:
                 sf = snap_root / sn / "world_state.json"
@@ -2159,7 +2302,17 @@ class LiveMRMemGameEngine:
         with self.lock:
             if room not in self.wt["rooms"]:
                 return {"ok": False, "error": f"unknown room {room}"}
+            prev_room = self.ws.get("player_room")
             self.ws["player_room"] = room
+            if prev_room != room:
+                self.arbiter.wake_on_context_change(
+                    reason=f"player_move:{prev_room}_to_{room}",
+                    pool=self.pool,
+                    ws=self.ws,
+                    wt=self.wt,
+                    callbacks=self._arbiter_callbacks(),
+                    llm_config=self.llm_config,
+                )
             self._save_ws()
             return self.get_state(lang=lang)
 
@@ -2224,7 +2377,7 @@ class LiveMRMemGameEngine:
                 if m.get("trust_delta"):
                     self._apply_trust(float(m["trust_delta"]))
             added = self._grant_claims([cid] if cid else [])
-            ts = self._advance_clock(1)
+            ts = self._advance_clock(5 if first_time else 1)
             clean_cu_title_zh = cu["title"].split("（")[0].strip()
             clean_cu_title_en = (FORENSICS_EN.get(target) or {}).get("title", clean_cu_title_zh)
             self._log_fog(ts, f"勘验「{clean_cu_title_zh}」：{clean_obs_zh}", f"Inspected {clean_cu_title_en}: {clean_obs_en}")
@@ -2289,10 +2442,44 @@ class LiveMRMemGameEngine:
             if res.get("ready_for_redaction_deal") and actor not in self.ws.get("redaction_offers_unlocked", []):
                 self.ws.setdefault("redaction_offers_unlocked", []).append(actor)
 
+            # ---- Mind-Runtime (MR) Cognitive Step + ActionArbiter Adjudication ----
+            fresh_recall = self._recall_internal(actor, utterance or "书房 案发 座钟")
+            mr_sig = self.mr.classify_talk_signal(
+                actor=actor,
+                utterance=utterance,
+                active_blocks=fresh_recall["active_blocks_in_own_shard"],
+                owned_claims=set(self.ws["notebook_claims"]),
+                ws=self.ws,
+            )
+            mr_step = self.mr.step_actor(
+                actor=actor,
+                event_kind=mr_sig.event_kind,
+                signal=mr_sig,
+                active_blocks=fresh_recall["active_blocks_in_own_shard"],
+                elapsed_minutes=0.0,  # Already stepped by _commit_internal -> _advance_clock(2)
+                utterance=utterance,
+                llm_config=self.llm_config,
+            )
+            arbiter_outcomes = self.arbiter.adjudicate_all_candidates(
+                actor=actor,
+                pool=self.pool,
+                ws=self.ws,
+                wt=self.wt,
+                callbacks=self._arbiter_callbacks(),
+                llm_config=self.llm_config,
+            )
+
             reply_zh = res.get("public_reply", "")
             body_zh = res.get("visible_body_language", "")
             reply_en = res.get("public_reply_en") or reply_zh
             body_en = res.get("visible_body_language_en") or body_zh
+
+            expr_guard = self.mr.guard_expression(
+                actor=actor,
+                text=(reply_en if is_en else reply_zh),
+                day=self.ws.get("day", 1),
+                interaction_id=mr_step["interaction_id"],
+            )
 
             self.ws["chat_history"].setdefault(actor, []).append({
                 "at": self.ws["clock_iso"],
@@ -2309,9 +2496,11 @@ class LiveMRMemGameEngine:
             })
             self._save_ws()
 
-            # Enqueue non-blocking async background NPC-to-NPC intrigue if triggered!
+            # Enqueue epoch-fenced non-blocking async background intrigue if triggered
             if res.get("async_bg_job"):
-                self.bg_queue.put(res["async_bg_job"])
+                job_payload = dict(res["async_bg_job"])
+                job_payload["epoch"] = self.state_epoch
+                self.bg_queue.put(job_payload)
 
             offer_out = res.get("redaction_offer")
             if is_en and isinstance(offer_out, dict) and offer_out.get("label_en"):
@@ -2328,6 +2517,9 @@ class LiveMRMemGameEngine:
                 "ready_for_redaction_deal": bool(res.get("ready_for_redaction_deal")),
                 "redaction_offer": offer_out,
                 "commit_info": commit_res,
+                "mr_step": mr_step,
+                "arbiter_outcomes": arbiter_outcomes,
+                "expression_guard": expr_guard,
                 "state": self.get_state(lang=lang),
             }
 
@@ -2385,7 +2577,7 @@ class LiveMRMemGameEngine:
 
             # Register real MR-Mem contradicts edge!
             uid = f"{TENANT_PREFIX}::{actor}"
-            ts = self._advance_clock(2)
+            ts = self._advance_clock(3)
             with self.pool.lease(uid) as svc:
                 target_sb = next((b.global_id for b in reversed(svc.runtime.store.blocks) if b.lifecycle == "active"), None)
             if target_sb:
@@ -2523,6 +2715,7 @@ class LiveMRMemGameEngine:
             if spend_slot:
                 self.ws["slots_left"] = max(0, self.ws["slots_left"] - 1)
                 self._check_world_ticks()
+            self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
             self._log_fog(
                 ts,
                 f"黄铜火漆印落定：已为 {ACTORS_META[actor]['name']} 局部涂黑私事，完整保留关键证词入卷（手账记 1 枚封口黑印）。",
@@ -2711,6 +2904,14 @@ class LiveMRMemGameEngine:
                     })
 
             if stage == "act1":
+                self.arbiter.wake_on_context_change(
+                    reason="act1_victor_detained",
+                    pool=self.pool,
+                    ws=self.ws,
+                    wt=self.wt,
+                    callbacks=self._arbiter_callbacks(),
+                    llm_config=self.llm_config,
+                )
                 msg_zh = "裁决生效！巴顿副官佩枪将铁青着脸的索恩押入二楼书房偏室通宵看管。只是临关门前，索恩听见「苦杏仁」三字时，眼底却闪过一丝近乎荒谬的错愕……夜色已深，可点击顶部「结束今晚 · 静候次晨」休整入夜。"
                 msg_en = "Ruling executed! Armed Deputy Barton locks a pale Dr. Thorne into the upstairs side room for the night. Yet just before the latch shuts, at the words 'bitter almonds,' a flicker of genuine bewilderment crosses Thorne's eyes... The night grows late; click 'End Night · Await Dawn' in the top bar when ready."
                 self._log_fog(ts, msg_zh, msg_en)
@@ -2875,6 +3076,9 @@ class LiveMRMemGameEngine:
             self.ws["slots_left"] = self.ws["slots_left"] + self.wt["rules"]["day2_bonus_slots"]
             self.ws["player_room"] = "parlor"
             self.ws["actor_locations"] = dict(self.wt["rules"]["day2_morning_locations"])
+            # Step MR virtual clock overnight (+6h decay + IntentScheduler.tick expires all Day-1 DEFERRED intents)
+            self.mr.advance_virtual_clock(self.ws["clock_iso"])
+            self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
             self._log_fog(self.ws["clock_iso"], banner_zh, banner_en)
             self._save_ws()
             return {
@@ -2940,40 +3144,109 @@ class LiveMRMemGameEngine:
         self.ws["ending_detail"] = {"code": code, "variant": variant, "title": title, "summary": desc}
 
     def snapshot(self, name: str, lang: str = "zh") -> dict[str, Any]:
+        t0 = time.perf_counter()
         with self.lock:
             safe = "".join(ch for ch in (name or "snap_1") if ch.isalnum() or ch in ("_", "-")) or "snap_1"
-            sdir = self.run_dir / "snapshots" / safe
-            if sdir.exists():
-                shutil.rmtree(sdir)
-            sdir.mkdir(parents=True, exist_ok=True)
+            snap_root = self.run_dir / "snapshots"
+            snap_root.mkdir(parents=True, exist_ok=True)
+            sdir = snap_root / safe
+            staging = snap_root / f".staging_{safe}_{uuid.uuid4().hex[:8]}"
+            old_backup = snap_root / f".old_{safe}_{uuid.uuid4().hex[:8]}"
+            staging.mkdir(parents=True, exist_ok=True)
             self._save_ws()
             self.pool.close()
             self.pool = None
             try:
-                shutil.copy2(self.run_dir / "world_state.json", sdir / "world_state.json")
-                shutil.copytree(self.run_dir / "minds", sdir / "minds")
+                shutil.copy2(self.run_dir / "world_state.json", staging / "world_state.json")
+                if (self.run_dir / "mr_state.json").exists():
+                    shutil.copy2(self.run_dir / "mr_state.json", staging / "mr_state.json")
+                shutil.copytree(self.run_dir / "minds", staging / "minds")
+                manifest = _build_snapshot_manifest(staging)
+                (staging / "manifest.json").write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
+                if sdir.exists():
+                    sdir.rename(old_backup)
+                staging.rename(sdir)
+                if old_backup.exists():
+                    shutil.rmtree(old_backup, ignore_errors=True)
+            except Exception:
+                if staging.exists():
+                    shutil.rmtree(staging, ignore_errors=True)
+                if old_backup.exists() and not sdir.exists():
+                    old_backup.rename(sdir)
+                raise
             finally:
                 self._open_pool()
-            return {"ok": True, "snapshot": safe, "state": self.get_state(lang=lang)}
+            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            return {
+                "ok": True,
+                "snapshot": safe,
+                "latency_ms": ms,
+                "manifest_file_count": len(manifest["files"]),
+                "state": self.get_state(lang=lang),
+            }
 
     def rollback(self, name: str, lang: str = "zh") -> dict[str, Any]:
+        t0 = time.perf_counter()
         is_en = norm_lang(lang) == "en"
         with self.lock:
             sdir = self.run_dir / "snapshots" / name
             if not sdir.exists():
                 return {"ok": False, "error": f"Snapshot not found: {name}" if is_en else f"未找到存档：{name}"}
+            ok_mf, mf_reason = _verify_snapshot_manifest(sdir)
+            if not ok_mf:
+                return {"ok": False, "error": f"Snapshot integrity check failed ({mf_reason})"}
+
+            # Bump monotonic epoch and drain queued background jobs BEFORE swapping state
+            self.state_epoch += 1
+            self._drain_bg_queue()
+
             self.pool.close()
             self.pool = None
+            backup_dir = self.run_dir / f".pre_rollback_{uuid.uuid4().hex[:8]}"
+            backup_dir.mkdir(parents=True, exist_ok=True)
             try:
-                shutil.copy2(sdir / "world_state.json", self.run_dir / "world_state.json")
+                if (self.run_dir / "world_state.json").exists():
+                    shutil.copy2(self.run_dir / "world_state.json", backup_dir / "world_state.json")
+                if (self.run_dir / "mr_state.json").exists():
+                    shutil.copy2(self.run_dir / "mr_state.json", backup_dir / "mr_state.json")
                 if (self.run_dir / "minds").exists():
-                    shutil.rmtree(self.run_dir / "minds")
+                    (self.run_dir / "minds").rename(backup_dir / "minds")
+
+                shutil.copy2(sdir / "world_state.json", self.run_dir / "world_state.json")
+                if (sdir / "mr_state.json").exists():
+                    shutil.copy2(sdir / "mr_state.json", self.run_dir / "mr_state.json")
+                elif (self.run_dir / "mr_state.json").exists():
+                    (self.run_dir / "mr_state.json").unlink()
                 shutil.copytree(sdir / "minds", self.run_dir / "minds")
+
                 self.ws = json.loads((self.run_dir / "world_state.json").read_text(encoding="utf-8"))
+                if not self.mr.load_state(self.run_dir / "mr_state.json"):
+                    self.mr.reset(self.ws.get("clock_iso", "2026-01-10T23:15:00Z"))
                 self.pending_toasts.clear()
+                shutil.rmtree(backup_dir, ignore_errors=True)
+            except Exception:
+                # Crash-safe recovery: restore pre-rollback backup if anything failed mid-swap
+                if (backup_dir / "world_state.json").exists():
+                    shutil.copy2(backup_dir / "world_state.json", self.run_dir / "world_state.json")
+                if (backup_dir / "mr_state.json").exists():
+                    shutil.copy2(backup_dir / "mr_state.json", self.run_dir / "mr_state.json")
+                if (backup_dir / "minds").exists():
+                    if (self.run_dir / "minds").exists():
+                        shutil.rmtree(self.run_dir / "minds", ignore_errors=True)
+                    (backup_dir / "minds").rename(self.run_dir / "minds")
+                raise
             finally:
                 self._open_pool()
-            return {"ok": True, "rolled_back_to": name, "state": self.get_state(lang=lang)}
+            ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            return {
+                "ok": True,
+                "rolled_back_to": name,
+                "state_epoch": self.state_epoch,
+                "latency_ms": ms,
+                "state": self.get_state(lang=lang),
+            }
 
     def get_xray(self, as_of: str | None = None, lang: str = "zh") -> dict[str, Any]:
         lang = norm_lang(lang)
@@ -3020,7 +3293,10 @@ class LiveMRMemGameEngine:
                 "as_of": as_of or self.ws["clock_iso"],
                 "encoder_id": self.encoder_id,
                 "night1_track": self.ws["night1_track"],
+                "state_epoch": self.state_epoch,
                 "shards": shards,
+                "mr_monitor": self.mr.get_monitor_payload(),
+                "arbiter_log": self.arbiter.arbiter_log[-24:],
             }
 
 
@@ -3141,10 +3417,11 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--run-dir", default=str(DEFAULT_RUN_DIR))
     parser.add_argument("--mrmem-repo", default=str(DEFAULT_MRMEM_REPO))
+    parser.add_argument("--mr-repo", default=str(DEFAULT_MR_REPO))
     parser.add_argument("--bge-dir", default=None)
     args = parser.parse_args()
 
-    engine = LiveMRMemGameEngine(Path(args.run_dir), Path(args.mrmem_repo), args.bge_dir)
+    engine = LiveMRMemGameEngine(Path(args.run_dir), Path(args.mrmem_repo), args.bge_dir, mr_repo=Path(args.mr_repo))
     srv = ThreadingHTTPServer((args.host, args.port), make_handler(engine))
     print(f"Greystone Manor V5 Hybrid Dual-Mode Server running at http://{args.host}:{args.port} (encoder={engine.encoder_id})", flush=True)
     try:

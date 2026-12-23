@@ -1,0 +1,808 @@
+{
+  "schema": "greystone_mr_personas_v3",
+  "version": 1,
+  "homeostasis": {
+    "salience_floor_fast_apply": 0.62,
+    "salience_floor_slow_accept": 0.80,
+    "confidence_floor_slow": 0.78
+  },
+  "max_reconsiderations": 3,
+  "action_clock_minutes": {
+    "talk": 2,
+    "inspect": 5,
+    "press_claim": 3,
+    "redact_deal": 2,
+    "unseal_fraud": 2,
+    "adjudicate": 3,
+    "advance_night": 360
+  },
+  "actors": {
+    "marcus": {
+      "persona_id": "greystone_marcus",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.92,
+        "confrontation_readiness": 0.55,
+        "attachment_approach": 0.35,
+        "expressive_warmth_bias": 0.70
+      },
+      "authorized_claims": [
+        "C_MARCUS_DENIES_MOTIVE",
+        "C_MARCUS_2146_SHATTER"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.20,
+          "initial_value": 0.22,
+          "sensitivity": 1.05,
+          "recovery_rate": 0.00045,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.defensive_resolve", 0.25], ["agent.agitation", 0.20]]
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.12,
+          "initial_value": 0.12,
+          "sensitivity": 0.55,
+          "recovery_rate": 0.00060,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.25,
+          "initial_value": 0.28,
+          "sensitivity": 0.95,
+          "recovery_rate": 0.00040,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.alarm", 0.22]]
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.25,
+          "initial_value": 0.25,
+          "sensitivity": 0.55,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.72,
+          "initial_value": 0.74,
+          "sensitivity": 0.80,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.45,
+          "initial_value": 0.48,
+          "sensitivity": 0.90,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.20,
+          "initial_value": 0.20,
+          "sensitivity": 0.45,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_marcus_tamper_trunk",
+          "kind": "tamper_cloakroom_trunk",
+          "verb": "TAMPER_EVIDENCE",
+          "base_strength": 0.08,
+          "dimension_weights": [["agent.alarm", 0.55], ["agent.defensive_resolve", 0.25]],
+          "event_kind": "evidence_threat_probe",
+          "event_bonus": 0.25,
+          "minimum_strength": 0.68,
+          "expires_after_minutes": 25,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": null,
+          "target_room": "parlor",
+          "target_evidence": "cloakroom_trunk",
+          "offer_claim_id": null,
+          "requires_slow_accept": true,
+          "message_zh": "马库斯趁无人注视，迅速刮下衣帽间画箱上的氰化钾瓶签塞入壁炉暗火。",
+          "message_en": "Seeing the cloakroom clear, Marcus swiftly scrapes the potassium-cyanide label off the paint trunk and buries it in the hearth embers."
+        },
+        {
+          "rule_id": "rule_marcus_coerce_oliver",
+          "kind": "coordinate_alibi_oliver",
+          "verb": "COORDINATE_ALIBI",
+          "base_strength": 0.05,
+          "dimension_weights": [["agent.alarm", 0.45], ["agent.guilt_pressure", 0.30]],
+          "event_kind": "motive_probe",
+          "event_bonus": 0.26,
+          "minimum_strength": 0.70,
+          "expires_after_minutes": 15,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": "oliver",
+          "target_room": "parlor",
+          "target_evidence": null,
+          "offer_claim_id": null,
+          "requires_slow_accept": true,
+          "message_zh": "奥利弗，你酒窖那笔糊涂账我替你压着，老橡木酒馆的事最好彻底忘干净。",
+          "message_en": "Oliver, I am still keeping your cellar ledger quiet—make sure you forget everything about the Old Oak Tavern."
+        }
+      ]
+    },
+    "victor": {
+      "persona_id": "greystone_victor",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.78,
+        "confrontation_readiness": 0.85,
+        "attachment_approach": 0.15,
+        "expressive_warmth_bias": 0.20
+      },
+      "authorized_claims": [
+        "C_VICTOR_2230",
+        "C_VICTOR_0315_ACONITE_ROAR"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.25,
+          "initial_value": 0.28,
+          "sensitivity": 1.00,
+          "recovery_rate": 0.00040,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.agitation", 0.30], ["agent.defensive_resolve", 0.20]]
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.20,
+          "initial_value": 0.22,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.00050,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.32,
+          "initial_value": 0.35,
+          "sensitivity": 0.90,
+          "recovery_rate": 0.00040,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.alarm", 0.20]]
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.12,
+          "initial_value": 0.12,
+          "sensitivity": 0.40,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.78,
+          "initial_value": 0.80,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.42,
+          "initial_value": 0.45,
+          "sensitivity": 0.95,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.15,
+          "initial_value": 0.15,
+          "sensitivity": 0.40,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_victor_intimidate_evelyn",
+          "kind": "intimidate_evelyn",
+          "verb": "WHISPER_NPC",
+          "base_strength": 0.06,
+          "dimension_weights": [["agent.alarm", 0.50], ["agent.defensive_resolve", 0.25]],
+          "event_kind": "forensic_pressure_probe",
+          "event_bonus": 0.25,
+          "minimum_strength": 0.66,
+          "expires_after_minutes": 15,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": "evelyn",
+          "target_room": "parlor",
+          "target_evidence": null,
+          "offer_claim_id": null,
+          "requires_slow_accept": false,
+          "message_zh": "夫人，林登已盯上书房座钟与冷茶，画廊那张五千镑假汇票底单仍在我手头，务必咬紧牌局口径。",
+          "message_en": "Madam, Moore is closing in on the study clock and cold tea—your forged gallery bill is still in my keeping, so hold firm on the bridge alibi."
+        }
+      ]
+    },
+    "evelyn": {
+      "persona_id": "greystone_evelyn",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.72,
+        "confrontation_readiness": 0.68,
+        "attachment_approach": 0.40,
+        "expressive_warmth_bias": 0.25
+      },
+      "authorized_claims": [
+        "C_EVELYN_CUFF_GLASS"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.22,
+          "initial_value": 0.25,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.00045,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.suspicion_spike", 0.25]]
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.18,
+          "initial_value": 0.20,
+          "sensitivity": 0.75,
+          "recovery_rate": 0.00050,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.35,
+          "initial_value": 0.40,
+          "sensitivity": 0.90,
+          "recovery_rate": 0.00035,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.24,
+          "initial_value": 0.24,
+          "sensitivity": 0.90,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.defensive_resolve", -0.35]]
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.68,
+          "initial_value": 0.70,
+          "sensitivity": 0.80,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.25,
+          "initial_value": 0.28,
+          "sensitivity": 0.70,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.30,
+          "initial_value": 0.30,
+          "sensitivity": 0.75,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_evelyn_offer_coop",
+          "kind": "offer_cooperation_evelyn",
+          "verb": "OFFER_COOPERATION",
+          "base_strength": 0.05,
+          "dimension_weights": [["agent.player_trust", 0.72]],
+          "event_kind": "verified_trust_proof",
+          "event_bonus": 0.30,
+          "minimum_strength": 0.74,
+          "expires_after_minutes": 45,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": "player_lyndon",
+          "target_room": null,
+          "target_evidence": null,
+          "offer_claim_id": "C_EVELYN_CUFF_GLASS",
+          "requires_slow_accept": true,
+          "message_zh": "既然你已查实有人栽赃我的画箱，我便主动为你作证：21:55 切牌时索恩右袖口沾着弧形厚玻璃屑，却无半点苦杏仁味。",
+          "message_en": "Since you have verified someone tampered with my trunk to frame me, I will testify openly: at 21:55 Thorne's cuff carried curved glass slivers and zero bitter-almond scent."
+        }
+      ]
+    },
+    "clara": {
+      "persona_id": "greystone_clara",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.35,
+        "confrontation_readiness": 0.25,
+        "attachment_approach": 0.78,
+        "expressive_warmth_bias": 0.75
+      },
+      "authorized_claims": [
+        "C_CLARA_2140_BITTER"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.28,
+          "initial_value": 0.32,
+          "sensitivity": 1.05,
+          "recovery_rate": 0.00040,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.agitation", 0.40]]
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.26,
+          "initial_value": 0.30,
+          "sensitivity": 1.10,
+          "recovery_rate": 0.00045,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.18,
+          "initial_value": 0.20,
+          "sensitivity": 0.75,
+          "recovery_rate": 0.00050,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.42,
+          "initial_value": 0.45,
+          "sensitivity": 0.95,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.alliance_loyalty", 0.25]]
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.38,
+          "initial_value": 0.40,
+          "sensitivity": 0.75,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.35,
+          "initial_value": 0.35,
+          "sensitivity": 0.80,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.45,
+          "initial_value": 0.48,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_clara_tip_off",
+          "kind": "tip_off_player",
+          "verb": "TIP_OFF_PLAYER",
+          "base_strength": 0.05,
+          "dimension_weights": [["agent.player_trust", 0.65], ["agent.agitation", 0.15]],
+          "event_kind": "witnessed_suspicious_activity",
+          "event_bonus": 0.25,
+          "minimum_strength": 0.80,
+          "expires_after_minutes": 45,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": "player_lyndon",
+          "target_room": null,
+          "target_evidence": null,
+          "offer_claim_id": null,
+          "requires_slow_accept": false,
+          "message_zh": "莫尔先生，快回一楼壁炉看看！刚才你一离开大厅，我亲眼看见马库斯先生贴近衣帽间画箱，紧接着壁炉里就飘出焦糊的烫金纸味！",
+          "message_en": "Mr. Moore, hurry back to the parlor hearth! The moment you left, I saw Marcus step beside the cloakroom trunk, and scorched gilt paper flared in the fireplace!"
+        }
+      ]
+    },
+    "oliver": {
+      "persona_id": "greystone_oliver",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.22,
+        "confrontation_readiness": 0.18,
+        "attachment_approach": 0.50,
+        "expressive_warmth_bias": 0.55
+      },
+      "authorized_claims": [
+        "C_OLIVER_HAMMER",
+        "C_OLIVER_2145_THUD",
+        "C_OLIVER_TAVERN_BRIBE"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.32,
+          "initial_value": 0.35,
+          "sensitivity": 1.35,
+          "recovery_rate": 0.00035,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.agitation", 0.45]]
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.30,
+          "initial_value": 0.34,
+          "sensitivity": 1.30,
+          "recovery_rate": 0.00040,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.22,
+          "initial_value": 0.24,
+          "sensitivity": 0.90,
+          "recovery_rate": 0.00045,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.35,
+          "initial_value": 0.35,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.42,
+          "initial_value": 0.45,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.50,
+          "initial_value": 0.52,
+          "sensitivity": 1.10,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.30,
+          "initial_value": 0.30,
+          "sensitivity": 0.70,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_oliver_disengage",
+          "kind": "disengage_move_oliver",
+          "verb": "MOVE_ROOM",
+          "base_strength": 0.05,
+          "dimension_weights": [["agent.agitation", 0.55], ["agent.alarm", 0.30]],
+          "event_kind": "motive_probe",
+          "event_bonus": 0.22,
+          "minimum_strength": 0.76,
+          "expires_after_minutes": 15,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": null,
+          "target_room": "wine_cellar",
+          "target_evidence": null,
+          "offer_claim_id": null,
+          "requires_slow_accept": false,
+          "message_zh": "奥利弗面色发白，借口查看炭火与酒窖急匆匆退下了地下酒窖。",
+          "message_en": "Pale and flustered, Oliver murmurs an excuse about the cellar casks and hurries downstairs."
+        }
+      ]
+    },
+    "grace": {
+      "persona_id": "greystone_grace",
+      "version": 1,
+      "behavioral_disposition": {
+        "expressive_restraint": 0.85,
+        "confrontation_readiness": 0.72,
+        "attachment_approach": 0.20,
+        "expressive_warmth_bias": 0.15
+      },
+      "authorized_claims": [
+        "C_GRACE_HELENA_ACONITE",
+        "C_GRACE_2215_AHEAD",
+        "C_BACKDATED_AUTOPSY_CONSPIRACY"
+      ],
+      "dimensions": [
+        {
+          "dimension": "agent.alarm",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.15,
+          "initial_value": 0.16,
+          "sensitivity": 0.65,
+          "recovery_rate": 0.00055,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.agitation",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.14,
+          "initial_value": 0.14,
+          "sensitivity": 0.55,
+          "recovery_rate": 0.00055,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.suspicion_spike",
+          "tier": "fast",
+          "policy": "continuous_return_to_baseline",
+          "baseline": 0.42,
+          "initial_value": 0.45,
+          "sensitivity": 0.80,
+          "recovery_rate": 0.00035,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.player_trust",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.18,
+          "initial_value": 0.18,
+          "sensitivity": 0.85,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": [["agent.defensive_resolve", -0.30]]
+        },
+        {
+          "dimension": "agent.defensive_resolve",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.80,
+          "initial_value": 0.82,
+          "sensitivity": 0.70,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.guilt_pressure",
+          "tier": "slow",
+          "policy": "accumulator",
+          "baseline": 0.20,
+          "initial_value": 0.20,
+          "sensitivity": 0.60,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        },
+        {
+          "dimension": "agent.alliance_loyalty",
+          "tier": "slow",
+          "policy": "event_only",
+          "baseline": 0.22,
+          "initial_value": 0.22,
+          "sensitivity": 0.80,
+          "recovery_rate": 0.0,
+          "floor": 0.0,
+          "ceiling": 1.0,
+          "growth_profile": [],
+          "coupling_profile": []
+        }
+      ],
+      "intent_rules": [
+        {
+          "rule_id": "rule_grace_offer_coop",
+          "kind": "offer_cooperation_grace",
+          "verb": "OFFER_COOPERATION",
+          "base_strength": 0.06,
+          "dimension_weights": [["agent.player_trust", 0.72]],
+          "event_kind": "verified_mine_proof",
+          "event_bonus": 0.30,
+          "minimum_strength": 0.76,
+          "expires_after_minutes": 45,
+          "reconsideration_policy": "on_context_change",
+          "target_actor": "player_lyndon",
+          "target_room": null,
+          "target_evidence": null,
+          "offer_claim_id": "C_GRACE_HELENA_ACONITE",
+          "requires_slow_accept": true,
+          "message_zh": "既见你真查到了黑松矿灯与茶毒实据，老身便不再隐瞒：五年前海伦娜夫人暴毙夜，索恩逼我倒掉整碗无臭苦乌头药渣。",
+          "message_en": "Since you have uncovered genuine proof of the mine tag and tea poison, I will speak: five years ago on Lady Helena's death night, Thorne forced me to pour away odorless aconite dregs."
+        }
+      ]
+    }
+  }
+}

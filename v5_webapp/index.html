@@ -704,6 +704,24 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .xr-dev-box { margin-top: 14px; border-top: 1px dashed rgba(110,201,189,0.28); padding-top: 10px; color: #8cb2ad; }
 .xr-dev-box summary { cursor: pointer; font-size: 11.5px; color: #79b8ae; }
 .xr-dev-input { width: 100%; margin: 5px 0; padding: 5px 8px; background: #08111a; border: 1px solid rgba(110,201,189,0.3); color: #dceee9; font-family: var(--font-mono); font-size: 11.5px; }
+.xr-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; }
+.xr-mode-tab { appearance: none; background: rgba(12, 24, 34, 0.9); border: 1px solid rgba(110,201,189,0.32); color: #8bb4ae; font-family: var(--font-mono); font-size: 11px; padding: 6px 8px; cursor: pointer; text-align: center; }
+.xr-mode-tab:hover { color: #dcf2ef; border-color: rgba(110,201,189,0.65); }
+.xr-mode-tab.on { background: rgba(20, 56, 66, 0.92); border-color: #6ec9bd; color: #e8fbf8; font-weight: 700; }
+.xr-mr-box { border: 1px solid rgba(110,201,189,0.25); background: rgba(12, 24, 35, 0.78); padding: 9px 10px; margin-bottom: 8px; }
+.xr-mr-title { color: #7cd8cb; font-size: 11px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.xr-gauge-row { display: grid; grid-template-columns: 116px 1fr 38px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 10.8px; color: #c7dfdc; }
+.xr-gauge-track { height: 7px; background: #0a1520; border: 1px solid rgba(110,201,189,0.22); overflow: hidden; }
+.xr-gauge-fill { height: 100%; transition: width 220ms ease; }
+.xr-pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.xr-pill { font-size: 10px; padding: 1px 6px; border: 1px solid rgba(110,201,189,0.32); background: rgba(16,38,48,0.75); color: #b7ded9; }
+.xr-pill.deferred { border-color: #d49b4b; color: #f6cf78; background: rgba(74,48,16,0.65); }
+.xr-pill.completed, .xr-pill.slow_accept { border-color: #4ecdc4; color: #8ef5ec; background: rgba(16,58,56,0.75); }
+.xr-pill.blocked, .xr-pill.reject { border-color: #ee6558; color: #ffaaa1; background: rgba(78,22,20,0.75); }
+.xr-pill.expired, .xr-pill.superseded, .xr-pill.fast_only { border-color: #7c92a6; color: #bacad9; background: rgba(34,44,54,0.72); }
+.xr-pill.fast_apply, .xr-pill.fallback { border-color: #e6a84c; color: #f8d48b; background: rgba(66,44,16,0.72); }
+.xr-intent-card { border: 1px solid rgba(110,201,189,0.24); background: rgba(9, 19, 29, 0.85); padding: 8px 9px; margin-bottom: 6px; font-size: 11px; }
+.xr-trans-line { color: #8db0ab; font-size: 10px; margin-top: 3px; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -751,7 +769,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 
   <aside class="xray-drawer" id="xrayDrawer">
     <div class="xr-head">
-      <span>MR-MEM X-RAY // LIVE SHARDS</span>
+      <span>MR-MEM + MR X-RAY // LIVE</span>
       <button type="button" class="xray-btn" id="btnXrayClose" style="padding:2px 8px;" onclick="uiToggleXray()">关闭</button>
     </div>
     <div class="xr-body" id="xrayBody"></div>
@@ -949,6 +967,15 @@ const I18N = {
     xrayAsOfHist: '历史切片 · 零未来泄漏',
     xrayTickLive: '实时',
     xrayTickBase: '23:12',
+    xrayTabMrmem: 'MR-Mem 记忆分片',
+    xrayTabMr: 'MR 情绪与意图',
+    xrayMrFast: '快态情绪 (虚拟时钟衰减)',
+    xrayMrSlow: '慢态立场 (Accumulator · H6)',
+    xrayMrDisp: '固定性格倾向 (BehavioralDisposition)',
+    xrayMrIntents: '意图生命周期 (IntentEngine · ADR-0004)',
+    xrayMrNoIntents: '当前尚无已触发意图（试探线索或触发交互后实时显示）',
+    xrayMrHomeo: '稳态门控与评估路由 (Homeostasis / Appraisal)',
+    xrayMrContrib: '动力学贡献追踪 (DynamicsEngine)',
     devLlmSummary: '开发者选项：本机离线模型接口（可选）',
     devLlmCheck: '启用本机 OpenAI 兼容端点（仅 127.0.0.1）',
     devLlmSave: '保存本机端点',
@@ -1129,6 +1156,15 @@ const I18N = {
     xrayAsOfHist: 'HISTORICAL · 0 FUTURE LEAK',
     xrayTickLive: 'LIVE',
     xrayTickBase: '23:12',
+    xrayTabMrmem: 'MR-Mem Shards',
+    xrayTabMr: 'MR Affect & Intents',
+    xrayMrFast: 'Fast Affect (Virtual-Clock Decay)',
+    xrayMrSlow: 'Slow State (Accumulator · H6)',
+    xrayMrDisp: 'BehavioralDisposition (Immutable)',
+    xrayMrIntents: 'Intent Lifecycle (IntentEngine · ADR-0004)',
+    xrayMrNoIntents: 'No intents admitted yet — interrogate or probe clues to observe live transitions.',
+    xrayMrHomeo: 'Homeostasis Gate & Appraisal Route',
+    xrayMrContrib: 'DynamicsEngine Contributions',
     devLlmSummary: 'Developer Option: Local Offline LLM Endpoint (Optional)',
     devLlmCheck: 'Enable local OpenAI-compatible endpoint (127.0.0.1 only)',
     devLlmSave: 'Save Endpoint',
@@ -1747,6 +1783,7 @@ const ui = {
   notesMsg: null,
   xrayOpen: false,
   xrayActor: 'victor',
+  xrayTab: 'mrmem',
   xrayAsOf: '',
   xrayData: null,
   xrayStopsByActor: {},
@@ -2712,6 +2749,7 @@ function uiToggleXray() {
   if (ui.xrayOpen) refreshXray();
 }
 function uiSetXrayActor(aid) { ui.xrayActor = aid; ui.xrayHighlightIds = {}; renderXrayBody(); }
+function uiSetXrayTab(tab) { ui.xrayTab = (tab === 'mr' ? 'mr' : 'mrmem'); renderXrayBody(); }
 function uiSetXrayAsOf(val) { ui.xrayAsOf = val || ''; ui.xrayHighlightIds = {}; refreshXray(); }
 function uiScrubXraySlider(idxStr) {
   const shards = (ui.xrayData && ui.xrayData.shards) || {};
@@ -2870,6 +2908,96 @@ function buildXraySvg(shard) {
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">' + edges + nodes + '</svg>';
 }
 
+function renderXrayMrPanel(aid) {
+  const mon = ui.xrayData && ui.xrayData.mr_monitor;
+  const am = mon && mon.actors && mon.actors[aid];
+  if (!am) {
+    return '<div class="xr-mr-box" style="color:#8cb2ad;">Mind-Runtime monitor unavailable.</div>';
+  }
+  const disp = am.disposition || {};
+  const dispPills =
+    '<div class="xr-mr-box">' +
+      '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrDisp')) + '</span><span style="color:#7c9e99;font-weight:400;">' + escHtml(am.persona_id) + ' · ' + escHtml(am.disposition_digest || '') + '</span></div>' +
+      '<div class="xr-pill-row">' +
+        '<span class="xr-pill">restraint=' + Number(disp.expressive_restraint || 0).toFixed(2) + '</span>' +
+        '<span class="xr-pill">confront=' + Number(disp.confrontation_readiness || 0).toFixed(2) + '</span>' +
+        '<span class="xr-pill">attach=' + Number(disp.attachment_approach || 0).toFixed(2) + '</span>' +
+        '<span class="xr-pill">warmth=' + Number(disp.expressive_warmth_bias || 0).toFixed(2) + '</span>' +
+      '</div>' +
+    '</div>';
+
+  function gaugeBlock(title, obj, color) {
+    const rows = Object.keys(obj || {}).map(function(k) {
+      const v = Math.max(0, Math.min(1, Number(obj[k] || 0)));
+      const pct = Math.round(v * 100);
+      return '<div class="xr-gauge-row">' +
+        '<span>' + escHtml(k) + '</span>' +
+        '<div class="xr-gauge-track"><div class="xr-gauge-fill" style="width:' + pct + '%;background:' + color + ';"></div></div>' +
+        '<span style="text-align:right;">' + v.toFixed(2) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="xr-mr-box"><div class="xr-mr-title"><span>' + escHtml(title) + '</span></div>' + rows + '</div>';
+  }
+
+  const fastHtml = gaugeBlock(T('xrayMrFast'), am.fast_affect, '#e6a84c');
+  const slowHtml = gaugeBlock(T('xrayMrSlow'), am.slow_state, '#4ecdc4');
+
+  const intents = am.intents || [];
+  const intentHtml = '<div class="xr-mr-box">' +
+    '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrIntents')) + '</span><span style="color:#7c9e99;">' + intents.length + '</span></div>' +
+    (intents.length ? intents.slice().reverse().map(function(it) {
+      const chain = ['candidate'].concat((it.transitions || []).map(function(tr) {
+        return tr.to + '(' + (tr.reasons || []).join(',') + ')';
+      })).join(' → ');
+      return '<div class="xr-intent-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+          '<strong style="color:#e6f5f2;">' + escHtml(it.kind) + '</strong>' +
+          '<span class="xr-pill ' + escHtml(it.status) + '">' + escHtml(it.status.toUpperCase()) + '</span>' +
+        '</div>' +
+        '<div class="xr-trans-line">verb=' + escHtml(it.verb) + ' | str=' + Number(it.strength || 0).toFixed(2) + ' | sb=' + escHtml((it.cited_sb_ids || []).join(',') || 'none') + ' | defer=' + (it.defer_count || 0) + '/' + (it.max_reconsiderations || 3) + '</div>' +
+        '<div class="xr-trans-line">ttl=' + escHtml(it.expires_at ? it.expires_at.slice(11, 16) : '—') + ' | policy=' + escHtml(it.reconsideration_policy || '') + '</div>' +
+        '<div class="xr-trans-line" style="color:#b7dcd6;">' + escHtml(chain) + '</div>' +
+      '</div>';
+    }).join('') : '<div style="color:#789894;font-size:11px;">' + escHtml(T('xrayMrNoIntents')) + '</div>') +
+  '</div>';
+
+  const apps = (am.recent_appraisals || []).slice().reverse().slice(0, 3);
+  const homeos = (am.recent_homeostasis || []).slice().reverse().slice(0, 5);
+  const homeoHtml = '<div class="xr-mr-box">' +
+    '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrHomeo')) + '</span><span style="color:#7c9e99;">clock=' + escHtml((mon.virtual_clock_iso || '').slice(11, 16)) + '</span></div>' +
+    (apps.length ? apps.map(function(ap) {
+      const fb = ap.fallback_reason ? (' <span class="xr-pill fallback">FALLBACK:' + escHtml(ap.fallback_reason) + '</span>') : '';
+      return '<div class="xr-trans-line" style="margin-bottom:4px;">' +
+        '<span class="xr-pill">' + escHtml(ap.effective_path) + '</span>' + fb +
+        ' ' + escHtml(ap.event_kind) + ' sal=' + (ap.salience !== null && ap.salience !== undefined ? Number(ap.salience).toFixed(2) : 'null') +
+        ' refs=[' + escHtml((ap.evidence_refs || []).join(',')) + ']' +
+      '</div>';
+    }).join('') : '') +
+    (homeos.length ? homeos.map(function(h) {
+      return '<div class="xr-trans-line">' +
+        '<span class="xr-pill ' + escHtml(h.disposition) + '">' + escHtml(h.disposition.toUpperCase()) + '</span> ' +
+        escHtml(h.dim.replace('agent.', '')) + ' ' + Number(h.prior).toFixed(2) + '→' + Number(h.proposed).toFixed(2) +
+        (h.applied ? '' : ' (blocked)') + ' · ' + escHtml(h.reason_code) +
+      '</div>';
+    }).join('') : '<div style="color:#789894;font-size:11px;">—</div>') +
+  '</div>';
+
+  const contribs = (am.recent_contributions || []).slice().reverse().slice(0, 3);
+  const contribHtml = contribs.length ? (
+    '<div class="xr-mr-box">' +
+      '<div class="xr-mr-title"><span>' + escHtml(T('xrayMrContrib')) + '</span></div>' +
+      contribs.map(function(c) {
+        const parts = (c.items || []).slice(0, 5).map(function(x) {
+          return x.dim.replace('agent.', '') + '(' + x.source + ':' + (x.amount >= 0 ? '+' : '') + Number(x.amount).toFixed(2) + ')';
+        }).join(', ');
+        return '<div class="xr-trans-line">' + escHtml((c.at || '').slice(11, 16)) + ' ' + escHtml(c.event) + ': ' + escHtml(parts || '—') + '</div>';
+      }).join('') +
+    '</div>'
+  ) : '';
+
+  return dispPills + fastHtml + slowHtml + intentHtml + homeoHtml + contribHtml;
+}
+
 function renderXrayBody() {
   const body = document.getElementById('xrayBody');
   if (!body || !ui.xrayOpen) return;
@@ -2880,9 +3008,30 @@ function renderXrayBody() {
   const shards = ui.xrayData.shards || {};
   const aid = shards[ui.xrayActor] ? ui.xrayActor : Object.keys(shards)[0];
   const sh = shards[aid];
+  const modeTabs =
+    '<div class="xr-mode-tabs">' +
+      '<button type="button" id="xrTabMrmem" class="xr-mode-tab ' + (ui.xrayTab !== 'mr' ? 'on' : '') + '" onclick="uiSetXrayTab(\'mrmem\')">' + escHtml(T('xrayTabMrmem')) + '</button>' +
+      '<button type="button" id="xrTabMr" class="xr-mode-tab ' + (ui.xrayTab === 'mr' ? 'on' : '') + '" onclick="uiSetXrayTab(\'mr\')">' + escHtml(T('xrayTabMr')) + '</button>' +
+    '</div>';
   const tabs = Object.keys(shards).map(function(id) {
     return '<button type="button" class="xray-btn ' + (id === aid ? 'active' : '') + '" style="margin:0 5px 8px 0;padding:3px 8px;" onclick="uiSetXrayActor(\'' + id + '\')">' + id + '</button>';
   }).join('');
+  const llmCfg = (gs && gs.llm_config) || { enabled: false, base_url: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5:7b' };
+  const devPanel =
+    '<details class="xr-dev-box"><summary>' + escHtml(T('devLlmSummary')) + '</summary>' +
+      '<div style="margin-top:6px;">' +
+        '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="devLlmEnabled" ' + (llmCfg.enabled ? 'checked' : '') + '> ' + escHtml(T('devLlmCheck')) + '</label>' +
+        '<input class="xr-dev-input" id="devLlmUrl" value="' + escHtml(llmCfg.base_url) + '">' +
+        '<input class="xr-dev-input" id="devLlmModel" value="' + escHtml(llmCfg.model) + '">' +
+        '<button type="button" class="xray-btn" onclick="uiSaveDevLlm()">' + escHtml(T('devLlmSave')) + '</button>' +
+      '</div>' +
+    '</details>';
+
+  if (ui.xrayTab === 'mr') {
+    body.innerHTML = modeTabs + '<div>' + tabs + '</div>' + renderXrayMrPanel(aid) + devPanel;
+    return;
+  }
+
   const stops = getXrayStops(aid, sh);
   let activeStopIdx = stops.length - 1;
   if (ui.xrayAsOf) {
@@ -2914,18 +3063,8 @@ function renderXrayBody() {
     '</div>';
   }).join('');
 
-  const llmCfg = (gs && gs.llm_config) || { enabled: false, base_url: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen2.5:7b' };
-  const devPanel =
-    '<details class="xr-dev-box"><summary>' + escHtml(T('devLlmSummary')) + '</summary>' +
-      '<div style="margin-top:6px;">' +
-        '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="devLlmEnabled" ' + (llmCfg.enabled ? 'checked' : '') + '> ' + escHtml(T('devLlmCheck')) + '</label>' +
-        '<input class="xr-dev-input" id="devLlmUrl" value="' + escHtml(llmCfg.base_url) + '">' +
-        '<input class="xr-dev-input" id="devLlmModel" value="' + escHtml(llmCfg.model) + '">' +
-        '<button type="button" class="xray-btn" onclick="uiSaveDevLlm()">' + escHtml(T('devLlmSave')) + '</button>' +
-      '</div>' +
-    '</details>';
-
   body.innerHTML =
+    modeTabs +
     '<div>' + tabs + '</div>' +
     asOfBar +
     '<div style="color:#9db4b1;margin-bottom:8px;">tenant: greystone_v3::' + escHtml(aid) + ' | active=' + sh.active_block_count + ' archived=' + sh.archived_block_count + '</div>' +
