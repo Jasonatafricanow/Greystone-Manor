@@ -11,14 +11,16 @@ The repository is not built to demonstrate long-context prompt roleplay. It test
 - **Bilingual UI (`zh` / `en`)**: full Chinese and English game UI, forensic close-ups, dialogues, notary folio, redaction drafts, and X-Ray inspector switchable live without resetting progress (or via `?lang=en`).
 - **Observability**: built-in `MR-Mem X-Ray` drawer rendering live 4-color governance graphs (`after` / `updates` / `contradicts` / `forgets`) and `as_of` point-in-time slices across all 6 tenant shards.
 
-### Live Screenshots
+### Live Demo (`forgets` + `[REDACTED]` + `as_of` Time-Travel)
 
-![ADV Interrogation & Live MR-Mem X-Ray Drawer](./docs/screenshots/en_adv_xray.jpg)
-*ADV interrogation paired side-by-side with the live `MR-Mem X-Ray` drawer (`greystone_v3::marcus`: `forgets` edges, `[REDACTED]` blocks, and `as_of` point-in-time selector).*
+![Live Demo: Censor Black-Pen Redaction -> Wax Seal -> MR-Mem forgets & as_of Time-Travel](./docs/screenshots/en_demo_redaction_xray.gif)
+*17s live capture: blacking out Marcus's private clause with the Censor Pen -> stamping the wax seal -> dashed gray `forgets` edges and `[REDACTED]` tombstones appearing live in `greystone_v3::marcus` -> scrubbing the `as_of` timeline (`N8–N10` vanish with zero future leakage while `N5` stays permanently `[REDACTED]`).*
 
-| 2.25x Optical Magnifier Forensics | 3-Pen Folio: Red-Pen `Claim-Pair` | Co-located Black-Pen Redaction (`forgets`) |
-| :---: | :---: | :---: |
-| ![2.25x Optical Magnifier](./docs/screenshots/en_magnifier.jpg) | ![3-Pen Notary Folio Red-Pen Press](./docs/screenshots/en_folio_redpen.jpg) | ![Co-located Black-Pen Redaction & Wax Seal](./docs/screenshots/en_folio_redact.jpg) |
+| ADV Interrogation & Live `MR-Mem X-Ray` | 2.25x Optical Magnifier Forensics |
+| :---: | :---: |
+| ![ADV Interrogation & Live MR-Mem X-Ray Drawer](./docs/screenshots/en_adv_xray.jpg) | ![2.25x Optical Magnifier](./docs/screenshots/en_magnifier.jpg) |
+| **3-Pen Folio: Red-Pen `Claim-Pair`** | **Co-located Black-Pen Redaction (`forgets`)** |
+| ![3-Pen Notary Folio Red-Pen Press](./docs/screenshots/en_folio_redpen.jpg) | ![Co-located Black-Pen Redaction & Wax Seal](./docs/screenshots/en_folio_redact.jpg) |
 
 ---
 
@@ -150,7 +152,7 @@ Built on Python's standard-library `ThreadingHTTPServer` with zero external web 
 1. **Default encoder vs. offline bundle size**: To keep the standalone package zero-download, startup falls back to `local-ngram-512` (character 2/3-gram hash vectors) when `--bge-dir` / `MRMEM_BGE_DIR` is omitted. Pass `--bge-dir` to mount local ONNX `BAAI/bge-small-zh-v1.5`.
 2. **Canonical SQLite shard language**: Pre-ingested SQLite shards remain stored in canonical form so literal `session_search` redaction probes and snapshots stay invariant across live `zh <-> en` language switches; `get_xray(lang="en")` translates pre-ingested blocks, runtime blocks, and facets on read.
 3. **`as_of` reverse-pointer trimming (`E1` upstream debt)**: Pruning future reverse pointers (`updated_by / contradicted_by / continued_by`) against `visible_ids` and keeping `forgets` blocks masked under historical `as_of` currently live in the Harness (`serialize_stored_sb` and `get_xray`); moving these into `MR-Mem`'s core read path is tracked in [docs/MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md](./docs/MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md).
-4. **Built-in responder vs. local LLM**: The default built-in responder uses state-aware routing over live shard state to guarantee `< 40ms` latency and zero spoilers, while open-ended free-form phrasing is constrained by keyword coverage. Enabling a local Ollama / LM Studio model unlocks free-form roleplay guided by `prompts/npc_*.md` (plus an English language directive when `lang=en`), with latency bound by local hardware.
+4. **Built-in responder vs. local LLM (`v0.1` scope)**: The default built-in responder uses state-aware routing over live shard state to guarantee `< 40ms` latency and zero spoilers. In `v0.1`, enabling a local Ollama / LM Studio model unlocks free-form 1920s dialogue phrasing guided by `prompts/npc_*.md` (plus an English directive when `lang=en`), while evidence tampering and cross-NPC whispers still follow deterministic rules. Elevating local LLMs to drive memory-grounded NPC actions and world consequences (cooperation, cross-tenant whispers, witness-blocked evidence destruction) under deterministic `A -> A'` conservation is designed for `v0.2` in [docs/V0_2_LLM_AGENCY_DESIGN.md](./docs/V0_2_LLM_AGENCY_DESIGN.md).
 5. **Idempotent dedup scope**: `_commit_internal` deduplicates only identical same-shard `action="new"` writes with no `sin_text` or `target_ids`, preventing repeated clicks on the same quick topic from polluting X-Ray graphs.
 
 ---
@@ -230,5 +232,6 @@ Greystone-Manor/
 └── docs/
     ├── MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md # Architecture whitepaper v1.1 & test ledger
     ├── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # Full story timeline & dual-track design doc (spoilers)
-    └── screenshots/                             # Live bilingual screenshots (en_* / zh_*)
+    ├── V0_2_LLM_AGENCY_DESIGN.md                # Planned v0.2 memory-grounded NPC agency architecture
+    └── screenshots/                             # Live bilingual demo GIFs & screenshots (en_* / zh_*)
 ```

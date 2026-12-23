@@ -438,7 +438,18 @@ html[lang="en"] .xray-btn, html[lang="en"] .lang-btn { padding: 4px 8px; font-si
 .nb-backdrop {
   position: absolute; inset: 0; z-index: 34; background: rgba(5, 8, 12, 0.85);
   display: flex; align-items: center; justify-content: center; padding: 14px;
+  transition: right 180ms ease;
 }
+.nb-backdrop.with-xray { right: 440px; padding: 10px 12px; }
+.nb-backdrop.with-xray .desk-folio-wrap { width: 100%; max-width: 976px; height: min(810px, 92vh); }
+.nb-backdrop.with-xray .pen-tray { padding: 7px 12px; gap: 8px; }
+.nb-backdrop.with-xray .pen-svg { width: 58px; height: 18px; }
+.nb-backdrop.with-xray .real-pen-btn { padding: 5px 10px 5px 8px; gap: 7px; }
+.nb-backdrop.with-xray .pen-meta span { display: none; }
+.nb-backdrop.with-xray .leather-cover { padding: 12px 44px 12px 14px; }
+.nb-backdrop.with-xray .nb-page { padding: 16px 20px 14px; }
+.nb-backdrop.with-xray .nb-page.left { padding-right: 22px; }
+.nb-backdrop.with-xray .nb-page.right { padding-left: 22px; }
 .desk-folio-wrap {
   width: min(1340px, 96vw); height: min(810px, 92vh);
   display: flex; flex-direction: column; gap: 10px;
@@ -612,6 +623,12 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .wax-seal-btn { appearance: none; background: var(--vermilion); color: #fff6ec; border: 2px solid #6b1510; padding: 8px 16px; font-family: var(--font-serif); font-size: 13.5px; font-weight: 800; letter-spacing: 0.06em; cursor: pointer; }
 .wax-seal-btn:hover { background: #8f1b14; }
 .wax-stamp-svg { position: absolute; right: 14px; bottom: -22px; width: 68px; height: 68px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); pointer-events: none; }
+.wax-stamp-svg.slam { animation: waxStampSlam 380ms cubic-bezier(0.18, 0.9, 0.32, 1.15); }
+@keyframes waxStampSlam {
+  0% { opacity: 0; transform: scale(1.75) rotate(-14deg); }
+  55% { opacity: 1; transform: scale(0.92) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
 
 .ruled-textarea {
   flex: 1; width: 100%; min-height: 300px; resize: none; border: 1px solid var(--paper-rule-soft);
@@ -655,15 +672,35 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
   font-family: var(--font-mono);
 }
 .xray-drawer.open { display: flex; }
+@media (max-width: 1360px) {
+  .xray-drawer { width: 396px; }
+  .nb-backdrop.with-xray { right: 396px; }
+  .nb-backdrop.with-xray .pen-tray-title { display: none; }
+}
 .xr-head { padding: 11px 14px; border-bottom: 1px solid rgba(110,201,189,0.28); display: flex; justify-content: space-between; align-items: center; color: var(--xray-cyan); font-size: 12px; gap: 8px; }
 .xr-body { padding: 12px 14px; overflow-y: auto; flex: 1; font-size: 11.8px; line-height: 1.58; }
 .xr-svg-box { border: 1px solid rgba(110,201,189,0.26); background: #08121b; padding: 8px; margin-bottom: 10px; }
 .xr-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10.5px; color: #9fc0bc; margin-bottom: 6px; }
 .xr-card { border: 1px solid rgba(110,201,189,0.25); background: rgba(17,32,44,0.72); padding: 9px 11px; margin-bottom: 8px; }
 .xr-card.superseded { opacity: 0.68; border-style: dashed; border-color: #d49b4b; }
-.xr-card.archived { opacity: 0.56; border-style: dashed; border-color: #7c8b99; }
+.xr-card.archived { opacity: 0.78; border-style: dashed; border-color: #9bb0c4; background: rgba(24, 34, 46, 0.86); }
 .xr-card.conflict { border-color: #ee6f5f; }
-.xr-tag { background: #111; color: var(--amber); border: 1px solid var(--amber); padding: 0 4px; }
+.xr-card.xr-pop { animation: xrPopIn 520ms cubic-bezier(0.2, 0.85, 0.3, 1); box-shadow: 0 0 0 1px rgba(235, 208, 140, 0.55), 0 0 16px rgba(110, 201, 189, 0.22); }
+@keyframes xrPopIn {
+  0% { opacity: 0.15; transform: translateY(-8px) scale(0.98); border-color: var(--amber); }
+  60% { opacity: 1; transform: translateY(0) scale(1.01); border-color: var(--amber); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.xr-tag { background: #14120c; color: #f6cf78; border: 1px solid #d49b4b; padding: 0 5px; font-weight: 700; letter-spacing: 0.03em; }
+.xr-timeline-box { border: 1px solid rgba(110,201,189,0.28); background: #07111a; padding: 8px 10px 7px; margin-bottom: 8px; }
+.xr-timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; }
+.xr-asof-badge { padding: 1px 6px; border: 1px solid rgba(110,201,189,0.45); background: rgba(18,49,59,0.75); color: #8be6db; font-weight: 700; font-size: 10.5px; }
+.xr-asof-badge.hist { border-color: #d49b4b; background: rgba(68,46,18,0.8); color: #f6cf78; }
+.xr-slider { width: 100%; accent-color: #6ec9bd; cursor: pointer; margin: 2px 0 4px; height: 16px; }
+.xr-ticks { display: flex; justify-content: space-between; gap: 4px; }
+.xr-tick-btn { appearance: none; background: transparent; border: 1px solid transparent; color: #7e9e9a; font-family: var(--font-mono); font-size: 10px; padding: 1px 4px; cursor: pointer; }
+.xr-tick-btn:hover { color: #d8f0ec; }
+.xr-tick-btn.on { color: #f6cf78; border-color: rgba(212,155,75,0.5); background: rgba(212,155,75,0.12); font-weight: 700; }
 .xr-dev-box { margin-top: 14px; border-top: 1px dashed rgba(110,201,189,0.28); padding-top: 10px; color: #8cb2ad; }
 .xr-dev-box summary { cursor: pointer; font-size: 11.5px; color: #79b8ae; }
 .xr-dev-input { width: 100%; margin: 5px 0; padding: 5px 8px; background: #08111a; border: 1px solid rgba(110,201,189,0.3); color: #dceee9; font-family: var(--font-mono); font-size: 11.5px; }
@@ -908,6 +945,10 @@ const I18N = {
     xrayLiveSlice: function(ts) { return '当前实时切片 (' + ts + ')'; },
     xrayPreSlice: '2026-01-10T23:12:00Z (预灌基线)',
     xrayEndN1Slice: '2026-01-10T23:58:00Z (第一夜末)',
+    xrayAsOfLive: 'LIVE · 实时',
+    xrayAsOfHist: '历史切片 · 零未来泄漏',
+    xrayTickLive: '实时',
+    xrayTickBase: '23:12',
     devLlmSummary: '开发者选项：本机离线模型接口（可选）',
     devLlmCheck: '启用本机 OpenAI 兼容端点（仅 127.0.0.1）',
     devLlmSave: '保存本机端点',
@@ -1084,6 +1125,10 @@ const I18N = {
     xrayLiveSlice: function(ts) { return 'Live Slice (' + ts + ')'; },
     xrayPreSlice: '2026-01-10T23:12:00Z (Pre-ingest Baseline)',
     xrayEndN1Slice: '2026-01-10T23:58:00Z (End of Night 1)',
+    xrayAsOfLive: 'LIVE',
+    xrayAsOfHist: 'HISTORICAL · 0 FUTURE LEAK',
+    xrayTickLive: 'LIVE',
+    xrayTickBase: '23:12',
     devLlmSummary: 'Developer Option: Local Offline LLM Endpoint (Optional)',
     devLlmCheck: 'Enable local OpenAI-compatible endpoint (127.0.0.1 only)',
     devLlmSave: 'Save Endpoint',
@@ -1704,6 +1749,9 @@ const ui = {
   xrayActor: 'victor',
   xrayAsOf: '',
   xrayData: null,
+  xrayStopsByActor: {},
+  xrayHighlightIds: {},
+  waxSlamActor: '',
   endingDismissed: false
 };
 
@@ -2512,8 +2560,13 @@ async function uiCommitRedact() {
   consumeServerToasts();
   const titles = (res.granted_titles || []).join(T('titleJoinSep'));
   ui.redactFeedback = { kind: 'success', text: T('sealSuccessMsg')(titles) };
+  ui.waxSlamActor = ui.redactActor;
+  if (ui.xrayOpen) {
+    ui.xrayActor = ui.redactActor;
+    ui.xrayAsOf = '';
+  }
   render(true);
-  if (ui.xrayOpen) refreshXray();
+  if (ui.xrayOpen) refreshXray(true);
 }
 
 function uiToggleFraudCheck(cid) {
@@ -2599,6 +2652,7 @@ async function uiRollbackSnapshot() {
     ui.ambientWhisper = null; ui.toastRibbon = null;
     ui.closeupFeedback = null; ui.redFeedback = null; ui.showdownFeedback = null; ui.redactFeedback = null;
     ui.activeCloseupId = null; ui.selectedZoneId = null; ui.activeActorId = null;
+    ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     if (wasEnding) ui.notebookOpen = false;
     ui.endingDismissed = false;
     ui.notesMsg = { kind: 'success', text: T('msgRolledBack') };
@@ -2618,6 +2672,7 @@ async function uiResetGame() {
     ui.activeActorId = null; ui.advLine = null; ui.notebookOpen = false;
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null; ui.inkedSegments = {};
     ui.fraudChecked = {}; ui.notesDraft = ''; ui.ambientWhisper = null; ui.toastRibbon = null;
+    ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     ui.endingDismissed = false;
     try { sessionStorage.removeItem('greystone_v5_prologue_done'); } catch (e) {}
     render(true);
@@ -2656,14 +2711,83 @@ function uiToggleXray() {
   render(true);
   if (ui.xrayOpen) refreshXray();
 }
-function uiSetXrayActor(aid) { ui.xrayActor = aid; renderXrayBody(); }
-function uiSetXrayAsOf(val) { ui.xrayAsOf = val; refreshXray(); }
+function uiSetXrayActor(aid) { ui.xrayActor = aid; ui.xrayHighlightIds = {}; renderXrayBody(); }
+function uiSetXrayAsOf(val) { ui.xrayAsOf = val || ''; ui.xrayHighlightIds = {}; refreshXray(); }
+function uiScrubXraySlider(idxStr) {
+  const shards = (ui.xrayData && ui.xrayData.shards) || {};
+  const aid = shards[ui.xrayActor] ? ui.xrayActor : Object.keys(shards)[0];
+  const stops = getXrayStops(aid, shards[aid]);
+  const idx = Math.max(0, Math.min(stops.length - 1, parseInt(idxStr, 10) || 0));
+  const nextVal = stops[idx] ? stops[idx].value : '';
+  if (nextVal !== ui.xrayAsOf) {
+    ui.xrayAsOf = nextVal;
+    ui.xrayHighlightIds = {};
+    refreshXray();
+  }
+}
 
-async function refreshXray() {
+function getXrayStops(aid, shard) {
+  const cached = ui.xrayStopsByActor[aid];
+  if (cached && cached.length >= 2) return cached;
+  const liveTs = (gs && gs.clock_iso) ? gs.clock_iso.slice(11, 16) : '';
+  return [
+    { value: '2026-01-10T22:06:00Z', label: '22:06' },
+    { value: '2026-01-10T23:12:00Z', label: T('xrayTickBase') },
+    { value: '', label: T('xrayTickLive') + (liveTs ? ' ' + liveTs : '') }
+  ];
+}
+
+function updateCachedXrayStops(data) {
+  if (!data || !data.shards) return;
+  const liveClock = (gs && gs.clock_iso) ? gs.clock_iso : (data.as_of || '');
+  Object.keys(data.shards).forEach(function(aid) {
+    const sh = data.shards[aid];
+    const blocks = (sh.active_blocks || []).concat(sh.archived_blocks || []);
+    const tsSet = {};
+    blocks.forEach(function(b) {
+      if (b.timestamp && b.timestamp >= '2026-01-10T22:00:00Z' && b.timestamp < liveClock) {
+        tsSet[b.timestamp] = true;
+      }
+    });
+    tsSet['2026-01-10T23:12:00Z'] = true;
+    const sorted = Object.keys(tsSet).sort();
+    // Keep up to 4 evenly spread historical checkpoints + LIVE
+    let picked = sorted;
+    if (sorted.length > 4) {
+      picked = [sorted[0], sorted[Math.floor(sorted.length / 3)], sorted[Math.floor((2 * sorted.length) / 3)], sorted[sorted.length - 1]];
+      picked = picked.filter(function(v, i, arr) { return arr.indexOf(v) === i; });
+    }
+    const stops = picked.map(function(ts) {
+      return { value: ts, label: ts.slice(11, 16) };
+    });
+    stops.push({ value: '', label: T('xrayTickLive') + (liveClock ? ' ' + liveClock.slice(11, 16) : '') });
+    ui.xrayStopsByActor[aid] = stops;
+  });
+}
+
+async function refreshXray(highlightDiff) {
+  const prevShards = (highlightDiff && ui.xrayData && ui.xrayData.shards) ? ui.xrayData.shards : null;
   const qs = ui.xrayAsOf ? ('?as_of=' + encodeURIComponent(ui.xrayAsOf)) : '';
   const data = await apiGet('/api/xray' + qs);
   if (data && data.ok) {
+    if (prevShards && data.shards) {
+      const hi = {};
+      Object.keys(data.shards).forEach(function(aid) {
+        const oldSh = prevShards[aid];
+        const newSh = data.shards[aid];
+        if (!oldSh || !newSh) return;
+        const oldMap = {};
+        (oldSh.active_blocks || []).concat(oldSh.archived_blocks || []).forEach(function(b) {
+          oldMap[b.global_id] = b.lifecycle + '|' + b.text;
+        });
+        (newSh.active_blocks || []).concat(newSh.archived_blocks || []).forEach(function(b) {
+          if (oldMap[b.global_id] !== (b.lifecycle + '|' + b.text)) hi[aid + ':' + b.global_id] = true;
+        });
+      });
+      ui.xrayHighlightIds = hi;
+    }
     ui.xrayData = data;
+    if (!ui.xrayAsOf) updateCachedXrayStops(data);
     renderXrayBody();
   }
 }
@@ -2697,27 +2821,50 @@ function buildXraySvg(shard) {
     pos[b.global_id] = { x: 38 + c * ((W - 76) / Math.max(1, cols - 1 || 1)), y: 28 + r * 56 };
   });
   let edges = '';
-  function drawEdge(from, to, color, dash) {
+  function drawEdge(from, to, color, dash, label) {
     const a = pos[from]; const b = pos[to];
     if (!a || !b) return;
+    const span = Math.hypot(a.x - b.x, a.y - b.y);
+    const lift = dash ? (span > 110 ? 28 : 16) : 14;
     const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2 - 14;
-    edges += '<path d="M' + a.x + ',' + a.y + ' Q' + mx + ',' + my + ' ' + b.x + ',' + b.y + '" fill="none" stroke="' + color + '" stroke-width="1.8" ' + (dash ? 'stroke-dasharray="4 3"' : '') + ' opacity="0.88"/>';
+    const my = (a.y + b.y) / 2 - lift;
+    edges += '<path d="M' + a.x + ',' + a.y + ' Q' + mx + ',' + my + ' ' + b.x + ',' + b.y + '" fill="none" stroke="' + color + '" stroke-width="' + (dash ? '2.3' : '1.8') + '" ' + (dash ? 'stroke-dasharray="5 3"' : '') + ' opacity="0.94"/>';
+    if (label) {
+      const lx = mx;
+      const ly = (a.y + b.y) / 2 - lift * 0.56;
+      edges += '<rect x="' + (lx - 23) + '" y="' + (ly - 8) + '" width="46" height="13" rx="3" fill="#0d1824" stroke="' + color + '" stroke-width="0.9"/>' +
+        '<text x="' + lx + '" y="' + (ly + 1.5) + '" text-anchor="middle" fill="' + color + '" font-size="8.5" font-family="monospace" font-weight="700">' + label + '</text>';
+    }
   }
-  (shard.after_chains || []).forEach(function(e) { drawEdge(e[0], e[1], '#4ecdc4', false); });
-  (shard.updates_edges || []).forEach(function(e) { drawEdge(e[0], e[1], '#e6a84c', false); });
-  (shard.conflict_pairs || []).forEach(function(e) { drawEdge(e[0], e[1], '#ee6558', false); });
+  const tombSet = {};
+  (shard.after_chains || []).forEach(function(e) { drawEdge(e[0], e[1], '#4ecdc4', false, ''); });
+  (shard.updates_edges || []).forEach(function(e) { drawEdge(e[0], e[1], '#e6a84c', false, ''); });
+  (shard.conflict_pairs || []).forEach(function(e) { drawEdge(e[0], e[1], '#ee6558', false, ''); });
   (shard.forget_tombstones || []).forEach(function(ft) {
-    (ft.forgets || []).forEach(function(tid) { drawEdge(ft.tombstone_id, tid, '#95a5b8', true); });
+    tombSet[ft.tombstone_id] = true;
+    const targets = ft.forgets || [];
+    let bestIdx = 0;
+    let bestSpan = -1;
+    targets.forEach(function(tid, i) {
+      const a = pos[ft.tombstone_id]; const b = pos[tid];
+      if (a && b) {
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d > bestSpan) { bestSpan = d; bestIdx = i; }
+      }
+    });
+    targets.forEach(function(tid, i) {
+      drawEdge(ft.tombstone_id, tid, '#cbd5e1', true, i === bestIdx ? 'forgets' : '');
+    });
   });
   let nodes = '';
   blocks.forEach(function(b) {
     const p = pos[b.global_id];
     const archived = b.lifecycle !== 'active';
+    const isTomb = Boolean(tombSet[b.global_id]);
     const hasConflict = (b.contradicts && b.contradicts.length) || (b.contradicted_by && b.contradicted_by.length);
-    const fill = archived ? '#24303c' : (hasConflict ? '#591b18' : (b.is_superseded ? '#3b2e19' : '#12313b'));
-    const stroke = archived ? '#7f8f9e' : (hasConflict ? '#ee6558' : (b.is_superseded ? '#e6a84c' : '#6ec9bd'));
-    nodes += '<circle cx="' + p.x + '" cy="' + p.y + '" r="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8"/>' +
+    const fill = isTomb ? '#2d2312' : (archived ? '#24303c' : (hasConflict ? '#591b18' : (b.is_superseded ? '#3b2e19' : '#12313b')));
+    const stroke = isTomb ? '#f0be67' : (archived ? '#9bb0c4' : (hasConflict ? '#ee6558' : (b.is_superseded ? '#e6a84c' : '#6ec9bd')));
+    nodes += '<circle cx="' + p.x + '" cy="' + p.y + '" r="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isTomb ? '2.2' : '1.8') + '" ' + (archived && !isTomb ? 'stroke-dasharray="3 2"' : '') + '/>' +
       '<text x="' + p.x + '" y="' + (p.y + 4) + '" text-anchor="middle" fill="#e9f6f4" font-size="9.5" font-family="monospace">' + escHtml(b.global_id) + '</text>';
   });
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">' + edges + nodes + '</svg>';
@@ -2736,18 +2883,29 @@ function renderXrayBody() {
   const tabs = Object.keys(shards).map(function(id) {
     return '<button type="button" class="xray-btn ' + (id === aid ? 'active' : '') + '" style="margin:0 5px 8px 0;padding:3px 8px;" onclick="uiSetXrayActor(\'' + id + '\')">' + id + '</button>';
   }).join('');
+  const stops = getXrayStops(aid, sh);
+  let activeStopIdx = stops.length - 1;
+  if (ui.xrayAsOf) {
+    const exactIdx = stops.findIndex(function(s) { return s.value === ui.xrayAsOf; });
+    activeStopIdx = exactIdx >= 0 ? exactIdx : 0;
+  }
+  const activeAsOfDisplay = ui.xrayAsOf || (ui.xrayData.as_of || (gs ? gs.clock_iso : ''));
+  const isHist = Boolean(ui.xrayAsOf);
   const asOfBar =
-    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">' +
-      '<span style="color:#8cb2ad;">as_of:</span>' +
-      '<select onchange="uiSetXrayAsOf(this.value)" style="flex:1;background:#0a1520;color:#d8f0ec;border:1px solid rgba(110,201,189,0.35);padding:3px 6px;font-family:monospace;font-size:11px;">' +
-        '<option value="" ' + (!ui.xrayAsOf ? 'selected' : '') + '>' + escHtml(T('xrayLiveSlice')(gs ? gs.clock_iso : '')) + '</option>' +
-        '<option value="2026-01-10T23:12:00Z" ' + (ui.xrayAsOf === '2026-01-10T23:12:00Z' ? 'selected' : '') + '>' + escHtml(T('xrayPreSlice')) + '</option>' +
-        '<option value="2026-01-10T23:58:00Z" ' + (ui.xrayAsOf === '2026-01-10T23:58:00Z' ? 'selected' : '') + '>' + escHtml(T('xrayEndN1Slice')) + '</option>' +
-      '</select>' +
+    '<div class="xr-timeline-box">' +
+      '<div class="xr-timeline-head">' +
+        '<span style="color:#8cb2ad;">as_of = <strong style="color:#e6f5f2;">' + escHtml(activeAsOfDisplay) + '</strong></span>' +
+        '<span class="xr-asof-badge ' + (isHist ? 'hist' : '') + '">' + escHtml(isHist ? T('xrayAsOfHist') : T('xrayAsOfLive')) + '</span>' +
+      '</div>' +
+      '<input id="xrAsOfSlider" class="xr-slider" type="range" min="0" max="' + Math.max(0, stops.length - 1) + '" step="1" value="' + activeStopIdx + '" oninput="uiScrubXraySlider(this.value)">' +
+      '<div class="xr-ticks">' + stops.map(function(s, idx) {
+        return '<button type="button" class="xr-tick-btn ' + (idx === activeStopIdx ? 'on' : '') + '" onclick="uiSetXrayAsOf(\'' + escHtml(s.value) + '\')">' + escHtml(s.label) + '</button>';
+      }).join('') + '</div>' +
     '</div>';
   const allBlocks = (sh.active_blocks || []).concat(sh.archived_blocks || []);
   const cards = allBlocks.slice().reverse().map(function(b) {
-    const cls = (b.lifecycle !== 'active' ? 'archived' : '') + (b.is_superseded ? ' superseded' : '') + ((b.contradicts && b.contradicts.length) || (b.contradicted_by && b.contradicted_by.length) ? ' conflict' : '');
+    const isPop = Boolean(ui.xrayHighlightIds && ui.xrayHighlightIds[aid + ':' + b.global_id]);
+    const cls = (b.lifecycle !== 'active' ? 'archived' : '') + (b.is_superseded ? ' superseded' : '') + ((b.contradicts && b.contradicts.length) || (b.contradicted_by && b.contradicted_by.length) ? ' conflict' : '') + (isPop ? ' xr-pop' : '');
     const txt = escHtml(b.text).replace(/\[REDACTED\]/g, '<span class="xr-tag">[REDACTED]</span>');
     return '<div class="xr-card ' + cls + '">' +
       '<div style="color:#6ec9bd;margin-bottom:3px;">' + escHtml(b.global_id) + ' | ' + escHtml(b.lifecycle) + ' | occ=' + escHtml(b.occurred_at_hint || '—') + ' | ts=' + escHtml((b.timestamp || '').slice(11, 16)) + '</div>' +
@@ -3298,7 +3456,7 @@ function render(skipTypewriter) {
           '<div class="pg-head"><h3>' + escHtml(T('pg5Title')) + '</h3><span>' + escHtml(isSealed ? T('pg5StatusSealed') : T('pg5StatusOpen')) + '</span></div>' +
           '<div>' + actorTabs + '</div>' +
           '<div style="font-size:12.8px;color:var(--paper-muted);">' + escHtml(draft.intro) + '</div>' +
-          '<div class="redact-draft">' + segHtml + (isSealed ? getWaxSealSvg() : '') + '</div>' +
+          '<div class="redact-draft">' + segHtml + (isSealed ? getWaxSealSvg().replace('class="wax-stamp-svg"', ui.waxSlamActor === rAid ? 'class="wax-stamp-svg slam"' : 'class="wax-stamp-svg"') : '') + '</div>' +
           (!isSealed && ui.redactFeedback ? '<div class="paper-msg ' + ui.redactFeedback.kind + '">' + escHtml(ui.redactFeedback.text) + '</div>' : '') +
           (isSealed
             ? '<div class="paper-msg success" style="margin-top:16px;">' + escHtml((ui.redactFeedback && ui.redactFeedback.kind === 'success' && ui.redactFeedback.text) || T('redactSuccessDefault')) + '</div>'
@@ -3407,11 +3565,13 @@ function render(skipTypewriter) {
     lastRenderedNbSpread = null;
   }
 
-  // Layer 4: Hidden X-Ray Drawer
+  // Layer 4: Live MR-Mem X-Ray Drawer (docks side-by-side even while Folio is open)
+  nbLayer.classList.toggle('with-xray', ui.xrayOpen);
   document.getElementById('btnXray').classList.toggle('active', ui.xrayOpen);
   const xr = document.getElementById('xrayDrawer');
-  xr.classList.toggle('open', ui.xrayOpen && !ui.notebookOpen);
-  if (ui.xrayOpen && !ui.notebookOpen) renderXrayBody();
+  xr.classList.toggle('open', ui.xrayOpen);
+  if (ui.xrayOpen) renderXrayBody();
+  ui.waxSlamActor = '';
 }
 
 /* Boot */

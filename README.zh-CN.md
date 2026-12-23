@@ -11,14 +11,16 @@
 - **双语界面（`zh` / `en`）**：内置中英双语实时切换（含序幕、微距勘验、ADV 对话、公证手账、涂黑草稿与 X-Ray 抽屉，切换不重置进度，亦支持 `?lang=en` 直达）。
 - **可观测性**：内置 `MR-Mem X-Ray` 抽屉，实时渲染 6 分片四色治理边拓扑（`after` / `updates` / `contradicts` / `forgets`）与 `as_of` 历史切片。
 
-### 实机截图
+### 实机演示（`forgets` 涂黑 + `[REDACTED]` + `as_of` 时间轴回溯）
 
-![ADV 审讯与实时 MR-Mem X-Ray 抽屉](./docs/screenshots/zh_adv_xray.jpg)
-*ADV 审讯界面与实时 `MR-Mem X-Ray` 抽屉同屏联动（`greystone_v3::marcus`：`forgets` 治理边、`[REDACTED]` 脱敏块与 `as_of` 时间切片）。*
+![实机演示：封口黑笔涂黑证词 -> 落火漆印 -> 右侧 MR-Mem X-Ray 实时弹出 forgets / [REDACTED] 并拖动 as_of 时间轴](./docs/screenshots/zh_demo_redaction_xray.gif)
+*17 秒实机录屏：封口黑笔涂黑马库斯私事 → 落黄铜火漆印 → 右侧 `MR-Mem X-Ray` 实时弹出灰色虚线 `forgets` 边与 `[REDACTED]` 墓碑（`greystone_v3::marcus`）→ 拖动 `as_of` 时间轴回溯（未来块 `N8–N10` 消失、零未来泄漏，而被涂黑的 `N5` 仍维持永久 `[REDACTED]`）。*
 
-| 2.25× 光学放大镜微距勘验 | 三笔手账：朱砂红笔 `Claim-Pair` 指证 | 封口黑笔共置涂黑（`forgets`）与火漆印 |
-| :---: | :---: | :---: |
-| ![2.25x 光学放大镜](./docs/screenshots/zh_magnifier.jpg) | ![三笔手账红笔矛盾指证](./docs/screenshots/zh_folio_redpen.jpg) | ![封口黑笔涂黑与火漆印](./docs/screenshots/zh_folio_redact.jpg) |
+| ADV 审讯与实时 `MR-Mem X-Ray` 抽屉 | 2.25× 光学放大镜微距勘验 |
+| :---: | :---: |
+| ![ADV 审讯与实时 MR-Mem X-Ray 抽屉](./docs/screenshots/zh_adv_xray.jpg) | ![2.25x 光学放大镜](./docs/screenshots/zh_magnifier.jpg) |
+| **三笔手账：朱砂红笔 `Claim-Pair` 指证** | **封口黑笔共置涂黑（`forgets`）与火漆印** |
+| ![三笔手账红笔矛盾指证](./docs/screenshots/zh_folio_redpen.jpg) | ![封口黑笔涂黑与火漆印](./docs/screenshots/zh_folio_redact.jpg) |
 
 ---
 
@@ -147,7 +149,7 @@ flowchart TB
 
 1. **默认编码器与离线体积权衡**：为保证独立测试包零下载开箱即用，未指定 `--bge-dir` 时自动回退 `local-ngram-512`（字符 2/3-gram 哈希向量）；生产长局可传 `--bge-dir` 或环境变量 `MRMEM_BGE_DIR` 挂载本地 ONNX `BAAI/bge-small-zh-v1.5`。
 2. **`as_of` 反向边过滤（`E1` 上游债）**：当前 `visible_ids` 对 `updated_by / contradicted_by / continued_by` 未来反向指针的裁剪以及 `forgets` 历史脱敏投影实现在 Harness 的 `serialize_stored_sb` 与 `get_xray` 层；后续计划下沉至 `MR-Mem` 核心读路径（详见 [docs/MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md](./docs/MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md)）。
-3. **默认内置响应器 vs 本地 LLM**：内置模式通过规则路由 + 实时读取分片与防线态保证 `< 40ms` 延迟与严格零剧透，但开放式自由闲聊覆盖度受限于关键词路由；开启本机 Ollama/LM Studio 后由 `prompts/npc_*.md` 隔离约束自由扮演，但响应延迟取决于本机推理硬件。
+3. **默认内置响应器 vs 本地 LLM（`v0.1` 边界）**：内置模式通过规则路由 + 实时读取分片与防线态保证 `< 40ms` 延迟与严格零剧透；在 `v0.1` 中，开启本机 Ollama/LM Studio 主要影响角色自由台词与扮演措辞，毁证与暗流仍由确定性规则驱动。下一版本（`v0.2`）让本地 LLM 基于自身分片真正决策配合、跨分片串供与试图销毁证据（并由确定性 `ActionArbiter` 与 `A → A'` 守恒保证零死档）的完整方案见 [docs/V0_2_LLM_AGENCY_DESIGN.md](./docs/V0_2_LLM_AGENCY_DESIGN.md)。
 4. **重复同文去重策略**：`_commit_internal` 仅对同分片、同文本、`action="new"` 且无 `sin_text`/`target_ids` 的重复写入做幂等跳过，以防玩家连续点击同防线快捷问询污染 X-Ray 图谱；若开启本地 LLM 产生不同措辞，则正常按时间序追加。
 
 ---
@@ -227,5 +229,6 @@ Greystone-Manor/
 └── docs/
     ├── MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md # 架构白皮书 v1.1 与实测账本
     ├── SCRIPT_BIBLE_V3_BORROWED_CLOCK.md        # 完整剧本时间轴与双轨设计文档（含剧透）
-    └── screenshots/                             # 中英双语实机截图（en_* / zh_*）
+    ├── V0_2_LLM_AGENCY_DESIGN.md                # 规划中的 v0.2 记忆驱动 LLM 自主行为与世界后果架构方案
+    └── screenshots/                             # 中英双语实机演示 GIF 与截图（en_* / zh_*）
 ```
