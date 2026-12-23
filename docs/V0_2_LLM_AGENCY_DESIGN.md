@@ -1,49 +1,104 @@
-# `v0.2` Architecture Design: Memory-Grounded LLM Agency (From Surface Dialogue to World Consequences)
+# `v0.2` Architecture Design: Full `Mind-Runtime` (`MR`) + `MR-Mem` + Local LLM Agency
 
-> **Status**: Design Proposal (Target: `v0.2`)  
-> **Scope**: `v5_webapp/server.py`, `engine/`, `prompts/`, `cartridge/borrowed_clock_world_v3.json`, `v5_webapp/index.html` (`X-Ray` Trace)  
-> **Hard Constraints**: Pure local runtime (`127.0.0.1` / Ollama / OpenAI-compatible 7B–14B models), `paid_api: forbidden`, zero modifications to upstream `MR-Mem`, 0% softlock guarantee, `< 40ms` offline fallback parity.
+> **Status**: Finalized Design Blueprint (Target: `v0.2`)  
+> **Scope**: `v5_webapp/server.py`, `engine/`, `cartridge/borrowed_clock_world_v3.json`, `prompts/`, `v5_webapp/index.html`  
+> **Upstream Dependencies (Read-Only)**: [`Jasonatafricanow/MR-Mem`](https://github.com/Jasonatafricanow/MR-Mem) (`v0.4.6+`) + [`Jasonatafricanow/Mind-Runtime`](https://github.com/Jasonatafricanow/Mind-Runtime) (`MR-Core` in-process library mode)  
+> **Hard Constraints**: Zero upstream edits to `MR-Mem` or `Mind-Runtime`, strictly local (`paid_api: forbidden`), action-stepped virtual clock (zero wall-clock drift), 0% softlock guarantee, atomic snapshot/rollback across both `MR` + `MR-Mem`, `< 40ms` offline fallback parity.
 
 ---
 
 ## 1. Diagnosis: Why `v0.1` Local LLM Mode Only Changes Phrasing
 
-Inspecting `v5_webapp/server.py` and `prompts/npc_*_prompt.md` reveals the exact architectural gap in `v0.1`:
+Inspecting `v5_webapp/server.py` and `prompts/npc_*_prompt.md` reveals three concrete limits in `v0.1`:
 
-1. **Ignored `private_intent`**: Every prompt file (`prompts/npc_marcus_prompt.md`, `npc_victor_prompt.md`, `npc_oliver_prompt.md`) already instructs the LLM to output `"private_intent": {"move_to_room", "private_talk_to", "private_message"}`, yet `LiveMRMemGameEngine.talk()` never reads `private_intent`. Only `_builtin_cognitive_reply()` enqueues hardcoded `async_bg_job` events (`victor_whisper_evelyn`, `clara_whisper_evelyn`).
-2. **Clock-Driven Instead of Belief-Driven Tampering**: Evidence destruction (`cloakroom_trunk_state: A_INTACT -> A_PRIME_SCORCHED`) and witness intimidation (`evelyn_pressure_escalated`) fire strictly on deterministic slot thresholds in `_check_world_ticks()` (`slots <= 5`, `slots <= 2`) or during `advance_night()`, regardless of what the player actually said or whether an NPC noticed danger.
-3. **Missing World Affordances in LLM Context**: `_call_local_llm()` passes `{scene_ambient, defense_tier, active_blocks_in_own_shard, player_utterance}` without exposing legal physical actions (adjacent rooms, reachable evidence targets, co-present actors).
-
-As a result, enabling a local LLM in `v0.1` changes *how* characters phrase answers, while *what they do* (cooperating, tipping off allies, coercing witnesses, destroying evidence) remains scripted.
+1. **Ignored `private_intent`**: Prompts already emit `"private_intent": {"move_to_room", "private_talk_to", "private_message"}`, yet `LiveMRMemGameEngine.talk()` never consumes it—only `_builtin_cognitive_reply()` enqueues hardcoded `async_bg_job` whispers.
+2. **Clock-Driven Instead of Mind-Driven Consequences**: Evidence destruction (`cloakroom_trunk_state: A_INTACT -> A_PRIME_SCORCHED`) and witness intimidation (`evelyn_pressure_escalated`) fire strictly on slot thresholds (`slots <= 5`, `slots <= 2`) in `_check_world_ticks()`, independent of what the player actually asked or what the suspect felt.
+3. **No Continuous Affect / Homeostasis / Reconsiderable Intent Plane**: Character demeanor is represented by static mood strings and discrete `L0/L1/L2` tiers, leaving no genuine cognitive bridge between *what a character remembers*, *how pressured or trusting they feel*, and *what action they decide to take next*.
 
 ---
 
-## 2. Core Design Thesis: Bounded Agency Over Deterministic Physics
+## 2. Core Thesis: Full `MR` (Cognition) + `MR-Mem` (Memory) + Harness (Physics)
 
-Handing an unconstrained 7B–14B local model raw world-mutation tools breaks detective games in three predictable ways:
-- **Softlocks**: Culprits burn evidence without leaving solvable traces, or witnesses clam up permanently.
-- **Omniscience / Hallucination**: Models invent non-existent physical clues, teleport past armed Deputy Barton, or act on facts outside their own `MR-Mem` shard.
-- **Foreground Latency**: Synchronous multi-agent deliberation blocks dialogue replies for tens of seconds on local hardware.
-
-`v0.2` resolves this by cleanly separating **Epistemic Intent** (LLM-driven, strictly grounded in each actor's `MR-Mem` shard) from **Physical Resolution & Solvability Invariants** (Deterministic Harness Arbiter):
+Instead of inventing an ad-hoc emotion table or fragile prompt loop, `v0.2` wires the full **in-process `Mind-Runtime` (`MR`) cognitive stack** directly on top of our existing **6-shard `MR-Mem`** runtime, under a clean 3-layer ownership split:
 
 ```mermaid
-flowchart LR
-  P["Player Action\n(talk / inspect / press-claim / redact-deal)"] --> FG["Foreground Loop (< 2.5s)\n1. MR-Mem recall (actor shard)\n2. Dialogue LLM -> reply + epistemic_update\n3. Commit SB to MR-Mem"]
-  FG --> TG{"Triage Gate\nthreat >= 0.45 OR\nfresh cross-shard block?"}
-  TG -- "No" --> IDLE["Actor Sleeps (0 LLM calls)"]
-  TG -- "Yes (async _bg_worker)" --> PL["Decoupled Small-Model Planner\nInput: own MR-Mem shard + local room affordances\nOutput: typed ActionProposal + cited_sb_ids"]
-  PL --> ARB["Deterministic ActionArbiter\n1. Verify cited_sb_ids active in own shard\n2. Check physical presence / Barton / Witness block\n3. Enforce A -> A' conservation & Solvability Guard"]
-  ARB -- "ALLOWED" --> EXEC["Mutate world_state + Write MR-Mem SB\n+ Emit Witness Spillover / Fog Audio Cue"]
-  ARB -- "BLOCKED_BY_WITNESS" --> FAIL["Commit failed-attempt SB to actor shard\n+ Emit subtle ambient cue to player"]
-  EXEC & FAIL --> XR["X-Ray Agency Trace\n(intent -> cited_sb_ids -> verdict -> new SB)"]
+flowchart TB
+  P["Player Action (Step-Driven Virtual Clock)\ntalk / inspect / press-claim / redact-deal / move / advance-night"]
+
+  subgraph mr["In-Process Mind-Runtime (MR-Core, 6 Isolated Actor Instances)"]
+    A1["1. Appraisal (AppraisalPath)\nDETERMINISTIC / TYPED_MAPPING / LLM (ambiguity-gated)"]
+    A2["2. DynamicsEngine (D7.3 / D7.4)\nBehavioralDisposition + AffectiveDimensionProfile\nFast (virtual Δt decay) + Slow (Accumulator / EventOnly)"]
+    A3["3. Homeostasis Gate (SalienceThresholdPolicy)\nH1 FAST_ONLY vs H3 SLOW_ACCEPT vs H6 (No Evidence -> No SLOW_*)"]
+    A4["4. IntentEngine (ADR-0004)\nCANDIDATE -> BLOCKED / DEFERRED -> ON_CONTEXT_CHANGE -> ALLOWED -> COMPLETED"]
+    A5["5. Expression Guard\n1920s era filter + anti-repetition + restraint modulation"]
+  end
+
+  subgraph harness["Deterministic Game Harness (server.py + ActionArbiter)"]
+    H1["ActionArbiter\nVerify cited_sb_ids active in own shard\nEnforce presence / Barton / A -> A' conservation / Solvability Guard"]
+    H2["World State (world_state.json)\nRooms, GameClock, Evidence A/A', Atomic Snapshot/Rollback"]
+  end
+
+  subgraph mrmem["In-Process MR-Mem (TenantTrueSpanPool, 6 SQLite Shards)"]
+    M1["Per-Actor Subjective Memory Shards\nafter / updates / contradicts / forgets / as_of / sleep_prepare"]
+  end
+
+  P --> A1 --> A2 --> A3 --> A4
+  M1 <--> A1
+  M1 <--> A4
+  A4 -- "Candidate Intent\n(never self-authorizing)" --> H1
+  H1 -- "ALLOWED: mutate world + write SB\nBLOCKED_BY_WITNESS: persist DEFERRED + ambient cue" --> H2 & M1 & A4
+  A2 & A3 & M1 --> A5 --> UI["ADV Dialogue + Dual-Tab X-Ray\n(MR-Mem Graph + MR Affect & Intent Monitor)"]
 ```
+
+### Why In-Process Library Mode (Not 6 Background HTTP Daemons)
+
+We import `Mind-Runtime` read-only in-process (identical to our `MR-Mem` integration), mounting its core cognitive engines while deliberately **excluding** single-companion long-running host infrastructure (`shadow/daemon`, `delivery/` external push ledger, `xiyue/`, transitional `lce`, `host/http_server`):
+
+| `Mind-Runtime` Module | Role in `Greystone-Manor v0.2` | Upstream Modification Required |
+| :--- | :--- | :--- |
+| `contracts.affect` + `dynamics.engine` + `dynamics.policies` | Per-suspect `BehavioralDisposition` + `AffectiveDimensionProfile` + step-driven `DynamicsEngine.step()` with full `Contribution` trace | None (`0` edits) |
+| `homeostasis.policy` (`SalienceThresholdPolicy`) | Enforces `FAST_ONLY` vs `SLOW_ACCEPT` and `H6` (no concrete evidence → no slow posture mutation) | None (`0` edits) |
+| `intents.engine` + `contracts.intent` | Scores durable `Intent` desires (`tamper_evidence`, `whisper_npc`, `coordinate_alibi`, `offer_cooperation`, `tip_off_player`) with `ReconsiderationPolicy.ON_CONTEXT_CHANGE` | None (`0` edits) |
+| `contracts.appraisal` + `emotional_transition` | Three-path appraisal (`DETERMINISTIC` / `TYPED_MAPPING` / `LLM`), routing to local LLM only on genuine ambiguity | None (`0` edits) |
+| `expression.guards` | Deterministic guard chain preventing modern-word leaks, duplicate openings, and contradictory daypart phrases | None (`0` edits) |
+| `MR-Mem` (`TenantTrueSpanPool`) | Remains sole canonical memory authority (`ADR-0036` aligned): 6 isolated SQLite shards | None (`0` edits) |
 
 ---
 
-## 3. Closed-World Typed Action Space (`ActionProposal`)
+## 3. Action-Stepped Virtual Clock (`GameClock` — Zero Wall-Clock Drift)
 
-Every autonomous NPC decision must select from a small, closed-world enum of actions validated by JSON Schema / Ollama structured `format`:
+`Mind-Runtime`'s dynamics policies (`src/mind_runtime/dynamics/policies.py`) never read wall time; they consume pure injected `delta: timedelta`. `Greystone-Manor v0.2` pairs this with a strictly **action-stepped virtual clock**:
+
+- **Idle / Reading / Inspecting Folio**: `delta = timedelta(0)` — emotions and intents **never** decay while the player thinks, reads the notebook, or inspects X-Ray.
+- **Explicit Action Steps**: Only concrete player/world actions advance `GameClock` and step `DynamicsEngine`:
+  - `talk`: `+2 min`
+  - `inspect` (new method): `+5 min`
+  - `press-claim` / `redact-deal`: `+3 min` / `+2 min`
+  - `advance-night`: `+6 hours` (coupled with `MR-Mem` `sleep_prepare(DREAM)` — fast agitation cools toward baseline overnight while slow state persists).
+- **Per-Dimension Dynamics Policies (D7.3 / D7.4)**:
+  - **Fast Dimensions** (`alarm`, `agitation`, `suspicion_spike`): `ContinuousReturnToBaselinePolicy` (responds immediately to probing/bluffs; partially settles across action steps and overnight).
+  - **Slow Dimensions** (`player_trust`, `defensive_resolve`, `guilt_pressure`, `alliance_loyalty`): **`AccumulatorPolicy` / `EventOnlyPolicy`** — **time never moves them; only verified `SLOW_ACCEPT` events with `evidence_refs` (`H6`) move them.**
+
+---
+
+## 4. Cast `PersonaProfile` & `BehavioralDisposition` Matrix
+
+Using `mind_runtime.contracts.affect.BehavioralDisposition` (4 immutable traits in `[0.0, 1.0]`) and coupled affect dimensions, each of the 6 suspects exhibits distinct "living" behavior under identical interrogation pressure:
+
+| Suspect | `expressive_restraint` | `confrontation_readiness` | `attachment_approach` | `expressive_warmth_bias` | Emergent Gameplay Signature |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Marcus Vance** | `0.92` | `0.55` | `0.35` | `0.70` | **Ice-cold schemer**: Surface prose stays polite even when `alarm` spikes (`restraint=0.92`), while `alarm` couples silently into `Intent(tamper_cloakroom_trunk)` and `Intent(bribe_oliver)` |
+| **Dr. Victor Thorne** | `0.78` | `0.85` | `0.15` | `0.20` | **Hostile predator**: High `confrontation_readiness` deflects weak bluffs; `alarm` spike on bitter-almond/clock probes couples into `Intent(intimidate_evelyn)` |
+| **Evelyn Greystone** | `0.72` | `0.68` | `0.40` | `0.25` | **Guarded noble**: `H6` blocks sweet-talk from moving slow `player_trust`; once bitemporal `updates` + trunk proof clear `SLOW_ACCEPT`, flips cleanly to `Intent(offer_cooperation)` |
+| **Clara Bell** | `0.35` | `0.25` | `0.78` | `0.75` | **High-empathy witness**: Low restraint makes anxiety visibly leak in body language; high `player_trust` wakes `Intent(tip_off_player)` whenever she witnesses suspicious activity |
+| **Oliver Hart** | `0.22` | `0.18` | `0.50` | `0.55` | **Volatile weak link**: High `alarm` sensitivity causes rapid fast-state panic, making him susceptible to Marcus's `COORDINATE_ALIBI` coercion unless protected or cracked via Red Pen |
+| **Grace Moreau** | `0.85` | `0.72` | `0.20` | `0.15` | **Stoic iron gatekeeper**: Immune to flattery (`FAST_ONLY` rejected); slow `player_trust` unlocks only via `H6`-verified mine/poison proofs (`C_MINER_LAMP_13`, `C_TEA_DRY_RIM_KCN`) |
+
+---
+
+## 5. Closed-World `Intent` → `ActionArbiter` → World Consequences
+
+Every `Mind-Runtime` `Intent` is strictly a **candidate desire, never an action permission** (`contracts/intent.py`). Our deterministic `ActionArbiter` adjudicates each `CANDIDATE` / `ON_CONTEXT_CHANGE` intent against physical room state, Deputy Barton's order rules, and `MR-Mem` active evidence:
 
 ```json
 {
@@ -54,85 +109,60 @@ Every autonomous NPC decision must select from a small, closed-world enum of act
   "offer_claim_id": "C_CLARA_2140_BITTER | null",
   "message": "Concise in-character whisper or tip-off text (<= 80 chars)",
   "cited_sb_ids": ["N4", "N8"],
-  "perceived_threat": 0.78,
-  "trust_in_player": 0.25,
   "rationale": "One-sentence internal motive"
 }
 ```
 
-### Action Verbs, Consequences, and Conservation Guarantees
+### Action Verbs, Consequences, and Invariants
 
-| Action Verb | Triggering Motivation (From Own `MR-Mem` Shard) | Real Gameplay & `MR-Mem` Consequence | Deterministic Guardrail (Zero Softlock / Zero Cheat) |
+| Intent / Verb | How `MR` + `MR-Mem` Generates It | Real World & `MR-Mem` Consequence | Deterministic Guardrail (Zero Softlock / Zero Cheat) |
 | :--- | :--- | :--- | :--- |
-| **`TAMPER_EVIDENCE`** | Culprit realizes player is closing in on an incriminating object (e.g., player mentions cyanide/trunk or darkroom canister) | Executes **`A → A'` physical transformation** early (e.g., scrapes & burns cyanide bottle label in hearth, burns `M.V.-19` canister in stove) instead of waiting for a fixed slot countdown | **Presence Gate**: Fails with `BLOCKED_BY_WITNESS` if player or Barton is in that room (and logs a subtle ambient tell to player + writes failure into culprit's shard). **Conservation Law**: Success deterministically replaces `A` with forensic residue `A'` + writes an eyewitness/olfactory `SB` into co-present NPC shards |
-| **`WHISPER_NPC`** | Suspect wants to warn, intimidate, or share suspicion with another character | Cross-tenant **`MR-Mem` write** into `target_actor`'s SQLite shard (`after`-chained) and wakes `target_actor`'s async Planner | Target's LLM *independently decides* whether to comply, resist, or defect based on its own shard (e.g., Evelyn resists Thorne if she already holds Clara's poison warning + stolen-trunk proof) |
-| **`COORDINATE_ALIBI`** | Culprit pressures a vulnerable witness (e.g., Marcus → Oliver on gambling debt, Thorne → Evelyn on gallery bill) | Writes a `standing=True` cover block (`facets=["串供口径"]`) into both shards and elevates target's `defense_tier` (`L0 -> L1`), creating an emergent runtime lie crackable via Red-Pen `contradicts` | Target can refuse if `trust_in_player` exceeds leverage threat; Arbiter verifies an alternate Red-Pen crack pair remains reachable |
-| **`OFFER_COOPERATION`** | Innocent witness trusts player (`trust_in_player >= 0.70`) or feels threatened by culprit after a cross-shard whisper | Proactively unlocks an authorized testimony claim **without requiring a Red-Pen press**, or opens a voluntary Black-Pen redaction deal earlier | `offer_claim_id` strictly restricted to `actor.authorized_claims` from cartridge (prevents hallucinated claims) |
-| **`TIP_OFF_PLAYER`** | Ally observes suspicious behavior (e.g., Clara smells burnt gilt paper right after Marcus visits the cloakroom) | NPC moves to player's room (or leaves a slipped note) and injects a high-signal ambient alert + fresh testimony into their own shard | Requires an active witness `SB` in the ally's `MR-Mem` shard cited in `cited_sb_ids` |
-| **`MOVE_ROOM`** | Repositioning to access an evidence room, reach a whisper target, or evade player scrutiny | Updates `actor_locations[actor]` and emits realistic footstep/door fog cues | Detained actors (`act1_victor_broken`) cannot leave `study`; nobody can leave the snowbound manor |
-| **`HOLD_STEADY`** | Low perceived threat or high risk of exposure | No mutation; conserves action budget | Default fallback on timeout or malformed model JSON |
+| **`TAMPER_EVIDENCE`** | `alarm` crosses threshold + `SLOW_ACCEPT` + active threat block in `MR-Mem` (`cause_refs=[N8]`) | Executes **`A → A'` physical transformation** when culprit perceives danger (not fixed slot countdown) | **Presence Gate**: If player or Barton is in the target room → `IntentStatus.BLOCKED` (persisted with `ON_CONTEXT_CHANGE`, emits subtle ambient tell to player); once player leaves room, MR re-wakes the intent → `ALLOWED` → `A → A'` conservation guarantees forensic residue + co-present witness `SB` |
+| **`WHISPER_NPC`** | High `alarm` or `alliance_loyalty` produces targeted communication intent | Cross-tenant **`MR-Mem` write** into target's SQLite shard (`after`-chained) + steps target's `DynamicsEngine` & `Homeostasis` | Target's own `MR` instance evaluates the whisper independently (may submit, ignore, or defect depending on target's slow `player_trust` and whether private leverage was `forgets`-erased!) |
+| **`COORDINATE_ALIBI`** | Culprit pressures vulnerable witness (`marcus -> oliver`, `victor -> evelyn`) | Writes `standing=True` cover block (`facets=["串供口径"]`) into both shards and elevates target's `defense_tier` | If the witness's private leverage block is already `forgets`-archived (`[REDACTED]`), coercion salience drops below `SLOW_ACCEPT` and witness refuses; Arbiter verifies an alternate Red-Pen crack path remains reachable |
+| **`OFFER_COOPERATION`** | Slow `player_trust` crosses threshold via `H6`-verified proofs | Proactively unlocks `offer_claim_id` without requiring manual Red-Pen press, or offers voluntary Black-Pen deal early | `offer_claim_id` bounded strictly to `actor.authorized_claims` in cartridge |
+| **`TIP_OFF_PLAYER`** | Ally witnesses tamper residue / failed tamper / suspicious movement (`active` witness `SB`) | Ally walks to player's room (or leaves note) and surfaces high-signal clue | Must cite active witness `SB` in `cited_sb_ids` |
+| **`MOVE_ROOM`** | Repositioning to reach evidence/target or disengage under high `agitation` | Updates `actor_locations[actor]` + ambient footsteps | Detained actors (`act1_victor_broken`) cannot exit `study` |
+| **`HOLD_STEADY`** | Low intent strength or cooldown active | No world mutation | Default safe fallback |
+
+### Emergent Butterfly-Effect Walkthrough (Full `MR` + `MR-Mem` Loop)
+
+1. Player asks Marcus about the cloakroom trunk **before inspecting it**.
+2. `AppraisalPath.LLM` (or `TYPED_MAPPING` offline) classifies high-salience threat (`salience=0.88`, `evidence_refs=["N8"]`).
+3. `DynamicsEngine` spikes Marcus's `alarm` while `expressive_restraint=0.92` keeps his foreground reply suave and calm; `SalienceThresholdPolicy` grants `SLOW_ACCEPT`.
+4. `IntentEngine` emits `Intent(kind="tamper_cloakroom_trunk", strength=0.84, cause_refs=("N8",), reconsideration_policy=ON_CONTEXT_CHANGE)`.
+5. Player is currently in `parlor` → `ActionArbiter` returns **`BLOCKED` (witness present)** → Intent persists as `BLOCKED`, Marcus logs a failed-attempt `SB`, and the player sees a subtle cue (*"Marcus pauses near the coat rack, catches your glance, and smoothly turns back toward the hearth"*).
+6. Two steps later, player descends to `wine_cellar` → `ON_CONTEXT_CHANGE` re-wakes Marcus's intent → `ALLOWED` → `cloakroom_trunk_state` flips `A_INTACT -> A_PRIME_SCORCHED`, hearth smoke curls up, and Clara (in `parlor`) receives an eyewitness `SB` in her `MR-Mem` shard.
+7. Because player already built slow `player_trust` with Clara via verified study clues, Clara's `IntentEngine` wakes `Intent(tip_off_player)` and she proactively warns Lyndon!
 
 ---
 
-## 4. How `MR-Mem` Makes Agency Verifiable (Not Black-Box Prompting)
+## 6. Two-Call Local LLM Split (7B–14B Budget) & Offline Parity
 
-This architecture directly showcases why `MR-Mem` is structurally superior to flat prompt history or single-graph RAG for agentic games:
-
-1. **Strict `cited_sb_ids` Epistemic Proof**:
-   - The `ActionArbiter` verifies every ID in `cited_sb_ids` against `pool.lease(uid)` before allowing execution:
-     - Every cited ID **must exist in that actor's own tenant shard** (blocks cross-character omniscience).
-     - Every cited ID **must have `lifecycle == "active"`** (an actor cannot legally cite a `[REDACTED]` forgotten block or a superseded belief as justification!).
-2. **Real Consequence of Black-Pen Redaction (`forgets`) on Agency**:
-   - Once a private leverage block (e.g., Oliver's cellar wine theft or Evelyn's gallery bill) is permanently `forgets`-archived in that witness's shard, a culprit trying to coerce them via `WHISPER_NPC` loses leverage—the witness's Planner sees no active blackmail block and is far more likely to **refuse coercion and choose `OFFER_COOPERATION`**.
-3. **Bitemporal Misunderstanding Drives Autonomous Decisions**:
-   - Before Evelyn resolves her bitemporal misunderstanding about Clara (`21:40` event vs `23:18` learned time), her Planner treats Clara as hostile (`trust` low) and refuses to share `C_EVELYN_CUFF_GLASS`. Once `updates` supersedes that block in Evelyn's shard, her next Planner tick flips her posture autonomously—no hardcoded boolean flag required.
-4. **Failure Feedback Loops**:
-   - If Marcus attempts `TAMPER_EVIDENCE("cloakroom_trunk")` while the player happens to stand in the parlor, the Arbiter rejects it (`BLOCKED_BY_WITNESS`), writes `"Attempted to remove the cyanide bottle label in the parlor but aborted because Lyndon was watching"` into Marcus's shard, and pushes a subtle fog observation to the player. On a subsequent turn when the player leaves for the cellar, Marcus's Planner sees the unfinished goal in its shard and tries again—or pivots to intimidating Oliver instead.
+- **Foreground Dialogue (`POST /api/talk`, `< 2.5s`)**: Modulated by MR's `BehavioralDisposition` + current `Affect` summary (never leaking raw numbers into prose per MR `runtime_adapter.py` Rule #2) + `MR-Mem` recalled blocks, checked by `ExpressionGuard`.
+- **Background Ambiguity Appraisal & Intent Articulation (`_bg_worker`, async, max 2 calls/turn)**:
+  - Routine events use `AppraisalPath.DETERMINISTIC` / `TYPED_MAPPING` (`0` LLM calls).
+  - Ambiguous free-text interrogations or woken `CANDIDATE` intents use strict JSON Schema / Ollama `format` (`temperature=0.2`, `<= 140` tokens) to refine `SemanticAppraisal` or articulate `WHISPER_NPC` / `TIP_OFF_PLAYER` messages.
+  - Malformed JSON or local endpoint timeout falls back seamlessly to deterministic `MR` rules (`< 40ms` offline parity).
 
 ---
 
-## 5. Two-Model-Friendly Local Execution Strategy (7B–14B Budget)
+## 7. Atomic Snapshot/Rollback & Dual-Tab `X-Ray` Observability
 
-Small local models (`qwen2.5:7b`, `qwen3:8b`, `gemma3:12b`) struggle when asked to write 1920s literary dialogue *and* make strict multi-constraint tactical plans in one pass. `v0.2` splits the calls cleanly:
-
-| Call | Timing | Token Budget | Decoding | Failure Fallback |
-| :--- | :--- | :--- | :--- | :--- |
-| **Dialogue Actor (`_call_local_llm`)** | Foreground (`POST /api/talk`) | ~180 output tokens | Free prose + tiny 4-field JSON (`public_reply`, `visible_body_language`, `memory_text`, `sin_text`) | `_builtin_cognitive_reply()` (`< 40ms`) |
-| **Agency Planner (`_plan_npc_action`)** | Background (`_bg_worker`, async) | ~140 output tokens | Strict JSON Schema (`format` in Ollama / `response_format` in OpenAI-compat), `temperature=0.2` | `_builtin_agency_policy()` (deterministic utility scorer) |
-
-### Anti-Runaway & Budget Controls
-- **Triage Gate**: Only wake an NPC Planner if (a) player just spoke to them, (b) they received a new cross-tenant whisper, (c) a visible/audible event occurred in their room, or (d) an overnight pulse fired. Max **2 Planner calls per player turn**.
-- **Per-Actor Cooldowns**: Max 1 `TAMPER_EVIDENCE` attempt per actor per Act; max 1 `WHISPER_NPC` every 2 turns; hard cap on chain depth (`max_reaction_hops = 2`) so NPC-to-NPC whispers never loop infinitely.
-- **Deterministic Fallback Parity**: `_builtin_agency_policy()` implements the exact same `ActionProposal -> ActionArbiter` interface, ensuring offline play without Ollama still executes the full reactive world and passes every regression invariant.
+- **Unified Atomic Snapshot**: Each actor's lightweight in-process `MR` state (`current_affect`, `slow_state`, `active_intents`, `contribution_log`, `disposition_digest`) serializes cleanly into `mr_state.json` alongside `world_state.json` + 6 `MR-Mem` SQLite shards under `minds/`. Existing `snapshot()` / `rollback()` stays single-step atomic (`< 40ms`) with **zero** extra SQLite daemons to coordinate!
+- **Dual-Tab `X-Ray` Drawer (`v5_webapp/index.html`)**:
+  - **Tab 1 — `MR-Mem` Shards** (existing): 4-color governance graph (`after / updates / contradicts / forgets`), `[REDACTED]` tombstones, scrubbable `as_of` timeline.
+  - **Tab 2 — `MR` Affect & Intent Monitor** (new, strictly read-only per MR Observation Window rule): Live per-actor fast/slow affect gauges with `Contribution` trace (`recovery / impulse / coupling`), `Homeostasis` decision badges (`FAST_ONLY` / `SLOW_ACCEPT` / `REJECT(H6)`), and `Intent` lifecycle timeline (`CANDIDATE -> BLOCKED(witness) -> ON_CONTEXT_CHANGE -> ALLOWED -> COMPLETED`) linked to `MR-Mem` `cause_refs`!
 
 ---
 
-## 6. Concrete Implementation Plan (`v0.2` Milestones)
+## 8. `v0.2` Implementation Milestones & Verification Suite
 
-### Milestone 1 — `engine/action_arbiter.py` & Cartridge Affordance Schema
-- Extend `cartridge/borrowed_clock_world_v3.json` with an explicit `agency_affordances` section:
-  - `destructible_evidence`: maps each item (`cloakroom_trunk`, `camera_negatives`, `vent_vial`) to `{room, intact_state, burnt_state, residue_claim, fog_cue_zh, fog_cue_en, witness_sb_text, allowed_actors}`.
-  - `actor_goals` & `authorized_claims`: bounded per-actor objectives and legal unlockable claims.
-  - `solvability_invariants`: minimum reachable pillar claims checked before executing destructive or coercive state changes.
-- Implement `ActionArbiter.evaluate_and_commit(actor, proposal, engine)`:
-  - Validates `cited_sb_ids` against live `MR-Mem` shard.
-  - Enforces physical room / witness / Barton guards.
-  - Commits world mutations + `MR-Mem` `after`-chained blocks + witness spillover.
-  - Logs structured `agency_trace` entries into `world_state.json`.
-
-### Milestone 2 — Async Decoupled Planner & Dual-Mode Wiring (`v5_webapp/server.py`)
-- Replace hardcoded `slots <= 5 / slots <= 2` triggers in `_check_world_ticks()` with **Hybrid Pressure + Agency**:
-  - When local LLM is enabled, `_bg_worker` runs `_plan_npc_action()` for triaged actors; hardcoded slot ticks become a late safety net only if the culprit hasn't acted yet.
-  - Wire `prompts/planner_system.md` (compact, schema-locked prompt tailored for 7B–14B local models) with strict Ollama `format` JSON Schema support.
-  - Persist `npc_metrics[actor] = {perceived_threat, trust_in_player, last_action_turn}` alongside `world_state.json` (included automatically in atomic `snapshot` / `rollback`).
-
-### Milestone 3 — `MR-Mem X-Ray` Agency Trace UI (`v5_webapp/index.html`)
-- Add a compact **Agency Trace** tab/strip inside the `X-Ray` drawer displaying each autonomous decision live:
-  `marcus -> TAMPER_EVIDENCE(cloakroom_trunk) | cited=[N4, N8] | verdict=ALLOWED | A -> A'` (or `BLOCKED_BY_WITNESS`), clicking a cited ID highlights that block in the SVG graph.
-- Show clearly in the top bar / dev panel when `Local LLM Agency` is active vs `Offline Built-in Policy`.
-
-### Milestone 4 — Verification & Adversarial Divergence Test Suite
-Add `engine/test_v02_agency_invariants.py` covering:
-1. **Epistemic Integrity**: Reject any proposal citing an absent, cross-tenant, or `[REDACTED]` (`archived`) `SB` ID.
-2. **Zero-Softlock Stress (20 Randomized Runs)**: Even under a mock "hyper-aggressive culprit LLM" that tries to tamper with every evidence item on Turn 1 and intimidate every witness, both Act 1 and Act 2 remain 100% solvable via `A'` residue + Red-Pen cracks.
-3. **Behavioral Divergence Proof (Live Local Model Eval)**: Run two contrasting playstyles against the same local 7B/9B model (e.g., *Aggressive Early Probe of Marcus* vs *Stealthy Forensics + High-Trust Clara*) and assert statistically distinct timelines (early trunk tamper vs proactive Clara tip-off) while maintaining 0% timeline drift and 0% cross-shard leaks.
+1. **Milestone 1 — `engine/mr_bridge.py` & `GameClock` Adapter**: Read-only auto-detection of `../Mind-Runtime` (mirroring `detect_mrmem_repo`), 6 suspect `PersonaProfile` + `IntentRule` specs in `cartridge/borrowed_clock_mr_personas_v3.json`, `GameClock` step wiring, and `mr_state.json` atomic snapshot serialization.
+2. **Milestone 2 — `engine/action_arbiter.py` & `A → A'` Conservation**: Wire `IntentEngine` output into `ActionArbiter` (`cited_sb_ids` active-shard verification, presence/Barton blocking, `ON_CONTEXT_CHANGE` re-wake on room transitions, witness spillover, and solvability guard).
+3. **Milestone 3 — Local LLM Appraisal & Articulation (`server.py`)**: Connect `AppraisalPath.LLM` (ambiguity-gated) + async structured JSON articulation for woken intents, with Ollama `format` schema and deterministic fallback.
+4. **Milestone 4 — Dual-Tab `X-Ray` Monitor + Adversarial Invariant Suite (`engine/test_v02_mr_agency.py`)**:
+   - **H6 Anti-Sweet-Talk Proof**: 10 consecutive flattering/unbacked turns trigger only `FAST_ONLY` and never mutate slow `player_trust` or crack defense tiers.
+   - **Epistemic & `forgets` Proof**: Any `Intent` citing a cross-shard or `[REDACTED]` (`archived`) `SB` is rejected; sealing Oliver's leverage drops Marcus's coercion below `SLOW_ACCEPT`.
+   - **Witness-Block → `ON_CONTEXT_CHANGE` Proof**: Marcus's `tamper_cloakroom_trunk` transitions `CANDIDATE -> BLOCKED` while player stays in `parlor`, then auto-executes `ALLOWED -> COMPLETED` upon `move_player("wine_cellar")` while preserving `A'` solvability.
+   - **Zero-Softlock Stress**: 20 randomized adversarial runs remain 100% solvable in Act 1 & Act 2, and atomic rollback restores both `MR` state (`affect` + `intents`) and `MR-Mem` shards with zero leakage.
