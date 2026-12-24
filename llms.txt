@@ -1,0 +1,63 @@
+# Greystone-Manor
+
+> Playable local epistemic detective game harness mounting real in-process, read-only [`MR-Mem`](https://github.com/Jasonatafricanow/MR-Mem) (6 isolated SQLite shards) + [`Mind-Runtime`](https://github.com/Jasonatafricanow/Mind-Runtime) (`MR-Core`) under a deterministic `ActionArbiter`, with bitemporal `as_of` time-travel, irreversible `forgets` / `[REDACTED]`, action-stepped virtual clock, and live dual-tab X-Ray inspection.
+
+Greystone-Manor sits at **L4 (Surfaces, Gateways & Cognitive Apps)** in the `Jasonatafricanow` 5-layer personal AI stack as the flagship epistemic proof harness (`v0.3.1`) for `MR-Mem` (L2) and `Mind-Runtime` (L3). It requires Python 3.12+ (upstream `Mind-Runtime` uses PEP 695 `type ... =` syntax), `numpy>=1.26,<3`, and read-only local checkouts (or vendored release copies) of `MR-Mem` (`v0.4.6+`) and `Mind-Runtime` (`v0.3.4+`) with **zero upstream edits**.
+
+**Non-Goals**: Strictly `paid_api: forbidden` (100% local; optional LLM endpoints are hard-locked to `127.0.0.1` / `localhost`); never patches upstream `MR-Mem` or `Mind-Runtime`; never keeps shadow JSON copies of character beliefs bypassing `MR-Mem`; never allows wall-clock drift during idle reading; never allows LLM phrasing or personality tuning to soft-lock case solvability.
+
+## Core Invariants & Surfaces
+
+- **6 physically isolated `MR-Mem` SQLite shards (`per_user`)**: `victor`, `clara`, `oliver`, `evelyn`, `grace`, `marcus` share zero global context via `TenantTrueSpanPool`; every testimony, lie (`contradicts`), belief update (`updates`), and permanent black-pen erasure (`forgets` + `[REDACTED]`) executes on real `MR-Mem` primitives (`0` literal hits even under historical `as_of`, severing Marcus→Oliver coercion).
+- **In-process `Mind-Runtime` (`MR-Core`) + deterministic `ActionArbiter`**: Per-suspect `BehavioralDisposition`, fast (`ContinuousReturnToBaseline`) vs slow (`Accumulator`/`EventOnly`) affect, `SalienceThresholdPolicy` (`H6`: unbacked flattery yields `0` slow `player_trust` mutations), reconsiderable `IntentEngine`/`IntentScheduler` (`DEFERRED` -> `ON_CONTEXT_CHANGE` -> `ALLOWED` / `EXPIRED` / terminal `BLOCKED`), plus `v0.3` ADR-0031 `SurfaceProductionAdapter`, `BoundedHistoricalContextAdapter` (`PatternMatchSummary`), `as_of`-synchronized `derive_longitudinal_affect_view`, and real `MR-Mem` `sleep_prepare(DREAM)` + Stretch/Inspiration synthesis (`engine/mrmem_sleep_bridge.py`).
+- **Action-stepped virtual `GameClock` & `v0.3.1` cognitive mechanics**: Idle reading causes `0.0` decay; only explicit actions step virtual time. Ships a full 5-day blizzard siege (`DAY_SLOTS_EXHAUSTED`, Days 3–5 Two-Way Entropy, Day-6 08:00 Snowplow DDL), `POST /api/stakeout` (`CAUGHT_IN_THE_ACT` interception), `POST /api/relay-claim` (epistemic triangulation), audited overnight `night_actions` in persisted `arbiter_log`, bounded unseen-room `NPC ↔ NPC` `WorldSimulationTick`, and isolated external subagent dual-API (`GET /api/actor/<id>/context`, `POST /api/actor/<id>/submit-turn`).
+- **Pure-Forensic Solvability Kernel & `A -> A'` conservation**: Hard solvability across Act 1 & Act 2 is decoupled from `BehavioralDisposition` (`24/24` across hypercube corners & perturbations); destroyed evidence `A` degrades to conserved trace `A'` so no soft-lock can occur; optional local LLM appraisal downgrades on hallucinated SB refs with 0 retries to `TYPED_MAPPING`, and dialogue passes `DeterministicExpressionGuardChain`.
+- **Crash-safe epoch-fenced snapshots (`engine/snapshot_store.py`)**: Folio Page 8 snapshots write `world_state.json`, `mr_state.json`, and all 6 WAL SQLite shards into a staged directory with SHA-256 `manifest.json` and monotonic `state_epoch` fencing stale `_bg_worker` jobs.
+- **Dual-Tab live X-Ray (`v5_webapp/index.html`)**: Tab 1 `MR-Mem Shards` (4-color governance graph + `as_of` scrubber) and Tab 2 `MR Affect & Intents` (read-only disposition, fast/slow gauges, homeostasis verdicts, ADR-0031 surface controls, `as_of` longitudinal trajectories, and `cited_sb_ids` intent chains).
+
+## Reading Guide (Start Here by Question)
+
+**Authority Order**: `engine/` & `v5_webapp/` source code -> 3 executable regression suites (`self_test_v3_all_branches.py`, `test_v02_mr_agency.py`, `test_v03_deep_cognition.py`) -> `docs/V0_3_COGNITIVE_AGENCY_DESIGN.md` & `docs/V0_2_LLM_AGENCY_DESIGN.md` -> `docs/TECHNICAL_REFERENCE.md` -> `AGENTS.md` -> `README.md`.
+
+- Want to understand `v0.3` deep upstream primitives, stakeout/relay, 5-day loop, and modular `engine/` split? -> Read [docs/V0_3_COGNITIVE_AGENCY_DESIGN.md](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/V0_3_COGNITIVE_AGENCY_DESIGN.md) and [engine/test_v03_deep_cognition.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/engine/test_v03_deep_cognition.py).
+- Want the in-process `Mind-Runtime` + `ActionArbiter` + `GameClock` + `H6` design? -> Read [docs/V0_2_LLM_AGENCY_DESIGN.md](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/V0_2_LLM_AGENCY_DESIGN.md) and [engine/mr_bridge.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/engine/mr_bridge.py).
+- Want the `MR-Mem` primitive mapping, end-to-end `forgets`/`as_of` trace, and HTTP API? -> Read [docs/TECHNICAL_REFERENCE.md](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/TECHNICAL_REFERENCE.md) and [v5_webapp/server.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/v5_webapp/server.py).
+- Want atomic rollback, `ActionArbiter`, or real `MR-Mem` sleep/Stretch mechanics? -> Read [engine/snapshot_store.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/engine/snapshot_store.py), [engine/action_arbiter.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/engine/action_arbiter.py), and [engine/mrmem_sleep_bridge.py](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/engine/mrmem_sleep_bridge.py).
+- Want to run a spoiler-free blind Computer Use playtest? -> Read [CU_PLAYTEST_TASK_BRIEF.md](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/CU_PLAYTEST_TASK_BRIEF.md).
+
+**Do-Not-Confuse / Traps**:
+- **SPOILER WARNING**: [docs/SCRIPT_BIBLE_V3_BORROWED_CLOCK.md](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/SCRIPT_BIBLE_V3_BORROWED_CLOCK.md) (and the spoiler block in `docs/TECHNICAL_REFERENCE.md`) contains the full dual-killer solution — never load it into blind playtest agents.
+- Distinguish `v5_webapp/server.py` (live HTTP game server + engine) from `engine/mrmem_borrowed_clock_harness.py` (CLI test harness used by the 16-check v3 suite).
+- Requires Python 3.12+ (older Python versions fail on upstream `Mind-Runtime` PEP 695 syntax); pass `--host 127.0.0.2` if local browser policy blocks `127.0.0.1`.
+
+## Quickstart & Verification
+
+```bash
+# Requires read-only ../MR-Mem & ../Mind-Runtime (or MRMEM_REPO / MIND_RUNTIME_REPO)
+pip install -r requirements.txt
+
+# Launch local bilingual web server (http://127.0.0.1:8765/?lang=en)
+python3 v5_webapp/server.py --host 127.0.0.1 --port 8765
+
+# Run all 3 real in-process MR-Mem + Mind-Runtime regression suites (38 checks: 16 + 9 + 13)
+python3.12 engine/self_test_v3_all_branches.py
+python3.12 engine/test_v02_mr_agency.py
+python3.12 engine/test_v03_deep_cognition.py
+```
+
+## Documentation
+
+- [README (English)](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/README.md): Product overview, pain-point comparison, quickstart, and X-Ray guide.
+- [v0.3 Cognitive Agency Design](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/V0_3_COGNITIVE_AGENCY_DESIGN.md): Four deep upstream primitives, stakeout/relay/WorldSimulationTick, and modular `engine/` split.
+- [v0.2 LLM Agency Design](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/V0_2_LLM_AGENCY_DESIGN.md): In-process `Mind-Runtime` + `ActionArbiter` architecture, virtual clock, `H6`, and solvability invariance.
+- [Technical Reference](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/TECHNICAL_REFERENCE.md): Architecture diagram, 8-primitive table, `forgets`/`as_of` trace, HTTP API, and verification ledger.
+- [Agent & Contributor Rules (AGENTS.md)](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/AGENTS.md): Upstream read-only boundary, shard isolation, solvability, spoiler rules, and verification commands.
+- [CI Workflow](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/.github/workflows/ci.yml): Automated 38-check regression workflow against live `MR-Mem` and `Mind-Runtime`.
+
+## Optional
+
+- [README (中文)](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/README.zh-CN.md): Chinese product overview and quickstart.
+- [MR-Mem Game Substrate Whitepaper v1.1](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/MR_MEM_GAME_SUBSTRATE_WHITEPAPER_v1_1.md): Substrate research whitepaper and empirical ledger.
+- [Script Bible v3 (SPOILERS)](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/docs/SCRIPT_BIBLE_V3_BORROWED_CLOCK.md): Complete dual-track mystery timeline and solution.
+- [Playtest Scenarios & Scorecard](https://github.com/Jasonatafricanow/Greystone-Manor/blob/main/test_scenarios/PLAYTEST_SCENARIOS_AND_SCORECARD_v3.md): Multi-agent playtest scenarios and scoring rubric.
+- [Portfolio Master Guide (Jasonatafricanow)](https://github.com/Jasonatafricanow/Jasonatafricanow/blob/main/llms.txt): Cross-repository L0–L4 stack map and authority invariants.
