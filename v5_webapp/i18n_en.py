@@ -53,7 +53,7 @@ ACTOR_MOOD_EN: dict[str, str] = {
     "静待裁决": "Awaiting Verdict",
     "波澜不惊": "Eerily Calm",
     "惊骇吐实": "Shaken Witness",
-    "惊觉暗扣真相": "Catch Realized",
+    "惊觉暗扣真相": "Deeply Shaken",
     "神色镇定": "Composed",
     "已由巴顿收押": "In Barton's Custody",
     "已签保密笔录": "Sealed Testimony",

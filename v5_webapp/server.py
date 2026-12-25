@@ -1679,10 +1679,11 @@ class LiveMRMemGameEngine:
                         })
                         with self.pool.lease(f"{TENANT_PREFIX}::victor") as svc:
                             self.ws["last_live_sb_id"]["victor"] = svc.runtime.store.blocks[-1].global_id
-                        fog = "楼梯传来沉稳脚步声——索恩走下一楼壁炉大厅，在伊芙琳身畔停步片刻；伊芙琳指尖一僵，不动声色把面前的白兰地酒杯推远了半寸。"
-                        fog_en = "Steady footsteps descend the stairs—Dr. Thorne enters the parlor and pauses beside Evelyn; her fingers stiffen as she quietly nudges her brandy glass half an inch away."
-                        self._log_fog(ts, fog, fog_en)
-                        self._push_toast("楼下动静", fog, "fog", "Movement Downstairs", fog_en)
+                        if "tick_d1_slot5_evelyn" not in self.ws.get("world_ticks_fired", []):
+                            fog = "楼梯传来沉稳脚步声——索恩走下一楼壁炉大厅，在伊芙琳身畔停步片刻；伊芙琳指尖一僵，不动声色把面前的白兰地酒杯推远了半寸。"
+                            fog_en = "Steady footsteps descend the stairs—Dr. Thorne enters the parlor and pauses beside Evelyn; her fingers stiffen as she quietly nudges her brandy glass half an inch away."
+                            self._log_fog(ts, fog, fog_en)
+                            self._push_toast("楼下动静", fog, "fog", "Movement Downstairs", fog_en)
                         self._save_ws()
                     elif jtype == "clara_whisper_evelyn" and "clara_whisper_evelyn" not in self.ws.get("bg_events_fired", []):
                         self.ws["bg_events_fired"].append("clara_whisper_evelyn")
@@ -2458,7 +2459,7 @@ class LiveMRMemGameEngine:
                             t_hhmm = str(sw.get("clock_iso", ""))[11:16] or "23:15"
                             tr_pct = round(float(sw.get("jury_trust", 0.64)) * 100)
                             c_cnt = len(sw.get("notebook_claims") or [])
-                            snap_meta[sn] = f"{d_lbl} {t_hhmm}（公信 {tr_pct}% · {c_cnt} 证）"
+                            snap_meta[sn] = f"{d_lbl} {t_hhmm} · 公信 {tr_pct}% · {c_cnt} 证"
                     except Exception:
                         snap_meta[sn] = sn
             raw_toasts = list(self.pending_toasts)
@@ -3687,14 +3688,14 @@ class LiveMRMemGameEngine:
                     if is_en:
                         hint = (
                             "Deputy Barton checks your final Act 3 dossier against Grace (-6% Trust) — all 3 pillars required: "
-                            f"[{'✓' if g1 else '✗'}] Break Grace's 22:15 lie (pair Marcus's 22:08 alive testimony or Oliver's 22:15 stairs sighting against Grace's 22:15 statement); "
+                            f"[{'✓' if g1 else '✗'}] Break the 22:08–22:15 timeline gap (Marcus's 22:08 alive plea vs. Grace's 22:15 statement / Oliver's 22:15 stairs sighting / Tag #13 micro-crystals, or Oliver's sighting vs. Grace's statement); "
                             f"[{'✓' if g2 else '✗'}] Prove secret poison access (cloakroom hidden catch vs. cyanide powder / pried trunk / lamp micro-crystals); "
                             f"[{'✓' if g3 else '✗'}] Seal the 5-year execution chain (Miner Tag #13 cyanide micro-crystals vs. Miner Tag #13 / rim powder / Grace's 22:15 statement / backdated autopsy)."
                         )
                     else:
                         hint = (
                             "巴顿副官审慎核对指向格蕾丝的终局卷宗后摇头驳回（公信 -6%），须同时具备三项支柱：\n"
-                            f"{'✓' if g1 else '✗'} 击穿 22:15 时间伪证（马库斯 22:08 尚活供词或奥利弗 22:15 楼梯目击 × 格蕾丝 22:15 口供）；\n"
+                            f"{'✓' if g1 else '✗'} 击穿 22:08–22:15 时间矛盾（马库斯 22:08 尚活供词 × 格蕾丝 22:15 口供 / 奥利弗 22:15 楼梯目击 / 矿灯牌微粒，或奥利弗 22:15 目击 × 格蕾丝 22:15 口供）；\n"
                             f"{'✓' if g2 else '✗'} 证实画箱隐蔽取毒途径（画箱内层暗扣复核 × 干杯壁白粉 / 画箱失窃 / 矿灯牌微粒）；\n"
                             f"{'✓' if g3 else '✗'} 闭环五年前复仇与书房实体微痕（矿灯牌氰化钾微粒与胡桃木磕痕 × 十三号矿灯牌 / 干杯壁白粉 / 倒签尸检共谋）。"
                         )

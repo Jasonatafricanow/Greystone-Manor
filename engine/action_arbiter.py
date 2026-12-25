@@ -226,6 +226,8 @@ class ActionArbiter:
             cid = meta.get("offer_claim_id")
             if cid and cid in set(ws.get("notebook_claims") or []):
                 return "claim_already_owned"
+            if cid == "C_EVELYN_CUFF_GLASS" and ws.get("day2_reckoning_done"):
+                return "act1_already_superseded"
         cited = list(meta.get("cited_sb_ids") or [])
         if cited and any(cid not in active_sbs for cid in cited):
             return "cause_forgotten_or_archived"
