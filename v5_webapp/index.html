@@ -917,7 +917,15 @@ const I18N = {
     btnReturnRoom: '返回房间',
     askPlaceholder: function(shortName) { return '向 ' + shortName + ' 发问…'; },
     btnThinking: '思索中…',
+    btnReplying: '回应中…',
     btnAsk: '发问',
+    errReqTimeout: '请求超时，服务器长时间未响应，请重试。',
+    errNetFail: '网络连接中断或服务器无响应，请稍后重试。',
+    errBadJson: '服务器返回了无法解析的响应。',
+    errTalkFailed: '对话请求失败或超时，请重新发问。',
+    errTalkPrefix: '对话请求失败：',
+    errResetFailed: '重新开局失败，请稍后重试。',
+    errResetPrefix: '重新开局失败：',
     btnBacklog: '回顾',
     btnHide: '隐藏',
     tipBacklog: '快捷键 L',
@@ -1129,7 +1137,15 @@ const I18N = {
     btnReturnRoom: 'Return to Room',
     askPlaceholder: function(shortName) { return 'Question ' + shortName + '…'; },
     btnThinking: 'Thinking…',
+    btnReplying: 'Replying…',
     btnAsk: 'Ask',
+    errReqTimeout: 'Request timed out—the server took too long to respond. Please try again.',
+    errNetFail: 'Network error or server unreachable. Please try again.',
+    errBadJson: 'Server returned an unreadable response.',
+    errTalkFailed: 'Interview request failed or timed out. Please ask again.',
+    errTalkPrefix: 'Interview request failed: ',
+    errResetFailed: 'Failed to reset game. Please try again.',
+    errResetPrefix: 'Failed to reset game: ',
     btnBacklog: 'Log',
     btnHide: 'Hide',
     tipBacklog: 'Shortcut L',
@@ -1854,6 +1870,7 @@ const ui = {
   uiHidden: false,
   backlogOpen: false,
   talkingBusy: false,
+  resettingBusy: false,
   notebookOpen: false,
   notebookSpread: 0,
   notebookTool: 'pen',
@@ -1989,18 +2006,44 @@ function appendLangQuery(path) {
   const sep = path.indexOf('?') >= 0 ? '&' : '?';
   return path + sep + 'lang=' + encodeURIComponent(ui.lang);
 }
-async function apiGet(path) {
-  const r = await fetch(appendLangQuery(path), { cache: 'no-store' });
-  return r.json();
+async function apiFetchJson(url, options, timeoutMs) {
+  const ms = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 20000;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, ms) : null;
+  try {
+    const opts = Object.assign({}, options || {});
+    if (ctrl) opts.signal = ctrl.signal;
+    const r = await fetch(url, opts);
+    const raw = await r.text();
+    let parsed = null;
+    if (raw) {
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    }
+    if (!r.ok) {
+      const msg = (parsed && parsed.error) || ('HTTP ' + r.status + (r.statusText ? ' ' + r.statusText : ''));
+      return Object.assign({}, (parsed && typeof parsed === 'object') ? parsed : {}, { ok: false, status: r.status, error: msg });
+    }
+    if (parsed && typeof parsed === 'object') return parsed;
+    return { ok: false, status: r.status, error: T('errBadJson') };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, timed_out: true, error: T('errReqTimeout') };
+    }
+    return { ok: false, error: T('errNetFail') };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
-async function apiPost(path, payload) {
+async function apiGet(path, timeoutMs) {
+  return apiFetchJson(appendLangQuery(path), { cache: 'no-store' }, timeoutMs);
+}
+async function apiPost(path, payload, timeoutMs) {
   const body = Object.assign({}, payload || {}, { lang: ui.lang });
-  const r = await fetch(appendLangQuery(path), {
+  return apiFetchJson(appendLangQuery(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  });
-  return r.json();
+  }, timeoutMs);
 }
 
 function applyLangChrome() {
@@ -2489,6 +2532,7 @@ function uiToggleBacklog() { sfx('page'); ui.backlogOpen = !ui.backlogOpen; rend
 
 async function uiSendTalk(customText) {
   if (!ui.activeActorId || ui.talkingBusy) return;
+  const targetActorId = ui.activeActorId;
   const inp = document.getElementById('advAskInput');
   const text = (customText != null ? customText : (inp ? inp.value : '')).trim();
   if (!text) return;
@@ -2496,11 +2540,15 @@ async function uiSendTalk(customText) {
   sfx('tick');
   ui.talkingBusy = true;
   render(true);
+  let talkOk = false;
   try {
-    const res = await apiPost('/api/talk', { actor: ui.activeActorId, utterance: text, spend_slot: false });
+    const res = await apiPost('/api/talk', { actor: targetActorId, utterance: text, spend_slot: false }, 30000);
     if (!res || !res.ok) {
-      ui.advLine = { reply: (res && res.error) || T('silentReply'), body: '' };
+      const errMsg = (res && res.error) || T('errTalkFailed');
+      ui.advLine = { reply: errMsg, body: '' };
+      ui.ambientWhisper = errMsg;
     } else {
+      talkOk = true;
       gs = res.state;
       consumeServerToasts();
       ui.advLine = { reply: res.public_reply || '', body: res.visible_body_language || '' };
@@ -2514,21 +2562,27 @@ async function uiSendTalk(customText) {
           targetTool: 'pen'
         };
       }
-      if (res.ready_for_redaction_deal && res.redaction_offer) {
+      if (res.ready_for_redaction_deal && res.redaction_offer && gs && gs.actors_meta && gs.actors_meta[targetActorId]) {
         ui.redactActor = res.redaction_offer.actor;
         ui.toastRibbon = {
-          title: gs.actors_meta[ui.activeActorId].name + T('toastOfferSuffix'),
+          title: gs.actors_meta[targetActorId].name + T('toastOfferSuffix'),
           actionLabel: T('toastViewDraft'),
           targetSpread: 2,
           targetTool: 'black'
         };
       }
     }
+  } catch (err) {
+    const errMsg = (err && err.name === 'AbortError')
+      ? T('errReqTimeout')
+      : ((err && err.message) ? (T('errTalkPrefix') + err.message) : T('errTalkFailed'));
+    ui.advLine = { reply: errMsg, body: '' };
+    ui.ambientWhisper = errMsg;
   } finally {
     ui.talkingBusy = false;
+    render(false);
   }
-  render(false);
-  if (ui.xrayOpen) refreshXray();
+  if (talkOk && ui.xrayOpen) refreshXray();
 }
 
 function uiJumpToRedPress(actorId) {
@@ -2860,22 +2914,44 @@ async function uiRollbackSnapshot() {
 }
 
 async function uiResetGame() {
+  if (ui.resettingBusy) return;
   sfx('page');
-  const res = await apiPost('/api/reset', {});
-  if (res && res.ok) {
+  ui.resettingBusy = true;
+  render(true);
+  let resetOk = false;
+  try {
+    const res = await apiPost('/api/reset', {}, 30000);
+    if (!res || !res.ok) {
+      const msg = (res && res.error) || T('errResetFailed');
+      ui.ambientWhisper = msg;
+      if (ui.notebookOpen) {
+        ui.notesMsg = { kind: 'warn', text: msg };
+      }
+      return;
+    }
+    resetOk = true;
     gs = res;
     ui.prologueIndex = 0;
     ui.dawnBanner = null; ui.dawnBannerZh = null; ui.dawnBannerEn = null;
     ui.activeCloseupId = null; ui.selectedZoneId = null; ui.closeupFeedback = null;
     ui.activeActorId = null; ui.advLine = null; ui.notebookOpen = false;
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null; ui.inkedSegments = {};
-    ui.fraudChecked = {}; ui.notesDraft = ''; ui.ambientWhisper = null; ui.toastRibbon = null;
+    ui.fraudChecked = {}; ui.notesDraft = ''; ui.notesMsg = null;
+    ui.ambientWhisper = null; ui.toastRibbon = null;
     ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     ui.endingDismissed = false;
     try { sessionStorage.removeItem('greystone_v5_prologue_done'); } catch (e) {}
+  } catch (err) {
+    const msg = (err && err.message) ? (T('errResetPrefix') + err.message) : T('errResetFailed');
+    ui.ambientWhisper = msg;
+    if (ui.notebookOpen) {
+      ui.notesMsg = { kind: 'warn', text: msg };
+    }
+  } finally {
+    ui.resettingBusy = false;
     render(true);
-    if (ui.xrayOpen) refreshXray();
   }
+  if (resetOk && ui.xrayOpen) refreshXray();
 }
 
 async function uiAdvanceNight() {
@@ -3455,9 +3531,10 @@ function render(skipTypewriter) {
       '<div class="backfire-overlay"><div class="backfire-card ' + (isDanger ? 'danger' : '') + '">' +
         '<div class="pr-kicker" style="color:' + (isDanger ? '#ff897d' : 'var(--amber)') + ';">' + escHtml(endKicker) + '</div>' +
         '<h2>' + escHtml(det.title) + '</h2><p>' + escHtml(det.summary) + '</p>' +
+        (ui.ambientWhisper ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.ambientWhisper) + '</div>' : '') +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           (gs.snapshots && gs.snapshots.length ? '<button type="button" class="pr-btn" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollbackSnap')) + '</button>' : '') +
-          '<button type="button" class="pr-btn" onclick="uiResetGame()">' + escHtml(T('btnResetGame')) + '</button>' +
+          '<button type="button" class="pr-btn" ' + (ui.resettingBusy ? 'disabled' : '') + ' onclick="uiResetGame()">' + escHtml(T('btnResetGame')) + '</button>' +
           (!isDanger ? '<button type="button" class="ghost-btn" onclick="ui.endingDismissed=true;render(true);">' + escHtml(T('btnStayReview')) + '</button>' : '') +
         '</div></div></div>';
   } else { endHost.innerHTML = ''; }
@@ -3706,13 +3783,14 @@ function render(skipTypewriter) {
       '</div>'
     ) : '';
 
+    const busyLbl = (gs && gs.llm_config && gs.llm_config.enabled) ? T('btnThinking') : T('btnReplying');
     const advFootHtml = leftRoom
       ? '<div class="adv-foot"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;"><span style="font-size:13px;color:var(--ink-muted);">' + escHtml(T('leftRoomText')(actor.name, destName)) + '</span><button type="button" class="adv-send-btn" onclick="uiCloseDialogue()">' + escHtml(T('btnReturnRoom')) + '</button></div></div>'
       : '<div class="adv-foot">' +
           '<div class="adv-choices">' + topicsHtml + '</div>' +
           '<form class="adv-ask-row" onsubmit="event.preventDefault();uiSendTalk();">' +
             '<input class="adv-input" id="advAskInput" placeholder="' + escHtml(T('askPlaceholder')(shortActorName(actor.name))) + '" ' + (ui.talkingBusy ? 'disabled' : '') + '>' +
-            '<button type="submit" class="adv-send-btn" ' + (ui.talkingBusy ? 'disabled' : '') + '>' + escHtml(ui.talkingBusy ? T('btnThinking') : T('btnAsk')) + '</button>' +
+            '<button type="submit" class="adv-send-btn" ' + (ui.talkingBusy ? 'disabled' : '') + '>' + escHtml(ui.talkingBusy ? busyLbl : T('btnAsk')) + '</button>' +
           '</form>' +
           relayHtml +
         '</div>';
@@ -3953,7 +4031,7 @@ function render(skipTypewriter) {
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="tool-pill" onclick="uiSaveSnapshot()">' + escHtml(T('btnSaveSnap')) + '</button>' +
             '<button type="button" class="tool-pill" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollback')) + '</button>' +
-            '<button type="button" class="tool-pill" style="color:var(--vermilion);border-color:var(--vermilion);" onclick="uiResetGame()">' + escHtml(T('btnReset')) + '</button>' +
+            '<button type="button" class="tool-pill" style="color:var(--vermilion);border-color:var(--vermilion);" ' + (ui.resettingBusy ? 'disabled' : '') + ' onclick="uiResetGame()">' + escHtml(T('btnReset')) + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -4014,8 +4092,9 @@ function render(skipTypewriter) {
       ui.prologueIndex = -1;
     }
   } catch (e) {}
-  gs = await apiGet('/api/state');
-  if (gs && gs.ok) {
+  const initState = await apiGet('/api/state');
+  if (initState && initState.ok) {
+    gs = initState;
     ui.notesDraft = gs.player_notes || '';
     if ((gs.notebook_claims || []).length > 2 || gs.day > 1) {
       ui.prologueIndex = -1;

@@ -26,6 +26,7 @@ if sys.version_info < (3, 12):
     )
 
 import argparse
+import gc
 import hashlib
 import json
 import mimetypes
@@ -1137,13 +1138,53 @@ class LiveMRMemGameEngine:
             except queue.Empty:
                 break
 
+    def _close_pool_safely(self) -> None:
+        pool = self.pool
+        self.pool = None
+        if pool is None:
+            return
+        slots = list(getattr(pool, "_slots", {}).values())
+        shared_svc = getattr(pool, "_shared_service", None)
+        try:
+            pool.close()
+        except Exception:
+            pass
+        finally:
+            if shared_svc is not None:
+                try:
+                    shared_svc.close()
+                except Exception:
+                    pass
+            for slot in slots:
+                svc = getattr(slot, "service", None)
+                if svc is not None:
+                    try:
+                        svc.close()
+                    except Exception:
+                        pass
+            consensus = getattr(pool, "consensus", None)
+            if consensus is not None:
+                try:
+                    consensus.close()
+                except Exception:
+                    pass
+                purge = getattr(consensus, "purge_ledger", None)
+                if purge is not None:
+                    try:
+                        purge.close()
+                    except Exception:
+                        pass
+            audit = getattr(pool, "audit", None)
+            if audit is not None:
+                try:
+                    audit.close()
+                except Exception:
+                    pass
+            del slots, shared_svc, consensus, audit, pool
+            gc.collect()
+
     def _open_pool(self) -> None:
-        if self.pool is not None:
-            try:
-                self.pool.close()
-            except Exception:
-                pass
-            self.pool = None
+        self._close_pool_safely()
         if str(self.mrmem_repo / "src") not in sys.path:
             sys.path.insert(0, str(self.mrmem_repo / "src"))
         from mr_mem_aml.truespan.service import _make_bge_onnx_encoder
@@ -1185,17 +1226,54 @@ class LiveMRMemGameEngine:
             self._open_pool()
 
     def reset_game(self, lang: str = "zh") -> dict[str, Any]:
+        is_en = norm_lang(lang) == "en"
         with self.lock:
             self.state_epoch += 1
             self._drain_bg_queue()
-            if self.pool is not None:
-                try:
-                    self.pool.close()
-                except Exception:
-                    pass
-                self.pool = None
+            self._close_pool_safely()
             if self.run_dir.exists():
-                shutil.rmtree(self.run_dir)
+                trash_dir = self.run_dir.parent / f".reset_trash_{self.run_dir.name}_{uuid.uuid4().hex[:8]}"
+                rm_err: OSError | None = None
+                moved = False
+                for attempt in range(6):
+                    try:
+                        self.run_dir.rename(trash_dir)
+                        moved = True
+                        rm_err = None
+                        break
+                    except OSError as exc:
+                        rm_err = exc
+                        gc.collect()
+                        time.sleep(0.05 + 0.02 * attempt)
+                if moved:
+                    for attempt in range(6):
+                        try:
+                            shutil.rmtree(trash_dir)
+                            rm_err = None
+                            break
+                        except OSError as exc:
+                            rm_err = exc
+                            gc.collect()
+                            time.sleep(0.05 + 0.02 * attempt)
+                if rm_err is not None:
+                    if moved and trash_dir.exists() and not self.run_dir.exists():
+                        try:
+                            trash_dir.rename(self.run_dir)
+                        except OSError:
+                            pass
+                    try:
+                        if self.ws and self.run_dir.exists() and not (self.run_dir / "world_state.json").exists():
+                            self._save_ws()
+                        if (self.run_dir / "minds").exists():
+                            self._open_pool()
+                    except Exception:
+                        pass
+                    err_msg = (
+                        f"Unable to reset game because a save database file is locked ({rm_err}). Please wait a moment or close any process holding the save folder and try again."
+                        if is_en
+                        else f"无法重新开局：存档数据库文件正被占用（{rm_err}）。请稍候片刻或关闭占用存档目录的程序后重试。"
+                    )
+                    return {"ok": False, "code": "RESET_FILE_LOCKED", "error": err_msg}
             self.run_dir.mkdir(parents=True, exist_ok=True)
             self._open_pool()
             for _, sdata in self.pre["shards"].items():
@@ -1713,7 +1791,7 @@ class LiveMRMemGameEngine:
         }).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=18) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             txt = data["choices"][0]["message"]["content"]
             s = txt.find("{")
@@ -2665,8 +2743,14 @@ class LiveMRMemGameEngine:
                 )
                 return {"ok": False, "error": err}
             recall_pkt = self._recall_internal(actor, utterance or "书房 案发 座钟")
+            llm_enabled = bool(self.llm_config.get("enabled"))
             llm_out = self._call_local_llm(actor, recall_pkt, utterance, lang=lang)
             mode_used = "local_llm" if llm_out else "mrmem_cognitive_builtin"
+            effective_llm_config = (
+                {**self.llm_config, "enabled": False}
+                if (llm_enabled and llm_out is None)
+                else self.llm_config
+            )
             res = llm_out or self._builtin_cognitive_reply(actor, recall_pkt, utterance)
 
             raw_g_claims = res.get("grant_claims") or []
@@ -2719,7 +2803,7 @@ class LiveMRMemGameEngine:
                 active_blocks=fresh_recall["active_blocks_in_own_shard"],
                 elapsed_minutes=0.0,  # Already stepped by _commit_internal -> _advance_clock(2)
                 utterance=utterance,
-                llm_config=self.llm_config,
+                llm_config=effective_llm_config,
             )
             ext_admission = None
             if mode_used == "local_llm" and isinstance(res, dict):
@@ -2735,7 +2819,7 @@ class LiveMRMemGameEngine:
                 ws=self.ws,
                 wt=self.wt,
                 callbacks=self._arbiter_callbacks(),
-                llm_config=self.llm_config,
+                llm_config=effective_llm_config,
             )
 
             reply_zh, reply_en, expr_guard = self._enforce_expression_guard(
@@ -3915,9 +3999,7 @@ class LiveMRMemGameEngine:
         self.ws["ending_detail"] = {"code": code, "variant": variant, "title": title, "summary": desc}
 
     def _close_pool_only(self) -> None:
-        if self.pool is not None:
-            self.pool.close()
-            self.pool = None
+        self._close_pool_safely()
 
     def snapshot(self, name: str, lang: str = "zh") -> dict[str, Any]:
         with self.lock:
@@ -4193,6 +4275,8 @@ def make_handler(engine: LiveMRMemGameEngine):
                     self.send_error(404, "Not found")
             except (KeyError, TypeError, ValueError) as exc:
                 self._send_json({"ok": False, "error": f"Bad request: {exc}"}, status=400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Server error: {exc}"}, status=500)
 
     return V5Handler
 
@@ -4215,8 +4299,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        if engine.pool is not None:
-            engine.pool.close()
+        engine._close_pool_safely()
 
 
 if __name__ == "__main__":
