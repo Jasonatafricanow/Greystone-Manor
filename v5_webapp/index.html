@@ -270,8 +270,11 @@ html[lang="en"] .tb-title { font-size: 15.5px; letter-spacing: 0.01em; }
 .npc-entry-name { font-family: var(--font-serif); font-size: 14.5px; font-weight: 700; display: block; color: #faf2e3; }
 .npc-entry-role { font-size: 11.5px; color: var(--ink-muted); display: block; }
 .npc-entry-cta { font-size: 11px; color: var(--amber); display: block; margin-top: 3px; }
+.stage.xray-open .room-dock { right: 456px; }
 @media (max-width: 1360px) {
   .room-dock { left: 14px; right: 14px; bottom: 14px; gap: 10px; }
+  .stage.xray-open .room-dock { right: 370px; gap: 8px; }
+  .stage.xray-open .dock-note { flex: 0 1 190px; min-width: 150px; padding: 7px 9px; }
   .dock-note { flex: 0 1 240px; min-width: 185px; padding: 8px 11px; }
   .npc-entry-card { padding: 5px 9px 5px 5px; gap: 7px; }
   .npc-entry-card img { width: 38px; height: 50px; }
@@ -291,6 +294,8 @@ html[lang="en"] .tb-title { font-size: 15.5px; letter-spacing: 0.01em; }
   position: absolute; inset: 0; z-index: 24; background: rgba(6, 9, 13, 0.86);
   display: flex; align-items: center; justify-content: center; padding: 18px;
 }
+.closeup-backdrop.with-xray { right: 440px; padding: 12px; }
+.closeup-backdrop.with-xray .closeup-frame { width: min(100%, 980px); grid-template-columns: minmax(0, 1fr) 330px; }
 .closeup-frame {
   width: min(1340px, 95vw); height: auto; max-height: 86vh;
   background: var(--stage-panel); border: 1.5px solid var(--amber);
@@ -651,7 +656,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .redact-draft { position: relative; background: #fbf7ef; border: 1.5px solid var(--paper-rule); padding: 16px 18px; font-family: var(--font-serif); font-size: 15.5px; line-height: 2.02; overflow-wrap: anywhere; word-break: break-word; }
 .redact-draft.selecting { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; line-height: 1.58; }
 .redact-draft.sealed { padding-bottom: 70px; }
-.r-seg { display: inline; padding: 2px 4px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: all 170ms ease; overflow-wrap: anywhere; word-break: break-word; }
+.r-seg { display: inline; padding: 2px 4px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: border-color 120ms ease; overflow-wrap: anywhere; word-break: break-word; }
 .redact-draft.selecting .r-seg { display: block; padding: 7px 10px; border-bottom: 0; border-left: 3px solid rgba(60, 42, 24, 0.35); background: rgba(60, 42, 24, 0.055); }
 .r-seg:hover { background: rgba(26,25,23,0.14); }
 .r-seg.inked-draft {
@@ -725,6 +730,10 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .xray-drawer.open { display: flex; }
 @media (max-width: 1360px) {
   .xray-drawer { width: 356px; }
+  .closeup-backdrop.with-xray { right: 356px; padding: 8px; }
+  .closeup-backdrop.with-xray .closeup-frame { width: 100%; height: 100%; max-height: 100%; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .closeup-backdrop.with-xray .mag-viewport { border-right: 0; border-bottom: 1px solid var(--line-dark); max-height: 44vh; }
+  .closeup-backdrop.with-xray .cu-side { max-height: none; overflow-y: auto; padding: 12px 14px; }
   .nb-backdrop.with-xray { right: 356px; padding: 8px; }
   .nb-backdrop.with-xray .pen-tray-title { display: none; }
   .nb-backdrop.with-xray .pen-tray { padding: 6px 10px; gap: 8px; }
@@ -871,6 +880,7 @@ const I18N = {
     advanceNight: '结束今日',
     advanceDayBtn: function(d, maxD) { return d >= maxD ? '迎除雪车(终限)' : ('结束第' + d + '日'); },
     dayPrefix: function(d, maxD) { return '第' + d + '/' + maxD + '日 '; },
+    day6DeadlineDate: '第6日 · 一月十五日 ',
     snowLockedTag: '·雪封',
     folioBtn: function(n) { return '手账 (' + n + ')'; },
     xrayBtn: 'X光透视',
@@ -1115,6 +1125,7 @@ const I18N = {
     advanceNight: 'End Day',
     advanceDayBtn: function(d, maxD) { return d >= maxD ? 'Snowplow (DDL)' : ('End Day ' + d); },
     dayPrefix: function(d, maxD, dateStr) { return 'Day ' + d + '/' + maxD + ' · ' + (dateStr || '') + ' '; },
+    day6DeadlineDate: 'Day 6 · Jan 15 ',
     snowLockedTag: ' (Snow)',
     folioBtn: function(n) { return 'Folio (' + n + ')'; },
     xrayBtn: 'X-Ray',
@@ -2015,6 +2026,7 @@ const ui = {
   waxSlamActor: '',
   closeConfirmOpen: false,
   verdictBusy: false,
+  endingError: null,
   endingDismissed: false
 };
 
@@ -2200,6 +2212,7 @@ async function uiSetLang(nextLang) {
   ui.notesMsg = null;
   ui.toastRibbon = null;
   ui.ambientWhisper = null;
+  ui.endingError = null;
   const fresh = await apiGet('/api/state');
   if (fresh && fresh.ok) {
     gs = fresh;
@@ -2682,6 +2695,7 @@ function uiOpenActor(aid) {
   ui.activeActorId = aid;
   ui.activeCloseupId = null;
   ui.uiHidden = false;
+  if (ui.xrayOpen) ui.xrayActor = aid;
   const g = getOpeningGreeting(aid);
   ui.advLine = { reply: g.reply, body: g.body };
   render(false);
@@ -3086,7 +3100,7 @@ async function uiRollbackSnapshot() {
     ui.activeCloseupId = null; ui.selectedZoneId = null; ui.activeActorId = null;
     ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     if (wasEnding) ui.notebookOpen = false;
-    ui.closeConfirmOpen = false; ui.verdictBusy = false;
+    ui.closeConfirmOpen = false; ui.verdictBusy = false; ui.endingError = null;
     ui.endingDismissed = false;
     ui.notesMsg = { kind: 'success', text: T('msgRolledBack') };
     render(true);
@@ -3097,22 +3111,27 @@ async function uiRollbackSnapshot() {
 function uiOpenCloseConfirm() {
   sfx('tick');
   ui.closeConfirmOpen = true;
+  ui.endingError = null;
   render(true);
 }
 function uiCancelCloseConfirm() {
   sfx('tick');
   ui.closeConfirmOpen = false;
+  ui.endingError = null;
   render(true);
 }
 async function uiConfirmCloseSurfaceCase() {
   if (ui.verdictBusy) return;
   sfx('stamp');
   ui.verdictBusy = true;
+  ui.endingError = null;
   render(true);
   try {
     const res = await apiPost('/api/close-surface-case', {}, 25000);
     if (!res || !res.ok) {
-      ui.ambientWhisper = (res && res.error) || T('errCloseFailed');
+      const msg = (res && res.error) || T('errCloseFailed');
+      ui.ambientWhisper = msg;
+      ui.endingError = msg;
       ui.closeConfirmOpen = false;
     } else {
       gs = res.state;
@@ -3122,6 +3141,7 @@ async function uiConfirmCloseSurfaceCase() {
       ui.activeCloseupId = null;
       ui.toastRibbon = null;
       ui.ambientWhisper = null;
+      ui.endingError = null;
       ui.endingDismissed = false;
     }
   } finally {
@@ -3134,11 +3154,12 @@ async function uiSubmitFinalVerdict(choice) {
   if (ui.verdictBusy) return;
   sfx('stamp');
   ui.verdictBusy = true;
+  ui.endingError = null;
   render(true);
   try {
     const res = await apiPost('/api/final-verdict', { choice: choice }, 25000);
     if (!res || !res.ok) {
-      ui.ambientWhisper = (res && res.error) || T('errVerdictFailed');
+      ui.endingError = (res && res.error) || T('errVerdictFailed');
     } else {
       gs = res.state;
       ui.notebookOpen = false;
@@ -3146,6 +3167,7 @@ async function uiSubmitFinalVerdict(choice) {
       ui.activeCloseupId = null;
       ui.toastRibbon = null;
       ui.ambientWhisper = null;
+      ui.endingError = null;
       ui.endingDismissed = false;
     }
   } finally {
@@ -3159,6 +3181,7 @@ async function uiResetGame() {
   if (ui.resettingBusy) return;
   sfx('page');
   ui.resettingBusy = true;
+  ui.endingError = null;
   render(true);
   let resetOk = false;
   try {
@@ -3166,6 +3189,7 @@ async function uiResetGame() {
     if (!res || !res.ok) {
       const msg = (res && res.error) || T('errResetFailed');
       ui.ambientWhisper = msg;
+      ui.endingError = msg;
       if (ui.notebookOpen) {
         ui.notesMsg = { kind: 'warn', text: msg };
       }
@@ -3179,7 +3203,7 @@ async function uiResetGame() {
     ui.activeActorId = null; ui.advLine = null; ui.notebookOpen = false;
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null; ui.inkedSegments = {};
     ui.fraudChecked = {}; ui.notesDraft = ''; ui.notesMsg = null;
-    ui.ambientWhisper = null; ui.toastRibbon = null;
+    ui.ambientWhisper = null; ui.toastRibbon = null; ui.endingError = null;
     ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     ui.closeConfirmOpen = false; ui.verdictBusy = false;
     ui.endingDismissed = false;
@@ -3187,6 +3211,7 @@ async function uiResetGame() {
   } catch (err) {
     const msg = (err && err.message) ? (T('errResetPrefix') + err.message) : T('errResetFailed');
     ui.ambientWhisper = msg;
+    ui.endingError = msg;
     if (ui.notebookOpen) {
       ui.notesMsg = { kind: 'warn', text: msg };
     }
@@ -3210,6 +3235,7 @@ async function uiAdvanceNight() {
   ui.notebookOpen = false;
   ui.toastRibbon = null;
   ui.ambientWhisper = null;
+  ui.endingError = null;
   ui.slotA = null; ui.slotB = null;
   ui.showdownFeedback = null;
   if (res.deadline_expired) {
@@ -3230,7 +3256,9 @@ async function uiAdvanceNight() {
 function uiToggleXray() {
   sfx('tick');
   ui.xrayOpen = !ui.xrayOpen;
+  if (ui.xrayOpen && ui.activeActorId) ui.xrayActor = ui.activeActorId;
   render(true);
+  if (activeMagSync) requestAnimationFrame(activeMagSync);
   if (ui.xrayOpen) refreshXray();
 }
 async function uiStakeout() {
@@ -3805,7 +3833,7 @@ function render(skipTypewriter) {
         '<div class="pr-kicker" style="color:var(--amber);">' + escHtml(T('verdictKicker')) + '</div>' +
         '<h2>' + escHtml(T('verdictTitle')) + '</h2>' +
         '<p>' + escHtml(T('verdictBody')) + '</p>' +
-        (ui.ambientWhisper ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.ambientWhisper) + '</div>' : '') +
+        (ui.endingError ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.endingError) + '</div>' : '') +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           '<button type="button" class="pr-btn" ' + (ui.verdictBusy ? 'disabled' : '') + ' onclick="uiSubmitFinalVerdict(\'law\')">' + escHtml(T('btnVerdictLaw')) + '</button>' +
           '<button type="button" class="pr-btn" style="background:#1c1917;border:1px solid #d49b4b;color:#f6d99a;" ' + (ui.verdictBusy ? 'disabled' : '') + ' onclick="uiSubmitFinalVerdict(\'mercy_blackpen\')">' + escHtml(T('btnVerdictMercy')) + '</button>' +
@@ -3834,7 +3862,7 @@ function render(skipTypewriter) {
         modalLangBar +
         '<div class="pr-kicker" style="color:' + (isDanger ? '#ff897d' : 'var(--amber)') + ';">' + escHtml(endKicker) + '</div>' +
         '<h2>' + escHtml(det.title) + '</h2><p>' + escHtml(det.summary) + '</p>' +
-        (ui.ambientWhisper ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.ambientWhisper) + '</div>' : '') +
+        (ui.endingError ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.endingError) + '</div>' : '') +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           (gs.snapshots && gs.snapshots.length ? '<button type="button" class="pr-btn" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollbackSnap')) + '</button>' : '') +
           '<button type="button" class="pr-btn" ' + (ui.resettingBusy ? 'disabled' : '') + ' onclick="uiResetGame()">' + escHtml(T('btnResetGame')) + '</button>' +
@@ -3871,8 +3899,10 @@ function render(skipTypewriter) {
   const hhmm = (gs.clock_iso || '').slice(11, 16) || '23:15';
   const maxD = gs.max_days || 5;
   const tbSubEl = document.getElementById('tbSub');
-  tbSubEl.textContent = T('dayPrefix')(gs.day || 1, maxD, gs.day_date) + hhmm;
-  tbSubEl.classList.toggle('urgent', (gs.day || 1) >= maxD);
+  tbSubEl.textContent = gs.deadline_expired
+    ? (T('day6DeadlineDate') + hhmm)
+    : (T('dayPrefix')(gs.day || 1, maxD, gs.day_date) + hhmm);
+  tbSubEl.classList.toggle('urgent', (gs.day || 1) >= maxD || Boolean(gs.deadline_expired));
 
   const unlockedSet = new Set(gs.unlocked_rooms || Object.keys(ROOM_META));
   document.getElementById('roomTabs').innerHTML = Object.keys(ROOM_META).map(function(rid) {
@@ -3921,6 +3951,7 @@ function render(skipTypewriter) {
   stageRoot.classList.toggle('dimmed', inModal && !ui.uiHidden);
   stageRoot.classList.toggle('low-trust-tension', bandKey === 'danger');
   stageRoot.classList.toggle('guide-open', Boolean(ui.guideExpanded && !inModal));
+  stageRoot.classList.toggle('xray-open', Boolean(ui.xrayOpen));
   const stageBg = document.getElementById('stageBg');
   if (stageBg.getAttribute('data-room') !== gs.player_room) {
     stageBg.setAttribute('data-room', gs.player_room);
@@ -4324,9 +4355,10 @@ function render(skipTypewriter) {
         (sealedList.length
           ? sealedList.map(function(aid) {
               const prev = gs.redaction_previews && gs.redaction_previews[aid];
-              const rawSpan = (prev && prev.spans && prev.spans[0]) || T('sealedSpanFallback');
-              const prettySpan = escHtml(rawSpan).replace(/\[REDACTED\]/g, '<span style="background:#141312;color:#141312;padding:0 5px;">████████</span>');
-              return '<div class="ledger-actor-block"><div class="ledger-actor-title">' + escHtml(gs.actors_meta[aid].name) + escHtml(T('sealedVaultSuffix')) + '</div><div style="font-family:var(--font-serif);font-size:13.5px;line-height:1.8;">' + prettySpan + '</div></div>';
+              const rawSpan = ((prev && prev.spans && prev.spans[0]) || T('sealedSpanFallback'))
+                .replace(/，\s+/g, '，').replace(/[，,、]+$/, '。');
+              const prettySpan = escHtml(rawSpan).replace(/\[REDACTED\]/g, '<span style="background:#141312;color:#141312;padding:0 5px;">████ ████</span>');
+              return '<div class="ledger-actor-block"><div class="ledger-actor-title">' + escHtml(gs.actors_meta[aid].name) + escHtml(T('sealedVaultSuffix')) + '</div><div style="font-family:var(--font-serif);font-size:13.5px;line-height:1.8;overflow-wrap:anywhere;">' + prettySpan + '</div></div>';
             }).join('')
           : '<div class="paper-msg">' + escHtml(T('noSealsYet')) + '</div>') +
         fraudHtml;
@@ -4393,8 +4425,9 @@ function render(skipTypewriter) {
     lastRenderedNbSpread = null;
   }
 
-  // Layer 4: Live MR-Mem X-Ray Drawer (docks side-by-side even while Folio is open)
+  // Layer 4: Live MR-Mem X-Ray Drawer (docks side-by-side even while Folio/Closeup is open)
   nbLayer.classList.toggle('with-xray', ui.xrayOpen);
+  cuLayer.classList.toggle('with-xray', ui.xrayOpen);
   document.getElementById('btnXray').classList.toggle('active', ui.xrayOpen);
   const xr = document.getElementById('xrayDrawer');
   xr.classList.toggle('open', ui.xrayOpen);
