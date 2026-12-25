@@ -1,15 +1,15 @@
 [中文](./README.zh-CN.md) | **English** | [llms.txt](./llms.txt)
 
-# Greystone Manor (`v0.3.1`) — `Mind-Runtime` (`MR`) + `MR-Mem` Cognitive Game Harness
+# Greystone Manor (`v0.4.0`) — `Mind-Runtime` (`MR`) + `MR-Mem` Cognitive Game Harness
 
-**A playable local detective mystery where 6 suspects share zero global context — every alibi, lie, belief revision, permanent black-pen redaction, affect shift, ADR-0031 expressive posture, and witness-deferred covert intent runs live in-process on real [`MR-Mem`](https://github.com/Jasonatafricanow/MR-Mem) + [`Mind-Runtime`](https://github.com/Jasonatafricanow/Mind-Runtime) primitives across a full 5-day blizzard siege.**
+**A playable local detective mystery where 6 suspects share zero global context — every alibi, fall-guy misbelief, belief revision, permanent black-pen redaction, affect shift, ADR-0031 expressive posture, and witness-deferred covert intent runs live in-process on real [`MR-Mem`](https://github.com/Jasonatafricanow/MR-Mem) + [`Mind-Runtime`](https://github.com/Jasonatafricanow/Mind-Runtime) primitives across a 3-layer Agatha Christie mystery and 5-day blizzard siege.**
 
 ### Live Demo (`forgets` + `[REDACTED]` + `as_of` Time-Travel)
 
 ![Live Demo: Censor Black-Pen Redaction -> Wax Seal -> MR-Mem forgets & as_of Time-Travel](./docs/screenshots/en_demo_redaction_xray.gif)
 *17s live capture: blacking out Marcus's private clause with the Censor Pen → stamping the wax seal → dashed gray `forgets` edges and `[REDACTED]` tombstones appearing live in `greystone_v3::marcus` → scrubbing the `as_of` timeline (`N8–N10` vanish with zero future leakage while `N5` stays permanently `[REDACTED]`).*
 
-### Live Dual-Tab `MR` Affect & Intent Monitor (`v0.3.1`)
+### Live Dual-Tab `MR` Affect & Intent Monitor (`v0.4.0`)
 
 ![Dual-Tab X-Ray: Mind-Runtime Affect, Homeostasis H6, and Intent Lifecycle](./docs/screenshots/en_mr_xray.jpg)
 *Live `MR Affect & Intents` drawer (`greystone_marcus`): probing Marcus in the parlor triggers `tamper_cloakroom_trunk`, deferred while Lyndon watches (`candidate → deferred(witness_present)`), then automatically woken by `ON_CONTEXT_CHANGE` when Lyndon moves to the cellar (`deferred → candidate → allowed → completed(tamper_a_prime_executed)`).*
@@ -24,9 +24,9 @@
 
 ## Why This Demo Exists (Prompt Roleplay vs. Memory + Mind Runtime)
 
-Most "AI detective games" stuff the whole case into one system prompt and hope the model stays consistent. **Greystone Manor (`v0.3.1`)** mounts two read-only local runtimes directly in-process — **`MR-Mem` (`TenantTrueSpanPool`, `v0.4.6+`)** for epistemic memory and **`Mind-Runtime` (`MR-Core`)** for step-driven affect, ADR-0031 surface projection, historical patterns, longitudinal reappraisal, homeostasis, and reconsiderable intents — under a deterministic **`ActionArbiter`**:
+Most "AI detective games" stuff the whole case into one system prompt and hope the model stays consistent. **Greystone Manor (`v0.4.0`)** mounts two read-only local runtimes directly in-process — **`MR-Mem` (`TenantTrueSpanPool`, `v0.4.6+`)** for epistemic memory and **`Mind-Runtime` (`MR-Core`)** for step-driven affect, ADR-0031 surface projection, historical patterns, longitudinal reappraisal, homeostasis, and reconsiderable intents — under a deterministic **`ActionArbiter`**:
 
-| Fragile Prompt-Only AI Roleplay | Greystone Manor `v0.3.1` (`MR` + `MR-Mem`) | Observable Proof |
+| Fragile Prompt-Only AI Roleplay | Greystone Manor `v0.4.0` (`MR` + `MR-Mem`) | Observable Proof |
 | :--- | :--- | :--- |
 | **NPCs leak clues they never witnessed** | **6 physically isolated SQLite tenant shards** (`per_user`) + isolated Suspect Subagent Dual-API (`GET /api/actor/<id>/context` & `POST /api/actor/<id>/submit-turn`). | Switch all 6 shards in `X-Ray → MR-Mem Shards`; `0` cross-shard leaks in 1+6 LLM playtest |
 | **Sweet-talk easily cracks suspects** | **`SalienceThresholdPolicy` (`H6`)**: unbacked flattery yields only `FAST_ONLY`/`REJECT` and never mutates slow `player_trust`. | `CHECK 03` (60 unbacked flattery turns → `0` slow mutations) |
@@ -35,7 +35,7 @@ Most "AI detective games" stuff the whole case into one system prompt and hope t
 | **"Forgetting" is easily bypassed** | **Irreversible `forgets` + `[REDACTED]`**: drops erased terms to `0` literal hits even under `as_of`, and breaks blackmail coercion (`leverage_redacted_refused`). | Dual-probe check on `/api/redact-deal` + `CHECK 05` |
 | **Actions are scripted by fixed timers** | **Reconsiderable `IntentEngine` + `ActionArbiter`**: presence defers covert tamper (`DEFERRED`), room exit wakes (`ON_CONTEXT_CHANGE`), **Stakeout (`+5m`)** catches culprits red-handed (`CAUGHT_IN_THE_ACT`), and overnight `night_actions` audit into persisted `arbiter_log` (`phase: "night_transition"`, `negatives_burnt_cause`). | `X-Ray → MR Affect & Intents`; `V03-CHECK 04`, `09`, `11`, `13` |
 | **Overnight twists are static text** | **Real `MR-Mem sleep_prepare(DREAM)` Stretch synthesis** incorporates live Day-1 whispers/tampers into dawn epiphanies, plus **Epistemic Relay** & unseen-room `NPC ↔ NPC` simulation. | `V03-CHECK 05`, `06`, `07` |
-| **Requires paid cloud APIs** | **100% local (`paid_api: forbidden`)**, `< 40ms` offline turn parity, optional `127.0.0.1` Ollama/LM Studio or external subagent runner with `ExpressionGuard` era-leak enforcement. | Standalone ZIP + **38** automated checks (`16` v3 + `9` v0.2 + `13` v0.3.1) |
+| **Requires paid cloud APIs** | **100% local (`paid_api: forbidden`)**, `< 40ms` offline turn parity, optional `127.0.0.1` Ollama/LM Studio or external subagent runner with `ExpressionGuard` era-leak enforcement. | Standalone ZIP + **46** automated checks (`16` v3 + `9` v0.2 + `13` v0.3.1 + `8` v0.4) |
 
 ---
 
@@ -43,7 +43,7 @@ Most "AI detective games" stuff the whole case into one system prompt and hope t
 
 ### Option A — Standalone Release Bundle (Fastest, Zero Extra Clones)
 
-Requires **Python `3.12+`** (upstream `Mind-Runtime` uses PEP 695 `type ... =` syntax). Download `Greystone-Manor-v0.3.1-standalone.zip` from [GitHub Releases](https://github.com/Jasonatafricanow/Greystone-Manor/releases) (bundles read-only `vendor/MR-Mem` + `vendor/Mind-Runtime`), unzip, and start:
+Requires **Python `3.12+`** (upstream `Mind-Runtime` uses PEP 695 `type ... =` syntax). Download `Greystone-Manor-v0.4.0-standalone.zip` from [GitHub Releases](https://github.com/Jasonatafricanow/Greystone-Manor/releases) (bundles read-only `vendor/MR-Mem` + `vendor/Mind-Runtime`), unzip, and start:
 
 ```bash
 pip install -r requirements.txt
@@ -55,7 +55,7 @@ bash v5_webapp/start_v5_game.sh
 
 Open `http://127.0.0.1:8765/?lang=en` (English) or `http://127.0.0.1:8765` (Chinese) — switch languages live anytime without losing progress. *(If a corporate browser policy blocks `127.0.0.1`/`localhost`, pass `--host 127.0.0.2`.)*
 
-### Option B — Run From Source & Run All Three Regression Suites
+### Option B — Run From Source & Run All Four Regression Suites
 
 Requires **Python `3.12+`**, `numpy>=1.26,<3`, and read-only local checkouts of [MR-Mem](https://github.com/Jasonatafricanow/MR-Mem) and [Mind-Runtime](https://github.com/Jasonatafricanow/Mind-Runtime):
 
@@ -68,8 +68,9 @@ pip install -r requirements.txt
 
 python3.12 v5_webapp/server.py --host 127.0.0.1 --port 8765   # auto-detects ../MR-Mem & ../Mind-Runtime
 python3.12 engine/self_test_v3_all_branches.py                # 16 real MR-Mem branch & rollback checks
-python3.12 engine/test_v02_mr_agency.py                       # 9 real MR + MR-Mem adversarial invariant checks
+python3.12 engine/test_v02_mr_agency.py                       # 9 real MR + MR-Mem adversarial invariant checks (24/24 3-act hypercube)
 python3.12 engine/test_v03_deep_cognition.py                  # 13 v0.3.1 deep MR/MR-Mem, 5-day loop & subagent checks
+python3.12 engine/test_v04_plan_b_agatha.py                   # 8 v0.4.0 3-layer fall-guy mystery & Poirot dual-ending checks
 ```
 
 ---
@@ -82,10 +83,10 @@ python3.12 engine/test_v03_deep_cognition.py                  # 13 v0.3.1 deep M
 
 ---
 
-## Honest Scope (`v0.3.1`) & Documentation
+## Honest Scope (`v0.4.0`) & Documentation
 
 - **Local LLM Mode (`127.0.0.1` only)**: Optional Ollama / LM Studio endpoints power free-form dialogue (guarded by `DeterministicExpressionGuardChain`), ambiguity-gated `AppraisalPath.LLM` (validated against `trusted_evidence_pool` via upstream `SemanticAppraisalProducer` with 0-retry downgrade to `TYPED_MAPPING` on hallucinated SB refs), and optional covert-intent message articulation.
-- **Solvability & Embeddings**: Hard solvability across Act 1 & Act 2 is structurally decoupled into a Pure-Forensic Solvability Kernel + `A -> A'` conservation (verified `24/24` across `BehavioralDisposition` hypercube corners & perturbations). Default startup uses zero-download `local-ngram-512` (pass `--bge-dir` for ONNX BGE embeddings).
+- **Solvability & Embeddings**: Hard solvability across Act 1, Act 2, and Act 3 is structurally decoupled into a Pure-Forensic Solvability Kernel + `A -> A'` conservation (verified `24/24` across `BehavioralDisposition` hypercube corners & perturbations). Default startup uses zero-download `local-ngram-512` (pass `--bge-dir` for ONNX BGE embeddings).
 
 | Document | Contents |
 | :--- | :--- |

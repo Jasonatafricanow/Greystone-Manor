@@ -14,7 +14,7 @@ if [ -z "${PY_BIN}" ]; then
   done
 fi
 if [ -z "${PY_BIN}" ]; then
-  echo "[Greystone Manor v0.3.1] Error: Python 3.12+ is required (upstream Mind-Runtime uses PEP 695 type syntax)." >&2
+  echo "[Greystone Manor v0.4.0] Error: Python 3.12+ is required (upstream Mind-Runtime uses PEP 695 type syntax)." >&2
   exit 1
 fi
 
