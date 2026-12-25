@@ -201,12 +201,13 @@ def check_07_real_mrmem_sleep_stretch_epiphany(tmp_root: Path) -> None:
         eng.inspect("cu_clock", "glass_face", "side_light_check")
         eng.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
         eng.move_player("parlor")
+        eng.talk("clara", "书房茶杯查出苦杏仁白粉，21:40 你到底听见了什么？")
         eng.talk("marcus", "衣帽间画箱里的氰化钾瓶签是怎么回事？")
         eng.move_player("study")  # Marcus burns label -> Clara witnesses & logs 目击毁证 SB
 
         adj = eng.adjudicate_stage(
             "act1",
-            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_TEA_DRY_RIM_KCN", "C_VICTOR_2230"]],
+            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_CLARA_2140_BITTER", "C_VICTOR_2230"]],
             accused="victor",
         )
         assert adj["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED"
@@ -281,15 +282,18 @@ def check_08_five_day_loop_two_way_entropy_and_ddl(tmp_root: Path) -> None:
         eng2.inspect("cu_clock", "glass_face", "side_light_check")
         eng2.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
         assert eng2.advance_night()["day"] == 2  # Day 2 before detaining Victor
+        eng2.move_player("study")
+        vial_r = eng2.inspect("cu_vent_vial", "louver_duct", "cotton_tweezers_extract")
+        assert vial_r["ok"] and "C_VIAL_ODORLESS_ACONITE" in eng2.ws["notebook_claims"]
         adj1 = eng2.adjudicate_stage(
             "act1",
-            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_TEA_DRY_RIM_KCN", "C_VICTOR_2230"]],
+            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_VIAL_ODORLESS_ACONITE", "C_CLOCK_SMASH"]],
             accused="victor",
         )
         assert adj1["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED"
         d3 = eng2.advance_night()
-        assert d3["ok"] and d3["day"] == 3 and d3["thorns_roar_fired_tonight"] is True  # Dynamic roar on Day 2->3!
-        assert "C_VICTOR_0315_ACONITE_ROAR" in eng2.ws["notebook_claims"]
+        assert d3["ok"] and d3["day"] == 3 and d3["thorns_roar_fired_tonight"] is True  # Dynamic fall-guy night on Day 2->3!
+        assert "C_VICTOR_FALLGUY_CONFESSION" in eng2.ws["notebook_claims"]
         assert eng2.advance_night()["day"] == 4
         assert eng2.advance_night()["day"] == 5
         d6 = eng2.advance_night()
@@ -543,12 +547,14 @@ def check_13_v031_audit_ambient_and_validation(tmp_root: Path) -> None:
         assert not bad2["ok"] and bad2.get("code") == "INVALID_NIGHT_ACTIONS"
 
         # 13D: Detain Victor, then run advance_night with dict/nested night_actions (Marcus burns camera_negatives, Clara tips off)
+        eng.talk("oliver", "今晚书房的热茶是谁来厨房端走的？")
+        assert "C_OLIVER_HAMMER" in eng.ws["notebook_claims"]
         eng.move_player("study")
         eng.inspect("cu_clock", "glass_face", "side_light_check")
         eng.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
         a1 = eng.adjudicate_stage(
             "act1",
-            [["C_VICTOR_2230", "C_CLOCK_SMASH"], ["C_VICTOR_2230", "C_TEA_DRY_RIM_KCN"]],
+            [["C_VICTOR_2230", "C_CLOCK_SMASH"], ["C_OLIVER_HAMMER", "C_CLOCK_SMASH"]],
             accused="victor",
         )
         assert a1["ok"] and a1["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED"

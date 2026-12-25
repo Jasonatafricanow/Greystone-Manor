@@ -46,7 +46,14 @@ TRUST_BAND_EN: dict[str, str] = {
 
 ACTOR_MOOD_EN: dict[str, str] = {
     "已伏法认罪": "Confessed",
+    "顶罪崩盘": "Fall-Guy Shattered",
+    "冷笑顶罪中": "Claiming Full Blame",
     "二楼偏室看押中": "Held Upstairs",
+    "已放下总匙": "Keys Laid Down",
+    "静待裁决": "Awaiting Verdict",
+    "波澜不惊": "Eerily Calm",
+    "惊骇吐实": "Shaken Witness",
+    "惊觉暗扣真相": "Catch Realized",
     "神色镇定": "Composed",
     "已由巴顿收押": "In Barton's Custody",
     "已签保密笔录": "Sealed Testimony",
@@ -276,12 +283,19 @@ CLEAN_CLAIM_DISPLAY_EN: dict[str, dict[str, str]] = {
         "time_window": "03:15 AM",
         "text": "Confronted with hard proof, Oliver breaks down: at 03:15 Marcus coerced him with £300 and his gambling debts to feign amnesia, and Oliver saw him toss a film canister into the conservatory stove.",
     },
-    "C_VICTOR_0315_ACONITE_ROAR": {
-        "title": "Thorne's 03:15 Outburst: Odorless Aconite Only",
+    "C_VICTOR_FALLGUY_CONFESSION": {
+        "title": "Thorne's Suspect Confession: Claims Both Poisons",
         "kind": "Testimony",
-        "source": "Upstairs Detention Room",
-        "time_window": "03:15 AM",
-        "text": "Locked under guard, Thorne roars through the door: 'I gave Arthur odorless aconite! That bitter-almond powder on the cup rim wasn't mine—someone else finished him after ten!'",
+        "source": "03:15 Detention Statement",
+        "time_window": "Day 2 03:15",
+        "text": "Instead of protesting in custody, Thorne coolly signs a full confession claiming the tea, the clock, AND the bitter-almond cyanide—urging Barton to seal the case immediately, contradicting his strict odorless-aconite habit.",
+    },
+    "C_VICTOR_0315_ACONITE_ROAR": {
+        "title": "Thorne Retracts Fall-Guy Plea: Odorless Aconite Only",
+        "kind": "Testimony",
+        "source": "Detention Retraction",
+        "time_window": "Detention",
+        "text": "Learning Evelyn never left the bridge table and her trunk was rifled, Thorne turns pale and retracts his cover-up plea: he thought Evelyn finished Arthur for Helena—he swears he used only odorless aconite and someone else struck after ten!",
     },
     "C_GRACE_HELENA_ACONITE": {
         "title": "Grace: Helena's Aconite Bowl & 21:49 Hidden Vial",
@@ -316,7 +330,42 @@ CLEAN_CLAIM_DISPLAY_EN: dict[str, dict[str, str]] = {
         "kind": "Proof",
         "source": "Mine Ledger Audit",
         "time_window": "5 Years Ago",
-        "text": "Five years ago Thorne silenced Thomas underground with morphine and backdated thirteen autopsies, while Marcus packaged them in the Trinity Bank claim that trapped Mentor Ward into signing.",
+        "text": "Five years ago Arthur ordered the shaft sealed for insurance fraud, Thorne silenced Thomas with morphine and backdated thirteen autopsies, and Marcus packaged them in the Trinity Bank claim that trapped Mentor Ward.",
+    },
+    "C_MARCUS_2208_STILL_ALIVE": {
+        "title": "Marcus's Desperate Plea: Arthur Alive at 22:08, No Almonds",
+        "kind": "Testimony",
+        "source": "Marcus's Custody Confession",
+        "time_window": "22:02–22:08",
+        "text": "Broken in custody, Marcus admits stealing the new will addendum at 22:02 and burning the film canister—yet swears he never committed murder: at 22:08 Arthur was still breathing faintly with zero almond odor in the study!",
+    },
+    "C_OLIVER_2215_GRACE_STAIRS": {
+        "title": "Oliver's Stairs Sighting: Marcus Down 22:08, Grace Up 22:15",
+        "kind": "Witness",
+        "source": "Oliver's Recall",
+        "time_window": "22:08 & 22:15",
+        "text": "Shaken by Marcus's 22:08 confession, Oliver recalls seeing Marcus hurry downstairs at 22:08—and after bringing Lyndon hot water at 22:10, seeing Housekeeper Grace carry her kerosene lamp quietly upstairs at 22:15!",
+    },
+    "C_LAMP_CYANIDE_MICROTRACE": {
+        "title": "Miner Tag #13 Deep Exam: Cyanide Crystals & Walnut Nick",
+        "kind": "Evidence",
+        "source": "Tag #13 Re-Examination",
+        "time_window": "22:15 Trace",
+        "text": "Deep inside the clasp groove of brass Miner Tag #13 cling undissolved silver-plate cyanide micro-crystals with a faint almond whiff, plus a fresh dark-walnut desk nick along its lower rim—proving it entered the study at 22:15.",
+    },
+    "C_GRACE_TRUNK_ACCESS": {
+        "title": "Trunk Catch Audit: Only Grace Knew the Hidden Inner Clasp",
+        "kind": "Proof",
+        "source": "Trunk & Evelyn Audit",
+        "time_window": "19:30",
+        "text": "The outer wire scratches were theater—the hidden inner velvet spring catch holding the cyanide bottle is unmarred. Apart from Evelyn, only Housekeeper Grace, who tended the cloakroom daily, knew how to release it cleanly.",
+    },
+    "C_GRACE_2215_EXECUTION": {
+        "title": "Grace's Calm Admission: 22:15 Execution with Miner Tag #13",
+        "kind": "Testimony",
+        "source": "Grace's Confession",
+        "time_window": "22:15",
+        "text": "Laying down the manor master keys, Grace admits finding Arthur still breathing at 22:15, holding up brother Thomas's Miner Tag #13 before his eyes, and administering the cyanide finish to bring down all three culprits of five years ago.",
     },
 }
 
@@ -576,6 +625,11 @@ FORENSICS_EN: dict[str, dict[str, Any]] = {
                     "AP": "The cyanide bottle's label has been hastily scraped clean! Yet from the hearth ash you lift half a charred gilt 'Salem Gallery · Silver-Plate Cyanide' label scrap—and snagged in the pried clasp is a dark cashmere coat fiber dusted with silver salt.",
                 },
             },
+            "audit_hidden_catch": {
+                "label": "Inspect the hidden inner velvet spring catch and wear direction inside the reagent bay",
+                "title": "Act 3 Breakthrough · Only the Housekeeper Knew the Hidden Catch",
+                "observation": "The outer wire scratches were sheer theater—the concealed inner velvet spring catch locking the cyanide bottle bears zero jimmy marks. Apart from Evelyn, only Housekeeper Grace, who tended the cloakroom daily, knew how to press it open silently.",
+            },
             "m_trunk_pry": {
                 "label": "Force the brass trunk clasp wider with a letter opener to rummage inside",
                 "title": "Heavy-Handed Search · Marred Clasp Marks (-7% Trust)",
@@ -617,6 +671,11 @@ FORENSICS_EN: dict[str, dict[str, Any]] = {
                 "label": "Cradle the brass tag's rim through a clean cotton cloth and check both faces by candlelight",
                 "title": "Evidence Logged · Miner Tag #13 Dying Inscription",
                 "observation": "Scratched with an iron nail on the reverse of the brass tag are Thomas's dying words: 'Seepage note held back · Air pocket alive · Doctor came down.' Five years ago was no accident.",
+            },
+            "deep_clasp_crystal_check": {
+                "label": "Probe the brass tag's clasp groove and lower edge under the lens with brass tweezers",
+                "title": "Act 3 Breakthrough · Cyanide Micro-Crystals & Walnut Desk Nick",
+                "observation": "Fine undissolved white crystals cling inside the top clasp groove—carrying a faint whiff of silver-plate potassium cyanide—while a fresh dark-walnut desk nick scores the lower brass rim. At 22:15 someone carried Miner Tag #13 into the study and held it before the dying master's eyes!",
             },
             "rip_black_cloth_open": {
                 "label": "Yank off the black mourning ribbon and pocket the brass tag",
@@ -791,13 +850,25 @@ FORENSICS_EN: dict[str, dict[str, Any]] = {
 }
 
 BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
+    "victor_act3_done": (
+        "...Grace?! So that's how Evelyn's gallery cyanide reached the cup... Five years of blood debts for Helena and Thomas, and she used even me as the fuse!",
+        "His gold spectacles slip into his palm, face drained to ash",
+    ),
+    "victor_fallguy_cracked": (
+        "...What?! Evelyn never left the bridge table between 21:55 and 23:05, and someone rifled her trunk?! Damnation! I owed Helena a life—I thought her daughter delivered the final blow and took the blame for her! I used only odorless aconite; someone else entered after ten!",
+        "All color leaves his face behind the grate as his smug smirk shatters and his fingers claw the wood",
+    ),
+    "victor_fallguy_hold": (
+        "Haven't I already signed a full confession, Mr. Moore? The tea, the clock, and the bitter-almond cyanide on the rim—all mine. The case is tidy; tell Deputy Barton to close the dossier and stop tormenting innocent people.",
+        "Smirking coldly through the detention door, a strange resolve hiding behind his eyes",
+    ),
     "victor_d2_done": (
-        "...Enough, Mr. Moore. Barton's revolver is right outside that door. The morphine five years ago, the Christmas Eve barograph, the aconite and the clock—I admit my share. But whoever entered after ten with cyanide was NOT me!",
-        "His gold-rimmed spectacles slip onto the walnut desk, face ash-gray",
+        "...Marcus swears Arthur was still alive at 22:08 with zero almond scent?! Mr. Moore, I used odorless aconite, Marcus never touched cyanide, and three of us were at bridge—who else held a key to that study after 22:08?!",
+        "His gold spectacles slip down his nose, genuine chill widening his pupils for the first time",
     ),
     "victor_detained": (
-        "Stop pinning that bitter-almond powder on me! I use only odorless aconite—go pull my dark amber vial out of the corridor dispensary louvers yourself! Someone else entered after ten; watch Marcus, who holds a spare key to the study!",
-        "Hissing coldly through the detention room grate, venom gleaming in his eyes",
+        "Now that I know Evelyn is innocent, I'll hang for nobody else's murder! I use only odorless aconite—pull my dark amber vial out of the corridor dispensary vent and find who really entered after ten!",
+        "Hissing coldly through the detention grate, venom gleaming in his eyes",
     ),
     "victor_almond": (
         "...Bitter almonds? Quite an imaginative nose for a notary. A dying hearth cools tea fast enough; at 22:30, when the clock stopped, I was downstairs playing bridge with the ladies. Excuse me—I should see to Miss Evelyn.",
@@ -820,8 +891,8 @@ BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
         "Adjusting his gold spectacles with an impenetrable expression",
     ),
     "marcus_broken": (
-        "...Damn you, Moore! When I slipped in at 22:02 for the will, the old man opened his eyes and knew me! I merely borrowed that rigged clock and finished him with cyanide from the paint trunk... Yes, I packaged the backdated files five years ago too!",
-        "His tortoiseshell glasses slide down his nose as he slumps beneath Deputy Barton's watchful gaze",
+        "...Fine, I admit it all! I photographed the will at 16:30, slipped in at 22:02 for the addendum, burned the canister, and packaged the backdated autopsies five years ago! But I'm too greedy to risk the gallows—at 22:08 Arthur was STILL breathing and there was NO almond smell! You caught the wrong killer!",
+        "His tortoiseshell glasses slip down his nose as he shouts desperately under Deputy Barton's guard",
     ),
     "marcus_d1_redacted": (
         "Since our notary seal is duly executed, I naturally honor my word. My signed deposition states plainly that at 21:46 on the upstairs landing I heard study glass smashed head-on and the latch click shut. I trust it aids your inquiry.",
@@ -867,6 +938,10 @@ BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
         "Mr. Moore, I did take urgent papers upstairs before the card game, but Dr. Thorne met me coldly at the door... Too many ears in the parlor right now. Please examine the study first—if you find anything amiss, tell me.",
         "Hugging her leather shorthand folio tight, darting a nervous glance toward the stairs",
     ),
+    "evelyn_act3_catch": (
+        "Marcus never touched my cyanide?! ...Good Lord, Mr. Moore, check the hidden velvet spring catch inside my paint trunk! Those outer wire scratches were theater—apart from me, only Housekeeper Grace, who tends my cloakroom daily, knew how to press it open!",
+        "Every drop of color drains from her face as she stares toward the cellar steps in disbelief",
+    ),
     "evelyn_l1_d2": (
         "Marcus dares claim he saw me on the stairs at 22:03?! The bridge score sheet proves I never left the parlor table between 21:55 and 23:05! And five years ago my mother Helena complained Thorne's aconite tonic burned her throat the very same way!",
         "Eyes flashing cold fire as she slaps the bridge score sheet against the mahogany table",
@@ -886,6 +961,10 @@ BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
     "evelyn_d1_default": (
         "Yes, I argued with Arthur before dinner over my gallery note, and yes, my cloakroom trunk holds restoration chemicals—yet after dinner I never left the card table! Clara, meanwhile, sat strangely mute all evening; who knows what she was hiding?",
         "Tracing the crystal rim aloofly, cutting a cool sideways look toward Clara",
+    ),
+    "oliver_act3_stairs": (
+        "G-Good heavens! Marcus truly came down at 22:08?! I passed the stairs with my kettle right as he hurried down—and coming back from bringing you hot water at 22:10, at 22:15 I saw Mistress Grace walking quietly upstairs toward the study with her kerosene lamp!",
+        "Going sheet-white, dropping his towel as his voice drops to a trembling whisper",
     ),
     "oliver_d2_trackB": (
         "M-Mr. Moore... I had too much to drink last night! Promissory note at the Old Oak? Mr. Marcus? I swear I never saw any such thing—my head's a fog! Please stop hounding a poor cook!",
@@ -927,6 +1006,18 @@ BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
         "I've given you the mine ledgers and what I saw in the study at 22:15. Deputy Barton guards the stairs—put your dossier in order before the snow swallows every trace, and don't let the schemers slip free.",
         "Tightening her grip on the kerosene lamp, stern and unwavering",
     ),
+    "grace_act3_exposed": (
+        "...Mr. Ward's protégé truly spared no guilty hand—not even mine. Five years ago Arthur ordered the shaft sealed over Thomas, forced Thorne to poison Helena, and Marcus backdated the file. At 22:15 I held up Tag #13 and settled their debt. Here are the master keys; write your verdict.",
+        "Unclipping the brass manor master keys and laying them calmly beside Miner Tag #13",
+    ),
+    "grace_act3_stand": (
+        "A cornered Salem Port solicitor will spin any lie to dodge the noose. With five years of Black Pine blood debts finally answered, Mr. Moore, will you indict an old housekeeper over lantern light and a dead miner's tag? If you hold a closed chain, take it to Deputy Barton.",
+        "Her hand on the kerosene lamp never wavers as she meets Lyndon's gaze like cold iron",
+    ),
+    "grace_act3_calm": (
+        "Both Thorne and Marcus are under Deputy Barton's lock, and Arthur has met his reckoning—thirteen Black Pine souls and Mr. Ward's honor have waited five winters for this dawn. The storm will break soon, Mr. Moore; you may safely close your folio.",
+        "Smoothing her black apron, a quiet finality resting in her eyes",
+    ),
     "grace_d2_l2": (
         "Five years ago Thorne gave morphine underground and backdated autopsies while Marcus wrapped the Trinity Bank papers—and tonight the partners turned on each other! Barton's right outside; let no procedural loophole save Marcus!",
         "Face set like iron, fingers closed firmly over the manor master keys",
@@ -934,15 +1025,19 @@ BUILTIN_REPLIES_EN: dict[str, tuple[str, str]] = {
 }
 
 PRESS_DRAMATIC_EN: dict[tuple[str, str], str] = {
+    ("victor", "L0"): "Color drains from Thorne's face as Evelyn's parlor alibi and rifled trunk shatter his assumption! He retracts his fall-guy confession on the spot, swearing he used only odorless aconite and someone else delivered the cyanide after ten!",
     ("clara", "L0"): "Clara steadies her breathing and gives up the truth: at 21:40 she heard Arthur complain only that Thorne's hot tea was 'throat-searingly bitter'—with zero almond scent—and hands over the customs dispatch.",
     ("evelyn", "L0"): "Evelyn clears her timing misjudgment of Clara and testifies: at 21:55, curved thick-glass slivers clung to Thorne's right cuff, with not a trace of bitter-almond odor!",
+    ("evelyn", "L1"): "Evelyn turns pale: if Marcus never touched her cyanide, the outer wire marks were a decoy—only Housekeeper Grace, who tended her cloakroom daily, knew how to press the hidden inner velvet catch!",
     ("oliver", "L0"): "Oliver admits Thorne took the hot tea and borrowed the brass walnut hammer at 21:30, though he remains tight-lipped about the cellar vent and Old Oak Tavern.",
     ("oliver", "L1"): "Oliver's resistance crumbles—he gives up the 21:45 cellar vent testimony and the Old Oak Syndicate £2,000 note (and on the clean track, confesses Marcus coerced him at 03:15 to feign amnesia!).",
+    ("oliver", "L2"): "Oliver gasps in horror: he saw Marcus hurry down the stairs at 22:08, and after bringing Lyndon hot water at 22:10, at 22:15 he saw Housekeeper Grace carrying her kerosene lamp quietly up toward the study!",
     ("grace", "L0"): "Grace concedes Helena's odorless aconite bowl five years ago and the white coat stuffing a vial into the dispensary vent at 21:49, while still holding back her final trump.",
-    ("grace", "L1"): "Grace places her full trust in Ward's protégé, handing over her 22:15 ahead-of-time clock testimony and the five-year-old backdated conspiracy!",
+    ("grace", "L1"): "Grace hands over her 22:15 ahead-of-time clock statement and the five-year-old backdated conspiracy—quietly concealing what really happened in that room at 22:15.",
+    ("grace", "L2"): "Grace's hand pauses on her kerosene lamp; she releases a slow breath, neither pleading nor lying further, awaiting your final dossier before Deputy Barton.",
     ("marcus", "L0"): "Marcus's face hardens, then twists into a cold counterattack: 'If cyanide entered separately, I saw Evelyn hurrying down the stairs at 22:03—the silver-plate cyanide came straight from her gallery trunk!'",
     ("marcus", "L1"): "The bridge score sheet shatters his frame-up on the spot! Pale-faced, Marcus retreats behind procedural immunity and demands direct proof tying him to the study.",
-    ("marcus", "L2"): "Marcus's composure collapses completely, confessing to finishing Arthur with cyanide at 22:04 under the rigged clock and packaging the backdated Trinity Bank dossier five years ago!",
+    ("marcus", "L2"): "Marcus collapses, confessing to stealing the will at 22:02, burning the canister, and packaging the backdated Trinity Bank files—yet swears desperately that at 22:08 Arthur was still alive with zero almond odor!",
 }
 
 NIGHT_EPIPHANIES_EN: dict[str, str] = {
@@ -955,38 +1050,45 @@ ENDINGS_EN: dict[str, tuple[str, str]] = {
     "END_04_BACKFIRE_PRISONER": (
         "Ending IV · Deputy Barton's Suspension Order",
         "The blizzard still seals the peak, yet distrust inside the hall overtook due process first.\n\n"
-        "Grim-faced, Federal Escort Deputy Barton confiscates your brass notary seal, formally suspends your investigative authority, and confines you to the west parlor until the Day 6 steam snowplow clears the pass for the circuit court. The study clock stays frozen at 22:30 while the true hand quietly erases the last trace in the snow.",
+        "Grim-faced, Federal Escort Deputy Barton confiscates your brass notary seal, formally suspends your investigative authority, and confines you to the west parlor until the Day 6 steam snowplow clears the pass. The study clock stays frozen at 22:30 while every layer of the truth sinks back beneath the snow.",
     ),
-    "END_01_FLAWLESS_DUAL_CLEAR": (
-        "Ending I · Unstained Ledger, Dual Reckoning (Flawless True Ending)",
-        "Across the entire blizzard siege, you never struck a single black censor bar, shattering every lie through spotless due process.\n\n"
-        "With Deputy Barton's revolver trained on a grey-faced Marcus and Thorne locked side by side upstairs, the Day 6 steam snowplow finally sounds its whistle across the stone bridge. The two-stage relay—21:40 odorless aconite, 21:46 rigged clock, and 22:04 borrowed-clock cyanide—stands laid bare alongside Miner Tag #13 and the backdated Trinity Bank package.\n\n"
-        "Salem Port reopens the five-year-old docket, and Mentor Jonathan Ward's name is cleared at last.",
+    "END_01A_ABSOLUTE_LAW_CLEAR": (
+        "Ending I-A · Unstained Law, Threefold Truth (True Lawful Ending)",
+        "From Dr. Thorne's misplaced fall-guy confession, through Marcus's desperate 22:08 seven-minute gap, down to the cyanide micro-crystals inside brass Miner Tag #13—you refused every tidy half-truth and stripped the case to the bone.\n\n"
+        "In the stone cellar, Grace Moreau calmly sets the manor master keys beside her brother's relic: 'Mr. Ward's protégé truly spared no guilty hand—not even mine.'\n\n"
+        "When the Day 6 snowplow clears the bridge, Thorne, Marcus, and Grace all answer before the Salem Port circuit court. Black Pine Mine and Lady Helena's murder are reopened in full, vindicating Mentor Jonathan Ward under absolute due process.",
     ),
-    "END_01_LAWFUL_SHIELD_CLEAR": (
-        "Ending I · Lawful Shield, Dual Reckoning (True Ending)",
-        "You walked the razor's edge of a federal notary's oath: lawfully sealing an innocent witness's private blunder to secure vital testimony, while seeing straight through Marcus Vance's trap to conceal his 22:00–22:10 crime window.\n\n"
-        "Under an airtight chain of proof, Deputy Barton arrests both Thorne and Marcus—exposing the dual-poison relay from odorless aconite to dry-rim cyanide, down to the charred M.V.-19 lid in the conservatory stove.\n\n"
-        "When the blizzard clears on Day 6, the circuit court reopens the Black Pine disaster. Miner Tag #13 emerges from the dust, restoring Jonathan Ward's honor in full.",
+    "END_01A_BROKEN_SEAL_LAW": (
+        "Ending I-A · Through Snow and Seal, Full Justice (True Lawful Ending)",
+        "Despite the stark wax seals pressed into your folio along the way, you pierced every layer of deceit—from Thorne's misplaced fall-guy plea and Marcus's stolen will down to Grace Moreau's quiet 22:15 reckoning.\n\n"
+        "Grace sets down the brass master keys without complaint. On Day 6 the circuit court takes Thorne, Marcus, and Grace into custody; Black Pine Mine and Lady Helena's death are laid bare, clearing Mentor Jonathan Ward's name at last.",
     ),
-    "END_02_BROKEN_SEAL_RECKONING": (
-        "Ending II · Pierced Seal, Vindicated Name (Revocation True Ending)",
-        "The black wax seal you stamped on Night 1 nearly became the killer's iron shield—yet you refused to yield to procedural paralysis. Tracing the 03:15 wet Oxford tracks and charred M.V.-19 brass lid, you won Deputy Barton's judicial revocation warrant and tore open Marcus's hidden 22:00–22:10 gap before the room.\n\n"
-        "Both killers face the Salem Port circuit court once the snowplow clears the pass on Day 6. Though a stark crimson wax scar remains on your folio, neither the Black Pine conspiracy nor Mentor Ward's wrongful disgrace stays buried beneath the snow.",
+    "END_01B_BLIZZARD_MERCY_SEAL": (
+        "Ending I-B · Sealed in the Blizzard (Hidden Black-Pen Moral Ending)",
+        "You uncovered all three layers of Greystone Manor: Thorne's 21:40 odorless aconite and rigged clock, Marcus's 22:02 theft of the will, and Grace Moreau's quiet 22:15 execution with her brother's Miner Tag #13 to avenge Black Pine and Lady Helena.\n\n"
+        "Thorne and Marcus stand under armed arrest, the backdated Trinity Bank bundle and Miner Tag #13 clear Mentor Jonathan Ward's honor in Salem Port—and beside the guttering memorial candle, you open your folio and strike one final, irreversible bar of black notary ink across the 22:15 page.\n\n"
+        "When the Day 6 snowplow clears the bridge, Grace folds the black mourning cloth into her coat, meets Ward's protégé's eyes one last time, and walks quietly away into the white dawn.",
     ),
-    "END_02_DUAL_ARREST_NO_LAMP": (
-        "Ending II · Both Killers Arrested",
-        "Deputy Barton closes your notarized dossier and locks both Victor Thorne and Marcus Vance under armed guard.\n\n"
-        "The 21:40 odorless aconite tea and 22:04 dry-rim cyanide relay stand proven beyond doubt for the Salem Port circuit court. Yet down in the dim laundry alcove, one quiet relic from the Black Pine shaft five years ago still seems to await someone who will brush away its dust.",
+    "END_02_HALF_TRUTH_EXECUTIONER_WALKS": (
+        "Ending II · Mantis and Oriole Caught, Executioner Walks (Half-Truth Ending)",
+        "Deputy Barton closes your folio with five-year conspirators Thorne and Marcus both under lock; Black Pine's forged autopsies are exposed and Mentor Jonathan Ward's name is cleared.\n\n"
+        "From his holding cell Marcus still shouts that Arthur was breathing at 22:08 with no almond odor—yet no one pursues those missing seven minutes. As the Day 6 snowplow carries the two men down the pass, Housekeeper Grace quietly lifts brass Miner Tag #13 from its alcove, slips it into her pocket, and walks out alone into the morning snow.",
+    ),
+    "END_03A_FALSE_CLOSURE_FALLGUY": (
+        "Ending III-A · A Tidy Confession (Day 2 False Closure · Fall-Guy Trap)",
+        "Accepting Dr. Thorne's cool, all-inclusive confession, you sealed a seemingly airtight dossier for Deputy Barton. On Day 6 Thorne rode down to Salem Port with an inscrutable half-smile, as though every question had been answered.\n\n"
+        "[Seven Days Later · Urgent Wire from Salem Port Forensic Office]\n"
+        "'TOXICOLOGY ANOMALY: Thorne's kit and vent vial contain ONLY odorless aconite; Arthur Greystone's stomach holds pure silver-plate potassium cyanide administered after 22:00. Who was Dr. Thorne willing to mount the gallows to protect?'\n\n"
+        "(Tip: Roll back or start a new investigation, reject early closure, and probe the aconite-vs-cyanide contradiction!)",
     ),
     "END_03_ESCAPED_FINISHER": (
-        "Ending III · The Mantis Caught, The Oriole Gone",
-        "The Day 6 steam snowplow blows its whistle across the cleared bridge. Deputy Barton leads away only Dr. Thorne, who poisoned the tea and smashed the clock—while Marcus Vance, the true finisher who borrowed that false clock at 22:04 and burned the film canister, rides out of Greystone Manor untouched in the morning mist.",
+        "Ending III-B · Fall-Guy Detained, True Hands Free",
+        "At 08:00 on Day 6 the steam snowplow whistles across the stone bridge. Deputy Barton leads away only Dr. Thorne, who claimed full blame—while Marcus Vance departs untouched and the silent 22:15 executioner vanishes without a trace into the morning mist.",
     ),
     "END_05_BLIZZARD_COLD_CASE": (
         "Ending V · Snow Cleared, Cold Case Filed",
         "Five blizzard nights have run out. At 08:00 on Day 6, the steam snowplow clears the arched suspension bridge and the circuit-court escort ascends the peak.\n\n"
-        "Without a closed notarized chain of proof, Deputy Barton has no legal grounds to detain any guest. Arthur Greystone's death is entered under Dr. Thorne's certificate as sudden heart failure; both killers depart Greystone Manor unscathed, and Jonathan Ward's five-year-old grievance stays buried under the snow.",
+        "Without a closed notarized chain of proof, Deputy Barton has no legal grounds to detain any guest. Arthur Greystone's death is entered under Dr. Thorne's certificate as sudden heart failure; every culprit departs Greystone Manor unscathed, and Jonathan Ward's five-year-old grievance stays buried under the snow.",
     ),
 }
 
@@ -1046,9 +1148,52 @@ FACET_EN: dict[str, str] = {
     "凌晨暗动": "03:15 Covert Move",
     "黑笔盾牌": "Seal Shield",
     "夜间封口同盟": "Overnight Hush Pact",
+    "海伦娜旧愧": "Helena Guilt",
+    "顶罪误判": "Fall-Guy Misbelief",
+    "主动顶罪": "Fall-Guy Confession",
+    "看押室口供": "Detention Statement",
+    "顶罪翻供": "Fall-Guy Retraction",
+    "潜入偷遗嘱真迹": "Will-Theft Trace",
+    "画箱氰化钾隐患": "Trunk Cyanide Risk",
+    "楼梯转角目击": "Stairs Sighting",
+    "毒源取药真迹": "Poison Retrieval Trace",
+    "静默执刑真迹": "Silent Execution Trace",
+    "暴雪封缄": "Blizzard Mercy Seal",
 }
 
 XRAY_BLOCK_TEXT_EN: dict[str, str] = {
+    "索恩五年前奉亚瑟之命下井注射过量吗啡灭口工头托马斯并倒签十三份矿难尸检报告联手马库斯骗过沃德":
+        "Five years ago under Arthur's orders Thorne went underground, silenced foreman Thomas with morphine, backdated 13 autopsies, and partnered with Marcus to deceive Ward.",
+    "索恩五年前受亚瑟胁迫以无臭苦乌头毒杀海伦娜主母且因临终托孤深愧于伊芙琳向来绝不使用苦杏仁味氰化物":
+        "Five years ago Arthur coerced Thorne into poisoning Lady Helena with odorless aconite; burdened by her dying plea to protect Evelyn, Thorne strictly never touches almond-scented cyanide.",
+    "索恩以一楼桥牌局作掩护并攥紧画廊汇票底单当众咬定亚瑟死于座钟停摆时刻的突发心衰":
+        "Thorne uses the parlor bridge game as cover, holds Evelyn's gallery bill as leverage, and publicly insists Arthur died of heart failure when the clock stopped.",
+    "索恩撞门闻见茶杯苦杏仁味误判系伊芙琳替亡母补刀决意若败露便扛下全罪替海伦娜之女顶缸":
+        "Smelling bitter almonds upon breaking in, Thorne misjudges that Evelyn finished Arthur for her late mother and resolves to shoulder full blame for Helena's daughter if exposed.",
+    "索恩凌晨在看押室反常签下全罪认供书将苦杏仁氰化钾一并揽在自己头上企图替伊芙琳顶罪并催促早日封卷":
+        "At 03:15 in detention Thorne strangely signs a full confession claiming the bitter-almond cyanide too, trying to take the fall for Evelyn and hurry closure.",
+    "索恩得知伊芙琳全程打桥牌且画箱遭窃后彻底推翻替伊芙琳顶罪的旧误判当场撤回全罪认供嘶吼自己仅用无臭乌头另有十点后真凶":
+        "Learning Evelyn never left the bridge table and her trunk was rifled, Thorne overturns his fall-guy misbelief, retracts his full confession, and roars he used only odorless aconite.",
+    "马库斯牌局期间持副匙潜入书房窃走新遗嘱附页离去时亚瑟尚存一息且茶杯毫无苦杏仁味其因畏死罪绝未下毒补刀":
+        "During bridge Marcus used a spare key to steal the new will addendum from the study; when he left Arthur was still breathing with zero almond odor, and fearing the gallows he never poisoned him.",
+    "马库斯恐偷遗嘱行踪与画箱氰化钾瓶签牵连自己决定扮成热心盟友诱骗封口黑笔并推索恩或伊芙琳顶罪":
+        "Fearing his will theft and trunk contact will implicate him in murder, Marcus resolves to play helpful ally, lure a Black-Pen seal, and pin the murder on Thorne or Evelyn.",
+    "伊芙琳追忆亡母抱怨乌头安神酊刺喉且随身画箱存有洗银版氰化钾唯有贴身老管家熟悉内层暗扣按法":
+        "Evelyn recalls her late mother complaining Thorne's aconite burned her throat, and keeps silver-plate potassium cyanide in her paint trunk whose hidden inner catch only Housekeeper Grace knows.",
+    "奥利弗送铜壶热水途经楼梯转角先瞥见马库斯仓促下楼后又看见老管家格蕾丝提着煤油灯独自悄声走上二楼书房方向":
+        "Carrying hot water past the stairs, Oliver first saw Marcus hurry downstairs and later saw Housekeeper Grace carry her kerosene lamp quietly up toward the study.",
+    "格蕾丝暗藏亲弟刻字第十三号黄铜矿灯牌并亲历海伦娜暴毙夜洞悉索恩仅用无臭苦乌头且誓向矿难三元凶清算血债":
+        "Grace hides her late brother's inscribed Miner Tag #13, witnessed Helena's odorless aconite bowl, and vows to settle the Black Pine blood debt against all three culprits.",
+    "格蕾丝平安夜巡夜目击穿白大褂身影离开档案偏厅且次晨气压计停摆由此预判遗嘱之夜将生剧变":
+        "On Christmas Eve patrol Grace saw a white coat leave the archive wing before the barograph stopped, anticipating upheaval on the night of the new will.",
+    "格蕾丝借熟悉画箱内层暗扣无声取走洗银版氰化钾并留外扣假划痕随后巡楼目击白大褂将空药瓶塞入通风百叶口":
+        "Using the trunk's hidden inner catch, Grace silently took silver-plate cyanide and left decoy outer scratches, later spotting a white coat hiding a vial in the dispensary vent.",
+    "格蕾丝深夜持总匙潜入书房见亚瑟尚存一息遂举起十三号矿灯牌亲手喂下氰化钾补刀并借公证人之手清算索恩与马库斯":
+        "Late at night Grace slipped into the study with her master key, held up Miner Tag #13 before the still-breathing Arthur, delivered the cyanide finish, and left Thorne and Marcus to Lyndon's dossier.",
+    "林登落下暴雪封缄黑墨：[REDACTED]（依法外默许永久封缄格蕾丝 22:15 执刑记录）":
+        "Lyndon struck the Blizzard Mercy Seal: [REDACTED] (permanently sealing Grace's 22:15 execution record).",
+    "林登落下暴雪封缄黑墨：[REDACTED]（依法外默许永久封缄格蕾丝 特定时刻 执刑记录）":
+        "Lyndon struck the Blizzard Mercy Seal: [REDACTED] (permanently sealing Grace's 22:15 execution record).",
     # Pre-ingested 26 blocks
     "索恩五年前下井注射过量吗啡灭口工头托马斯并倒签十三份矿难尸检报告联手马库斯骗过沃德":
         "Five years ago Thorne went underground, silenced foreman Thomas with morphine, backdated 13 autopsies, and partnered with Marcus to deceive Ward.",

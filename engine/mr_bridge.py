@@ -701,6 +701,17 @@ class ActorMRInstance:
                 "verbal_repair_signal": False,
                 "behavioral_repair_signal": False,
             }],
+            "victor": [{
+                "record_id": "la-victor-seed-fallguy",
+                "relationship_id": "rel-lyndon-victor",
+                "source_occurrence_id": "occ-evelyn-kcn-suspicion",
+                "source_refs": ["N6"],
+                "source_occurred_at": "2026-01-10T23:13:00Z",
+                "assessed_at": "2026-01-10T23:13:00Z",
+                "valence": "negative",
+                "verbal_repair_signal": False,
+                "behavioral_repair_signal": False,
+            }],
         }
         return list(seeds.get(self.actor_id, []))
 
@@ -1533,8 +1544,11 @@ class GreystoneMRBridge:
         occ_map = {
             ("evelyn", "verified_trust_proof"): ("occ-clara-2140-tea", "2026-01-10T21:40:00Z"),
             ("evelyn", "red_pen_tier_broken"): ("occ-clara-2140-tea", "2026-01-10T21:40:00Z"),
+            ("victor", "fallguy_reappraisal"): ("occ-evelyn-kcn-suspicion", "2026-01-10T23:13:00Z"),
+            ("victor", "red_pen_tier_broken"): ("occ-evelyn-kcn-suspicion", "2026-01-10T23:13:00Z"),
             ("grace", "verified_mine_proof"): ("occ-black-pine-mine", "2021-01-10T12:00:00Z"),
             ("grace", "red_pen_tier_broken"): ("occ-black-pine-mine", "2021-01-10T12:00:00Z"),
+            ("grace", "act3_execution_exposure"): ("occ-grace-2215-execution", "2026-01-10T22:15:00Z"),
             ("marcus", "evidence_threat_probe"): ("occ-cloakroom-trunk", "2026-01-10T22:04:00Z"),
             ("marcus", "red_pen_tier_broken"): ("occ-cloakroom-trunk", "2026-01-10T22:04:00Z"),
         }
@@ -1988,7 +2002,13 @@ class GreystoneMRBridge:
                 a["agent.alarm"] = round(min(1.0, a["agent.alarm"] + 0.12), 4)
                 a["agent.guilt_pressure"] = round(min(1.0, a["agent.guilt_pressure"] + 0.08), 4)
                 shifts[aid] = {"guilt_pressure": a["agent.guilt_pressure"], "alarm": a["agent.alarm"]}
-            elif aid in ("clara", "evelyn", "grace"):
+            elif aid == "grace" and ws.get("day2_reckoning_done") and not ws.get("act3_grace_exposed"):
+                # Act 3: once Marcus is detained, Grace's 5-year secret begins weighing on her resolve
+                a["agent.guilt_pressure"] = round(min(1.0, a["agent.guilt_pressure"] + 0.09), 4)
+                a["agent.alarm"] = round(min(1.0, a["agent.alarm"] + 0.11), 4)
+                a["agent.defensive_resolve"] = round(max(0.20, a["agent.defensive_resolve"] - 0.06), 4)
+                shifts[aid] = {"guilt_pressure": a["agent.guilt_pressure"], "alarm": a["agent.alarm"]}
+            elif aid in ("clara", "evelyn", "grace") or (aid == "oliver" and ws.get("day2_reckoning_done")):
                 # Casual-player anti-doom-spiral lifeline: witnesses grow uneasy under prolonged blizzard and lean toward Lyndon
                 a["agent.player_trust"] = round(min(0.95, a["agent.player_trust"] + 0.08), 4)
                 a["agent.defensive_resolve"] = round(max(0.15, a["agent.defensive_resolve"] - 0.06), 4)

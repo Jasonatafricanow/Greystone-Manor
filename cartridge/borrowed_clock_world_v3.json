@@ -1,16 +1,17 @@
 {
   "schema": "greystone_borrowed_clock_v3",
-  "title": "《灰石庄园 v3：借钟补刀》双凶接力 × 黑笔双轨 × 命题矛盾对引擎",
+  "version": "v4_plan_b_agatha",
+  "title": "《灰石庄园 v4：借钟偿命》阿加莎三层反转 × 错位顶罪 × 静默执刑人引擎",
   "era": "北境联邦历七六年冬（1920s 战间期 · 暴风雪封桥 · 配枪护送副官巴顿把守秩序底线）",
   "rules": {
     "initial_trust": 0.64,
     "backfire_threshold": 0.30,
     "day1_initial_slots": 8,
-    "day2_bonus_slots": 8,
+    "day2_bonus_slots": 6,
     "world_tick_slot_thresholds": [5, 2],
     "escort_deputy": {
       "name": "巴顿副官（联邦配枪护送副官）",
-      "role": "中立程序秩序锚点：23:05 雪崩封桥前在外抢修电报线；23:10 后锁死猎枪柜并佩枪把守二楼楼梯口；第一幕破局后通宵看押反锁在书房偏室的索恩；公信跌破 0.30 时依法暂停林登调查权；Day 2 欺诈公证成立时副署司法启封令。"
+      "role": "中立程序秩序锚点：23:05 雪崩封桥前在外抢修电报线；23:10 后锁死猎枪柜并佩枪把守二楼楼梯口；第一夜暂封侧廊药房通道；第一幕后看押主动认全罪顶缸的索恩并开放表层结案入口；公信跌破 0.30 时依法暂停林登调查权；欺诈公证成立时副署司法剥权令；第二幕收押马库斯；第三幕见证格蕾丝终局裁决。"
     },
     "day1_initial_locations": {
       "victor": "study",
@@ -40,7 +41,7 @@
         ["C_OLIVER_HAMMER", "C_CLOCK_SMASH"],
         ["C_CLARA_2140_BITTER", "C_VICTOR_2230"],
         ["C_GRACE_HELENA_ACONITE", "C_VICTOR_2230"],
-        ["C_TEA_DRY_RIM_KCN", "C_VICTOR_2230"]
+        ["C_VIAL_ODORLESS_ACONITE", "C_CLOCK_SMASH"]
       ]
     },
     "act2_contradiction_pillars": {
@@ -65,6 +66,27 @@
         ["C_BACKDATED_AUTOPSY_CONSPIRACY", "C_MINER_LAMP_13"]
       ]
     },
+    "act3_contradiction_pillars": {
+      "grace_2215_timeline_lie": [
+        ["C_GRACE_2215_AHEAD", "C_MARCUS_2208_STILL_ALIVE"],
+        ["C_OLIVER_2215_GRACE_STAIRS", "C_MARCUS_2208_STILL_ALIVE"],
+        ["C_GRACE_2215_AHEAD", "C_OLIVER_2215_GRACE_STAIRS"],
+        ["C_LAMP_CYANIDE_MICROTRACE", "C_MARCUS_2208_STILL_ALIVE"]
+      ],
+      "grace_poison_and_access": [
+        ["C_GRACE_TRUNK_ACCESS", "C_TEA_DRY_RIM_KCN"],
+        ["C_GRACE_TRUNK_ACCESS", "C_EVELYN_TRUNK_STOLEN"],
+        ["C_GRACE_TRUNK_ACCESS", "C_FIREPLACE_KCN_LABEL_A_PRIME"],
+        ["C_GRACE_HELENA_ACONITE", "C_LAMP_CYANIDE_MICROTRACE"],
+        ["C_GRACE_TRUNK_ACCESS", "C_LAMP_CYANIDE_MICROTRACE"]
+      ],
+      "grace_five_year_execution_proof": [
+        ["C_LAMP_CYANIDE_MICROTRACE", "C_MINER_LAMP_13"],
+        ["C_LAMP_CYANIDE_MICROTRACE", "C_TEA_DRY_RIM_KCN"],
+        ["C_LAMP_CYANIDE_MICROTRACE", "C_GRACE_2215_AHEAD"],
+        ["C_BACKDATED_AUTOPSY_CONSPIRACY", "C_LAMP_CYANIDE_MICROTRACE"]
+      ]
+    },
     "fraud_unseal_eligible_claims": [
       "C_MARCUS_ASH_A_PRIME",
       "C_MARCUS_NEGATIVE_A",
@@ -73,6 +95,7 @@
       "C_OLIVER_TAVERN_BRIBE",
       "C_CELLAR_FOOTPRINT_0315",
       "C_VICTOR_0315_ACONITE_ROAR",
+      "C_VICTOR_FALLGUY_CONFESSION",
       "C_MARCUS_L1_SHATTERED"
     ]
   },
@@ -94,7 +117,7 @@
     },
     "C_TEA_DRY_RIM_KCN": {
       "source": "侧翻骨瓷杯精密勘验",
-      "time_window": "22:04+",
+      "time_window": "22:15",
       "text": "桌面积水早已冰凉结垢；已侧翻淌空的杯壁干燥内缘竟附着未溶白色细粉并散发刺鼻苦杏仁冷香——若 21:35 冲进滚烫满杯早就彻底溶解流尽，必系侧翻淌空后被人二次弹粉！"
     },
     "C_VIAL_ODORLESS_ACONITE": {
@@ -105,17 +128,17 @@
     "C_BRIDGE_2155_2305": {
       "source": "大厅桥牌炭笔记分纸",
       "time_window": "21:55-23:05",
-      "text": "桥牌记分纸钉死索恩、伊芙琳、克拉拉三人 21:55 至 23:05 全程在一楼大厅（Act 1 破索恩 21:45 伪证；Act 2 反证 22:04 补刀绝非牌桌三人！）。"
+      "text": "桥牌记分纸钉死索恩、伊芙琳、克拉拉三人 21:55 至 23:05 全程在一楼大厅（Act 1 破索恩伪证；Act 2/3 反证十点后上楼补刀绝非牌桌三人，更一举击碎索恩替伊芙琳顶罪的错位误判！）。"
     },
     "C_EVELYN_TRUNK_STOLEN": {
       "source": "衣帽间画箱勘验（原态 A）",
       "time_window": "19:30",
-      "text": "衣帽间伊芙琳塞伦画廊画箱锁扣有细铁丝新撬痕，贴有完整瓶签的洗银版氰化钾玻璃瓶少了一小撮白粉！"
+      "text": "衣帽间伊芙琳塞伦画廊画箱外扣有细铁丝新撬痕，贴有完整瓶签的洗银版氰化钾玻璃瓶少了一小撮白粉！"
     },
     "C_FIREPLACE_KCN_LABEL_A_PRIME": {
       "source": "衣帽间与壁炉灰口勘验（蜕变态 A'）",
       "time_window": "Day 1 后台毁证",
-      "text": "画箱氰化钾瓶签已被人仓促刮掉，但壁炉灰口检出半片焦糊的塞伦画廊烫金瓶签残角，且画箱锁扣粘着一缕带银盐粉渍的深色羊绒大衣纤维！"
+      "text": "画箱氰化钾瓶签已被人仓促刮掉，但壁炉灰口检出半片焦糊的塞伦画廊烫金瓶签残角，且画箱外扣粘着一缕带银盐粉渍的深色羊绒大衣纤维！"
     },
     "C_CELLAR_ACOUSTIC_VENT": {
       "source": "地下酒窖回风井勘验",
@@ -145,7 +168,7 @@
     "C_MARCUS_ASH_A_PRIME": {
       "source": "温室炭炉灰堆勘验（蜕变态 A'）",
       "time_window": "03:15 焚毁",
-      "text": "M.V.-19 底片暗盒虽在凌晨 03:15 被投入温室炭炉焚毁，但灰堆中残留未烧化的银盐胶片齿孔残片、一滴新凝暗红火漆与半截带 M.V.-19 刻字的焦黑铜盖！"
+      "text": "M.V.-19 底片暗盒虽在凌晨被投入温室炭炉焚毁，但灰堆中残留未烧化的银盐胶片齿孔残片、一滴新凝暗红火漆与半截带 M.V.-19 刻字的焦黑铜盖！"
     },
     "C_CLARA_2140_BITTER": {
       "source": "克拉拉证词",
@@ -160,7 +183,7 @@
     "C_OLIVER_2145_THUD": {
       "source": "奥利弗酒窖回风井证词",
       "time_window": "21:45",
-      "text": "奥利弗证实 21:45 透过酒窖通风井听见楼上书房重物倒地与碎杯脆响（且 22:10 亲手给西偏厅林登送去铜壶热水，自证 22:04 无暇行凶）。"
+      "text": "奥利弗证实 21:45 透过酒窖通风井听见楼上书房重物倒地与碎杯脆响（且 22:10 亲手给西偏厅林登送去铜壶热水，自证 22:04–22:15 无暇行凶）。"
     },
     "C_OLIVER_TAVERN_BRIBE": {
       "source": "奥利弗老橡木酒馆证词",
@@ -197,10 +220,15 @@
       "time_window": "03:15",
       "text": "奥利弗在 03:15 湿雪脚印与炉灰铁证下心理崩盘，供认凌晨马库斯以赌债和金镑威逼收买自己改口，并目击其将底片暗盒投入温室炭炉！"
     },
+    "C_VICTOR_FALLGUY_CONFESSION": {
+      "source": "索恩看押室反常全罪认供书",
+      "time_window": "次日 03:15",
+      "text": "被巴顿看押一夜后，索恩并未喊冤，反而冷笑在笔录上签字全盘认下「下毒、砸钟、连同茶杯里那撮苦杏仁氰化钾全是自己所为」，力促巴顿立刻封卷结案——但其化学细节与无臭乌头习惯极不吻合，疑为替人顶罪！"
+    },
     "C_VICTOR_0315_ACONITE_ROAR": {
-      "source": "凌晨 03:15 书房看押室翻供",
-      "time_window": "03:15",
-      "text": "被巴顿副官反锁的索恩惊醒隔门嘶吼：“我给亚瑟下的是无臭苦乌头碱！侧翻冷杯内壁那撮苦杏仁白粉根本不是我的药——22:00 之后有人二次进书房补了刀！”"
+      "source": "索恩顶罪崩盘翻供",
+      "time_window": "看押室翻供",
+      "text": "得知伊芙琳 21:55–23:05 全程未离牌桌且画箱遭窃后，索恩脸色惨白彻底推翻顶罪供词：他原以为是伊芙琳替亡母海伦娜补刀才甘愿替她扛罪！他发誓自己只下了无臭苦乌头碱，22:00 后另有真凶用窃来的氰化钾补了刀！"
     },
     "C_GRACE_HELENA_ACONITE": {
       "source": "格蕾丝两代毒案证词",
@@ -210,12 +238,12 @@
     "C_GRACE_2215_AHEAD": {
       "source": "格蕾丝 22:15 书房目击",
       "time_window": "22:15",
-      "text": "格蕾丝证实 22:15 持总匙潜入书房取旧账时亚瑟已气绝冰凉、冷茶泛出苦杏仁味，而碎裂座钟竟已超前停在 22:30！"
+      "text": "格蕾丝证实 22:15 持总匙潜入书房取旧账时，声称亚瑟早已气绝冰凉、冷茶已泛出苦杏仁味，且碎裂座钟已超前停在 22:30。"
     },
     "C_MARCUS_L1_FRAME_EVELYN": {
       "source": "马库斯 L1 防线甩锅口供",
       "time_window": "22:03（伪证）",
-      "text": "马库斯被拆穿第二凶手存在后退守 L1 毒辣甩锅：“不错！其实 22:03 我在楼梯口亲眼看见伊芙琳提着裙摆从二楼下来，画廊那盒洗银版氰化钾本就是她自己的！”"
+      "text": "马库斯被拆穿第二人存在后退守 L1 毒辣甩锅：“不错！其实 22:03 我在楼梯口亲眼看见伊芙琳提着裙摆从二楼下来，画廊那盒洗银版氰化钾本就是她自己的！”"
     },
     "C_MARCUS_L1_SHATTERED": {
       "source": "L1 甩锅击穿记录",
@@ -225,10 +253,49 @@
     "C_BACKDATED_AUTOPSY_CONSPIRACY": {
       "source": "黑松矿难法务共谋铁证",
       "time_window": "五年前",
-      "text": "五年前索恩下井过量吗啡灭口托马斯并倒签十三份尸检，马库斯明知日期造假仍封装入圣三一银行法务包诱骗林登恩师乔纳森·沃德签字核销双倍意外险！"
+      "text": "五年前亚瑟下令封井骗保，索恩下井过量吗啡灭口托马斯并倒签十三份尸检，马库斯明知日期造假仍封装入圣三一银行法务包诱骗林登恩师乔纳森·沃德签字核销双倍意外险！"
+    },
+    "C_MARCUS_2208_STILL_ALIVE": {
+      "source": "马库斯收押后绝望供词",
+      "time_window": "22:02-22:08",
+      "text": "马库斯彻底崩溃供认自己 16:30 偷拍、22:02 潜入书房偷走新遗嘱附页并烧毁暗盒，却声嘶力竭发誓绝未沾一级谋杀：22:08 他锁门离开时，中乌头瘫痪的亚瑟仍在扶手椅上微弱喘息，茶杯里并无白粉，书房里更没有半点苦杏仁味！"
+    },
+    "C_OLIVER_2215_GRACE_STAIRS": {
+      "source": "奥利弗楼梯转角补充目击",
+      "time_window": "22:08 & 22:15",
+      "text": "听闻马库斯供认 22:08 离房后，奥利弗猛然想起：22:08 烧好热水经过楼梯转角瞥见马库斯匆匆下楼；22:10 给林登送完水折返时，于 22:15 亲眼看见老管家格蕾丝提着煤油灯独自悄声走上二楼书房方向！"
+    },
+    "C_LAMP_CYANIDE_MICROTRACE": {
+      "source": "第十三号矿灯牌暗扣深度复检",
+      "time_window": "22:15 微痕",
+      "text": "复检第十三号黄铜矿灯牌暗扣凹槽与底缘：缝隙里嵌着几粒未溶的洗银版白色氰化钾结晶微粒（隔空微带苦杏仁气息），下缘更留着一道新鲜深色胡桃木磕碰擦痕——22:15 有人曾把它带进书房举到垂死的亚瑟眼前！"
+    },
+    "C_GRACE_TRUNK_ACCESS": {
+      "source": "衣帽间画箱暗扣深度复核",
+      "time_window": "19:30",
+      "text": "画箱外侧细铁丝撬痕实为障眼烟雾，内部塞伦画廊隐蔽弹扣丝毫未损——全宅除了伊芙琳，唯独每日贴身打理衣帽间的老管家格蕾丝知道怎么一按即开取出洗银版氰化钾！"
+    },
+    "C_GRACE_2215_EXECUTION": {
+      "source": "格蕾丝终局平静坦白",
+      "time_window": "22:15",
+      "text": "格蕾丝平静放下全宅黄铜总匙：五年前亚瑟下令封井害死亲弟托马斯、逼索恩毒杀海伦娜，马库斯倒签法务包陷害沃德；22:15 她持总匙见亚瑟尚存一息，遂举起十三号矿灯牌亲手喂下氰化钾补刀，借索恩假钟与马库斯贪念让五年前三元凶同归于尽！"
     }
   },
   "defense_layers": {
+    "victor": {
+      "L0": {
+        "posture": "被锁押后闻知茶杯有苦杏仁味，误判系海伦娜之女伊芙琳补刀复仇，出于五年深愧主动全盘顶罪（含氰化钾），冷笑催促巴顿尽早封卷结案。",
+        "valid_pairs": [
+          ["C_VICTOR_FALLGUY_CONFESSION", "C_VIAL_ODORLESS_ACONITE"],
+          ["C_VICTOR_FALLGUY_CONFESSION", "C_BRIDGE_2155_2305"],
+          ["C_VICTOR_FALLGUY_CONFESSION", "C_EVELYN_TRUNK_STOLEN"],
+          ["C_VICTOR_FALLGUY_CONFESSION", "C_FIREPLACE_KCN_LABEL_A_PRIME"]
+        ],
+        "next_tier": "L1",
+        "unlocks_claims": ["C_VICTOR_0315_ACONITE_ROAR"],
+        "next_posture": "得知伊芙琳全程未离牌桌且画箱被窃后，索恩脸色惨白彻底推翻顶罪供词！他怒吼自己只用无臭乌头、误以为替伊芙琳扛罪，既然不是伊芙琳，十点之后进书房补刀的另有其人！"
+      }
+    },
     "clara": {
       "L0": {
         "posture": "畏惧索恩威权，只肯承认曾上楼送件被拦下，暂不吐露茶苦细节（回复限 90-110 字）。",
@@ -254,6 +321,17 @@
         "next_tier": "L1",
         "unlocks_claims": ["C_EVELYN_CUFF_GLASS"],
         "next_posture": "推翻对克拉拉的双时态误判（action=updates），作证 21:55 索恩右袖口仅沾弧形厚玻璃细屑且毫无苦杏仁气味！"
+      },
+      "L1": {
+        "posture": "已洗清自身嫌疑并助林登击碎马库斯甩锅；若马库斯供认 22:08 离房时尚无杏仁味，伊芙琳尚未意识到画箱内层暗扣唯独格蕾丝熟知。",
+        "valid_pairs": [
+          ["C_MARCUS_2208_STILL_ALIVE", "C_EVELYN_TRUNK_STOLEN"],
+          ["C_MARCUS_2208_STILL_ALIVE", "C_FIREPLACE_KCN_LABEL_A_PRIME"],
+          ["C_MARCUS_2208_STILL_ALIVE", "C_TEA_DRY_RIM_KCN"]
+        ],
+        "next_tier": "L2",
+        "unlocks_claims": ["C_GRACE_TRUNK_ACCESS"],
+        "next_posture": "伊芙琳脸色骤白：若马库斯压根没碰氰化钾，那外侧铁丝痕只是烟雾——画箱内层塞伦画廊隐蔽暗扣完好无损，全宅除了她自己，只有天天打理衣帽间的格蕾丝知道怎么一按即开！"
       }
     },
     "oliver": {
@@ -278,22 +356,34 @@
         "unlocks_claims": ["C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE"],
         "track_b_extra_claim": "C_OLIVER_NIGHT_BRIBE_CRACKED",
         "next_posture": "彻底松口交出 21:45 听证与酒馆辛迪加本票；Track B 下同时招认凌晨遭马库斯威逼封口！"
+      },
+      "L2": {
+        "posture": "出于对老管家格蕾丝的敬畏，先前并未把 22:15 看见她提灯上二楼的事放在心上。",
+        "valid_pairs": [
+          ["C_MARCUS_2208_STILL_ALIVE", "C_OLIVER_2145_THUD"],
+          ["C_MARCUS_2208_STILL_ALIVE", "C_GRACE_2215_AHEAD"],
+          ["C_MARCUS_2208_STILL_ALIVE", "C_TEA_DRY_RIM_KCN"]
+        ],
+        "next_tier": "L3",
+        "unlocks_claims": ["C_OLIVER_2215_GRACE_STAIRS"],
+        "next_posture": "奥利弗倒吸一口冷气：22:08 他确实在楼梯口见马库斯仓促下楼，22:10 给林登送完水折返后，22:15 亲眼见格蕾丝提着煤油灯独自悄声上了二楼书房方向！"
       }
     },
     "grace": {
       "L0": {
-        "posture": "因五年前沃德签字背锅而敌视一切外来公证官僚，冷眼观望，不吐露海伦娜药碗与 22:15 书房所见。",
+        "posture": "因五年前沃德签字背锅而敌视一切外来公证官僚，冷眼观望，暗中把矛头逐步引向索恩与马库斯。",
         "valid_pairs": [
           ["C_TEA_DRY_RIM_KCN", "C_VICTOR_0315_ACONITE_ROAR"],
+          ["C_TEA_DRY_RIM_KCN", "C_VICTOR_FALLGUY_CONFESSION"],
           ["C_MINER_LAMP_13", "C_VICTOR_2230"],
           ["C_CLARA_2140_BITTER", "C_VICTOR_2230"]
         ],
         "next_tier": "L1",
         "unlocks_claims": ["C_GRACE_HELENA_ACONITE"],
-        "next_posture": "交出海伦娜五年前苦乌头银药碗与昨夜 21:49 白大褂往药房通风口塞空瓶，但仍留着 22:15 超前停钟与矿难法务底牌。"
+        "next_posture": "交出海伦娜五年前苦乌头银药碗与昨夜 21:49 白大褂往药房通风口塞空瓶，仍留着 22:15 书房陈述与矿难底牌。"
       },
       "L1": {
-        "posture": "观察林登是否真敢彻查五年前矿难与倒签尸检。",
+        "posture": "观察林登是否真敢彻查五年前矿难与倒签尸检，顺水推舟帮林登锁定马库斯与索恩。",
         "valid_pairs": [
           ["C_MINER_LAMP_13", "C_BAROGRAPH_TAMPER"],
           ["C_VIAL_ODORLESS_ACONITE", "C_TEA_DRY_RIM_KCN"],
@@ -301,12 +391,24 @@
         ],
         "next_tier": "L2",
         "unlocks_claims": ["C_GRACE_2215_AHEAD", "C_BACKDATED_AUTOPSY_CONSPIRACY"],
-        "next_posture": "完全信任沃德弟子林登，交出 22:15 超前停钟铁证并全力协助清算双共犯！"
+        "next_posture": "表面全力配合林登，交出 22:15 潜入书房「见尸冷钟停」陈述与五年前矿难共谋账目——却隐去了 22:15 书房里真正发生的那一幕。"
+      },
+      "L2": {
+        "posture": "在马库斯被捕后依然波澜不惊，冷声坚称 22:15 进书房时亚瑟早已气绝，企图把 7 分钟空白带进晨雪。",
+        "valid_pairs": [
+          ["C_GRACE_2215_AHEAD", "C_MARCUS_2208_STILL_ALIVE"],
+          ["C_OLIVER_2215_GRACE_STAIRS", "C_MARCUS_2208_STILL_ALIVE"],
+          ["C_LAMP_CYANIDE_MICROTRACE", "C_MINER_LAMP_13"],
+          ["C_GRACE_TRUNK_ACCESS", "C_TEA_DRY_RIM_KCN"]
+        ],
+        "next_tier": "L3",
+        "unlocks_claims": ["C_GRACE_2215_EXECUTION"],
+        "next_posture": "格蕾丝提着煤油灯的手终于一顿，长长叹出一口气——既不再狡辩，也不求饶，静静等待林登呈交完整卷宗并作出最后的公证裁决。"
       }
     },
     "marcus": {
       "L0": {
-        "posture": "Day 1 扮演热心盟友推销黑笔捷径；Day 2 装傻否认存在第二凶手，以法理门槛敷衍（回复限 90-110 字）。",
+        "posture": "Day 1 扮演热心盟友推销黑笔捷径；Day 2/3 装傻否认存在第二人进过书房，以法理门槛敷衍（回复限 90-110 字）。",
         "valid_pairs": [
           ["C_TEA_DRY_RIM_KCN", "C_CLARA_2140_BITTER"],
           ["C_TEA_DRY_RIM_KCN", "C_GRACE_HELENA_ACONITE"],
@@ -327,7 +429,7 @@
         "next_posture": "L1 甩锅被桥牌记分纸当场击碎！陷入 L2 绝境：Track A 下死咬公证黑笔保密特权；Track B 下死咬无物证证明自己进过书房。"
       },
       "L2": {
-        "posture": "终局死守底牌，唯有被启封 22:00-22:10 原文或被夜间封口/炉灰铁证合围才彻底崩溃。",
+        "posture": "终局死守底牌，唯有被启封 22:00-22:10 原文或被夜间封口/炉灰铁证合围才崩溃招认偷遗嘱与倒签法务包（并嘶吼 22:08 亚瑟尚活且无杏仁味！）。",
         "valid_pairs": [
           ["C_UNSEALED_MARCUS_2200_2210", "C_BRIDGE_2155_2305"],
           ["C_UNSEALED_MARCUS_2200_2210", "C_MARCUS_DENIES_MOTIVE"],
@@ -336,15 +438,15 @@
           ["C_MARCUS_NEGATIVE_A", "C_MARCUS_DENIES_MOTIVE"]
         ],
         "next_tier": "BROKEN",
-        "unlocks_claims": ["C_BACKDATED_AUTOPSY_CONSPIRACY"],
-        "next_posture": "心理彻底崩塌，承认 22:04 借钟补刀与五年前圣三一倒签法务包黑幕！"
+        "unlocks_claims": ["C_BACKDATED_AUTOPSY_CONSPIRACY", "C_MARCUS_2208_STILL_ALIVE"],
+        "next_posture": "心理防线崩塌，供认 22:02 潜入偷遗嘱、焚毁暗盒与五年前圣三一倒签法务包——却拼死嘶吼 22:08 离开书房时亚瑟尚存一息且全屋毫无苦杏仁味！"
       }
     }
   },
   "rooms": {
     "study": {
       "name": "二楼深胡桃木书房与毗邻药房通风口",
-      "description": "暴雪紧拍铅条高窗，配枪的巴顿副官正严守门外楼梯口。深胡桃木书桌旁亚瑟伏案气绝，矮柜上德国立式座钟停在 22:30，侧翻骨瓷杯内壁高处泛着白色细粉，走廊药房通风百叶口透出一股冷风。",
+      "description": "暴雪紧拍铅条高窗，配枪的巴顿副官正严守门外楼梯口。深胡桃木书桌旁亚瑟伏案气绝，矮柜上德国立式座钟停在 22:30，侧翻骨瓷杯内壁高处泛着白色细粉，走廊药房通风百叶口第一夜暂由巴顿封条管控。",
       "atmosphere": "暴风雪呼啸拍打窗棂，门外有巴顿副官沉稳的皮靴踱步声，屋内浮着淡淡苦杏仁冷香，绝无雨水。",
       "inspectables": ["cu_clock", "cu_teacup", "cu_vent_vial"]
     },
@@ -427,7 +529,7 @@
       }
     },
     "cu_vent_vial": {
-      "title": "走廊药房通风百叶口深处",
+      "title": "走廊药房通风百叶口深处（Day 2 解封）",
       "room": "study",
       "zones": {
         "louver_duct": {
@@ -437,7 +539,7 @@
               "label": "用棉帕裹住镊子小心夹出深琥珀空药瓶并以试纸与嗅觉比对残液",
               "cost": 1, "trust_delta": 0.04, "reckless": false,
               "claim_id": "C_VIAL_ODORLESS_ACONITE",
-              "observation": "【关键法医反转！】从百叶夹层起获的深琥珀色空药瓶底部仅存两滴浑浊苦液——完全没有任何苦杏仁味，是典型的医用高浓无臭苦乌头碱酊剂！索恩塞进通风口的毒瓶里根本不是氰化钾！"
+              "observation": "【关键法医反转！】从百叶夹层起获的深琥珀色空药瓶底部仅存两滴浑浊苦液——完全没有任何苦杏仁味，是典型的医用高浓无臭苦乌头碱酊剂！索恩藏起的毒瓶里根本不是氰化钾——他为何偏要把氰化钾也揽在自己头上？"
             }
           }
         }
@@ -454,7 +556,7 @@
               "label": "不动原件完整抄录每局开打与终局时标",
               "cost": 1, "trust_delta": 0.02, "reckless": false,
               "claim_id": "C_BRIDGE_2155_2305",
-              "observation": "【精密勘验】记分纸明明白白锁死索恩、伊芙琳、克拉拉三人自 21:55 开局切牌至 23:05 终局全程在一楼壁炉大厅——既覆盖不了 21:35–21:55，也彻底排除了三人在 22:00–22:10 上楼补刀的可能！"
+              "observation": "【精密勘验】记分纸明明白白锁死索恩、伊芙琳、克拉拉三人自 21:55 开局切牌至 23:05 终局全程在一楼壁炉大厅——既覆盖不了 21:35–21:55，也彻底排除了三人在 22:00 之后上楼补刀的可能！"
             },
             "snatch_score_sheet": {
               "label": "直接扯走记分纸揣进口袋",
@@ -479,8 +581,15 @@
               "cost": 1, "trust_delta": 0.03, "reckless": false,
               "claim_id": "C_EVELYN_TRUNK_STOLEN",
               "claim_id_a_prime": "C_FIREPLACE_KCN_LABEL_A_PRIME",
-              "observation": "【原态 A · 精密勘验】伊芙琳的塞伦画廊画箱黄铜锁扣留有新鲜细铁丝撬痕！内部洗银版清洗用的氰化钾玻璃瓶贴着完整画廊瓶签，液面/晶粉刻度明显少了一小撮——有人偷了伊芙琳的氰化钾打算嫁祸给她！",
-              "observation_a_prime": "【蜕变态 A' · 毁证残留！】画箱里的氰化钾瓶签竟已被人抢先刮走销毁！但你俯身检查壁炉灰口，赫然夹出半片未烧透的“塞伦画廊·洗银氰化钾”烫金瓶签残角，且画箱撬痕处勾住了一缕粘有银盐微粉的深色羊绒大衣纤维！"
+              "observation": "【原态 A · 精密勘验】伊芙琳的塞伦画廊画箱黄铜外扣留有新鲜细铁丝撬痕！内部洗银版清洗用的氰化钾玻璃瓶贴着完整画廊瓶签，晶粉刻度明显少了一小撮——有人偷了伊芙琳的氰化钾！",
+              "observation_a_prime": "【蜕变态 A' · 毁证残留！】画箱里的氰化钾瓶签竟已被人仓促刮走销毁！但你俯身检查壁炉灰口，赫然夹出半片未烧透的“塞伦画廊·洗银氰化钾”烫金瓶签残角，且画箱外扣勾住了一缕粘有银盐微粉的深色羊绒大衣纤维！"
+            },
+            "audit_hidden_catch": {
+              "label": "拆检红绒药剂格内侧隐蔽弹簧暗扣与磨损方向",
+              "cost": 1, "trust_delta": 0.03, "reckless": false,
+              "requires_act2": true,
+              "claim_id": "C_GRACE_TRUNK_ACCESS",
+              "observation": "【第三幕惊人发现！】外侧黄铜扣上的细铁丝划痕竟只是外行遮眼的假象——真正锁住氰化钾药瓶的内层红绒弹簧暗扣毫无撬伤，唯独熟悉女眷日常衣箱机关的贴身老管家格蕾丝，才懂得顺手一按无声取出白粉！"
             }
           }
         }
@@ -509,6 +618,13 @@
               "cost": 1, "trust_delta": 0.04, "reckless": false,
               "claim_id": "C_MINER_LAMP_13",
               "observation": "【核心铁证！】黄铜灯牌背面铁钉血字清晰可见：“渗水条被扣·气囊尚活·医生下井”！五年前矿难绝非意外！"
+            },
+            "deep_clasp_crystal_check": {
+              "label": "借放大镜与铜镊细查矿灯牌暗扣凹槽与下缘新磕痕",
+              "cost": 1, "trust_delta": 0.04, "reckless": false,
+              "requires_act2": true,
+              "claim_id": "C_LAMP_CYANIDE_MICROTRACE",
+              "observation": "【终极微痕铁证！】你在矿灯牌顶部暗扣凹槽里挑出几粒极细的未溶白色结晶——隔空轻嗅竟透出一丝洗银版氰化钾的苦杏仁气息！牌身下缘更留有一道新鲜深胡桃木磕碰擦痕：案发夜 22:15 有人曾把这枚矿灯牌带进二楼书房，举到了垂死的亚瑟眼前！"
             },
             "rip_black_cloth_open": {
               "label": "扯掉黑纱直接拿走灯牌",

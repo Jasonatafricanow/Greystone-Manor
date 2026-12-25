@@ -62,10 +62,12 @@ ROOM_AMBIENT_EN: dict[str, str] = {
 def _collect_reachable_forensic_claims(wt: dict[str, Any], ws: dict[str, Any]) -> set[str]:
     """Compute all claims reachable purely from physical forensic close-ups + guaranteed openings."""
     reachable: set[str] = set(ws.get("notebook_claims") or [])
-    # Guaranteed Act 1 opening + Act 2 opening claims
+    # Guaranteed Act 1, Act 2 & Act 3 milestone claims
     reachable.add("C_VICTOR_2230")
     reachable.add("C_MARCUS_DENIES_MOTIVE")
+    reachable.add("C_VICTOR_FALLGUY_CONFESSION")
     reachable.add("C_VICTOR_0315_ACONITE_ROAR")
+    reachable.add("C_MARCUS_2208_STILL_ALIVE")
     for _tid, f in (wt.get("forensics") or {}).items():
         flag_k = f.get("supports_a_prime_flag")
         is_ap = bool(flag_k and str(ws.get(flag_k, "")).startswith("A_PRIME"))
@@ -78,10 +80,10 @@ def _collect_reachable_forensic_claims(wt: dict[str, Any], ws: dict[str, Any]) -
 
 
 def verify_solvability_kernel(wt: dict[str, Any], ws: dict[str, Any]) -> tuple[bool, list[str]]:
-    """Verify Act 1 & Act 2 contradiction pillars retain >=1 reachable pure-forensic pair."""
+    """Verify Act 1, Act 2, and Act 3 contradiction pillars retain >=1 reachable pure-forensic pair."""
     reachable = _collect_reachable_forensic_claims(wt, ws)
     missing: list[str] = []
-    for stage_key in ("act1_contradiction_pillars", "act2_contradiction_pillars"):
+    for stage_key in ("act1_contradiction_pillars", "act2_contradiction_pillars", "act3_contradiction_pillars"):
         pillars = (wt.get("rules") or {}).get(stage_key) or {}
         for pname, pairs in pillars.items():
             if not any(set(pair).issubset(reachable) for pair in pairs):
@@ -115,6 +117,8 @@ class ActionArbiter:
         if actor == "victor" and ws.get("act1_victor_broken"):
             return True
         if actor == "marcus" and ws.get("day2_reckoning_done"):
+            return True
+        if actor == "grace" and ws.get("act3_grace_exposed"):
             return True
         return False
 
@@ -1068,18 +1072,34 @@ class ActionArbiter:
             sig = ClassifiedSignal("motive_probe", ("relayed_motive_exposure",), "negative", "legal_jeopardy", 0.88, 0.90, 0.10, ref_tuple, (("agent.alarm", 0.38), ("agent.guilt_pressure", 0.26), ("agent.defensive_resolve", 0.12)))
             react_zh = "马库斯唇角笑意瞬间冷了半寸，淡声称那是市井流言，目光却飞快扫向了奥利弗所在的方向。"
             react_en = "Marcus's smile cools half an inch; he dismisses it as tavern gossip while his eyes flick sharply toward Oliver."
+        elif target_actor == "oliver" and claim_id == "C_MARCUS_2208_STILL_ALIVE":
+            sig = ClassifiedSignal("verified_trust_proof", ("relayed_2208_gap",), "positive", "shocked_recall", 0.88, 0.90, 0.08, ref_tuple, (("agent.player_trust", 0.28), ("agent.agitation", 0.20), ("agent.defensive_resolve", -0.18)))
+            react_zh = "奥利弗听闻马库斯发誓 22:08 离开时亚瑟尚活且无杏仁味，骤然倒吸一口凉气——他脸色刷白，想起 22:15 送完水折返时在楼梯转角瞥见过的一盏煤油灯！"
+            react_en = "Hearing that Marcus swears Arthur was still breathing at 22:08 with zero almond scent, Oliver gasps and goes pale—suddenly remembering a kerosene lamp on the stairs at 22:15!"
         elif target_actor == "oliver" and claim_id in ("C_CELLAR_FOOTPRINT_0315", "C_MARCUS_ASH_A_PRIME", "C_MARCUS_NEGATIVE_A", "C_UNSEALED_MARCUS_2200_2210"):
             sig = ClassifiedSignal("forensic_pressure_probe", ("relayed_cellar_exposure",), "negative", "panic_pressure", 0.88, 0.90, 0.10, ref_tuple, (("agent.alarm", 0.36), ("agent.agitation", 0.32), ("agent.defensive_resolve", -0.14)))
             react_zh = "奥利弗听罢脸色刷白、手里的酒巾险些滑落，支支吾吾不敢直视你的眼睛，显见心里防线已摇摇欲坠。"
             react_en = "Oliver goes pale and nearly drops his cellar cloth, stammering and unable to meet your gaze as his composure wobbles."
+        elif target_actor == "evelyn" and claim_id == "C_MARCUS_2208_STILL_ALIVE":
+            sig = ClassifiedSignal("verified_trust_proof", ("relayed_marcus_no_kcn",), "positive", "shocked_realization", 0.89, 0.90, 0.08, ref_tuple, (("agent.player_trust", 0.25), ("agent.suspicion_spike", 0.18), ("agent.defensive_resolve", -0.16)))
+            react_zh = "伊芙琳听完眉头骤蹙：若马库斯根本没动过氰化钾，那外扣铁丝痕不过是障眼法——画箱内层红绒暗扣，全宅唯独贴身打理衣帽间的那位老管家懂得怎么一按即开！"
+            react_en = "Evelyn's brow snaps tight: if Marcus never touched the cyanide, the outer wire scratches were theater—only the housekeeper who tends her cloakroom daily knew how to press the inner velvet catch!"
         elif target_actor == "evelyn" and claim_id in ("C_CLARA_2140_BITTER", "C_EVELYN_TRUNK_STOLEN", "C_FIREPLACE_KCN_LABEL_A_PRIME"):
             sig = ClassifiedSignal("verified_trust_proof", ("relayed_clarification_proof",), "positive", "ally_trust_shift", 0.89, 0.90, 0.10, ref_tuple, (("agent.player_trust", 0.46), ("agent.suspicion_spike", -0.25), ("agent.defensive_resolve", -0.22)))
             react_zh = "伊芙琳听完你转述的实据后沉默良久，眼底冰层骤然松动——她终于意识到先前错怪了克拉拉，也看清了栽赃画箱的黑手。"
             react_en = "Evelyn listens in stony silence before the frost in her eyes breaks—realizing she misjudged Clara and that someone deliberately framed her trunk."
+        elif target_actor == "grace" and claim_id in ("C_MARCUS_2208_STILL_ALIVE", "C_OLIVER_2215_GRACE_STAIRS", "C_LAMP_CYANIDE_MICROTRACE", "C_GRACE_TRUNK_ACCESS"):
+            sig = ClassifiedSignal("act3_execution_exposure", ("relayed_2215_exposure",), "negative", "final_reckoning", 0.94, 0.94, 0.05, ref_tuple, (("agent.alarm", 0.44), ("agent.guilt_pressure", 0.36), ("agent.defensive_resolve", -0.16)))
+            react_zh = "格蕾丝提着煤油灯的手微不可察地停顿了一瞬，神色却迅速恢复如铁，只冷冷望向你手中的公证手账。"
+            react_en = "Grace's hand on the kerosene lamp freezes for a heartbeat before returning to iron calm, her eyes fixing quietly on your leather folio."
         elif target_actor == "grace" and claim_id in ("C_MINER_LAMP_13", "C_TEA_DRY_RIM_KCN", "C_VIAL_ODORLESS_ACONITE"):
             sig = ClassifiedSignal("verified_mine_proof", ("relayed_mine_truth",), "positive", "deep_trust_unlock", 0.90, 0.90, 0.10, ref_tuple, (("agent.player_trust", 0.48), ("agent.defensive_resolve", -0.25), ("agent.alliance_loyalty", 0.30)))
             react_zh = "格蕾丝听完你转述的矿难与药理铁证，微微颔首，紧攥总匙的手第一次松开了几分。"
             react_en = "Hearing the verified mine and poison findings you relayed, Grace inclines her head—her grip on the master keys finally loosening."
+        elif target_actor == "victor" and ws.get("act1_victor_broken") and claim_id in ("C_BRIDGE_2155_2305", "C_EVELYN_TRUNK_STOLEN", "C_FIREPLACE_KCN_LABEL_A_PRIME", "C_VIAL_ODORLESS_ACONITE"):
+            sig = ClassifiedSignal("fallguy_reappraisal", ("relayed_evelyn_innocence",), "positive", "misbelief_shattered", 0.92, 0.92, 0.05, ref_tuple, (("agent.agitation", 0.32), ("agent.guilt_pressure", -0.15), ("agent.defensive_resolve", -0.24)))
+            react_zh = "隔着看押室木门，索恩听见伊芙琳全程在牌桌且画箱遭窃后猛然失声——他强装的冷笑顷刻碎裂，声音发颤地要求立刻面谈翻供！"
+            react_en = "Through the detention door, Thorne's composure shatters at the news that Evelyn never left the bridge table and her trunk was rifled—his cold smirk cracks as he demands to retract his confession!"
         elif target_actor == "victor" and claim_id in ("C_CLOCK_SMASH", "C_TEA_DRY_RIM_KCN", "C_VIAL_ODORLESS_ACONITE", "C_OLIVER_HAMMER"):
             sig = ClassifiedSignal("forensic_pressure_probe", ("relayed_forensic_pressure",), "negative", "adversarial_interrogation", 0.87, 0.88, 0.10, ref_tuple, (("agent.alarm", 0.38), ("agent.agitation", 0.25), ("agent.defensive_resolve", 0.12)))
             react_zh = "索恩冷哼一声，金丝眼镜后的眼神骤然锐利，显然盘算着立刻去稳住大厅里的同桌证人。"

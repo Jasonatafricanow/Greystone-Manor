@@ -309,10 +309,11 @@ def check_07_non_move_expiry_and_cleanup(tmp_root: Path) -> None:
         eng_night.inspect("cu_clock", "glass_face", "side_light_check")
         eng_night.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
         eng_night.move_player("parlor")
+        eng_night.talk("clara", "书房茶杯查出苦杏仁白粉，21:40 你到底听见了什么？")
         eng_night.talk("marcus", "衣帽间画箱里的氰化钾瓶签是怎么回事？")
         adj = eng_night.adjudicate_stage(
             "act1",
-            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_TEA_DRY_RIM_KCN", "C_VICTOR_2230"]],
+            [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_CLARA_2140_BITTER", "C_VICTOR_2230"]],
             accused="victor",
         )
         assert adj["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED"
@@ -463,7 +464,7 @@ def check_09_hypercube_solvability_and_envelope(tmp_root: Path) -> None:
         ("corner_max_timid", make_variant("max_timid")),
     ] + [(f"perturb_{i:02d}", make_variant("perturb", i)) for i in range(20)]
 
-    # 9A: Verify 100% Act 1 + Act 2 solvability across all 4 corners + 20 perturbations
+    # 9A: Verify 100% Act 1 + Act 2 + Act 3 pure-forensic solvability across all 4 corners + 20 perturbations
     for label, pcfg in configs:
         eng = _make_engine(tmp_root / "c09_sweep", label, personas_override=pcfg)
         try:
@@ -474,23 +475,33 @@ def check_09_hypercube_solvability_and_envelope(tmp_root: Path) -> None:
             eng.move_player("study")
             eng.talk("victor", "书房冷茶的苦杏仁白粉和座钟砸裂是怎么回事？")
 
-            # Execute pure forensic kernel inspections
+            # Execute Day 1 pure forensic inspections
             eng.inspect("cu_clock", "glass_face", "side_light_check")
             eng.inspect("cu_teacup", "spilled_tea", "back_of_hand_waft")
-            eng.inspect("cu_vent_vial", "louver_duct", "cotton_tweezers_extract")
+            eng.move_player("parlor")
             eng.inspect("cu_bridge", "score_sheet", "transcribe_without_touching")
+            eng.move_player("wine_cellar")
+            eng.inspect("cu_vent_and_shrine", "laundry_shrine", "cotton_gloved_reverse_check")
+
+            # Advance to Day 2 so Dispensary Vent & Conservatory unseal (zero witness reliance!)
+            assert eng.advance_night()["day"] == 2
+            eng.move_player("study")
+            eng.inspect("cu_vent_vial", "louver_duct", "cotton_tweezers_extract")
 
             ok_k1, miss_k1 = verify_solvability_kernel(eng.wt, eng.ws)
             assert ok_k1, f"{label} Act 1 kernel broken: {miss_k1}"
             a1 = eng.adjudicate_stage(
                 "act1",
-                [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_TEA_DRY_RIM_KCN", "C_VICTOR_2230"]],
+                [["C_CLOCK_SMASH", "C_VICTOR_2230"], ["C_VIAL_ODORLESS_ACONITE", "C_CLOCK_SMASH"]],
                 accused="victor",
             )
             assert a1["verdict"] == "BREAKTHROUGH_ACT1_VICTOR_LOCKED", f"{label} Act 1 failed: {a1}"
-            adv = eng.advance_night()
-            assert adv["ok"]
 
+            # Advance to Day 3 so Act 2 + Act 3 deep forensic re-exams are both open!
+            adv = eng.advance_night()
+            assert adv["ok"] and adv["day"] == 3
+
+            eng.move_player("conservatory_archive")
             eng.inspect("cu_camera_negatives", "film_canister", "red_paper_side_check")
             ok_k2, miss_k2 = verify_solvability_kernel(eng.wt, eng.ws)
             assert ok_k2, f"{label} Act 2 kernel broken: {miss_k2}"
@@ -505,7 +516,23 @@ def check_09_hypercube_solvability_and_envelope(tmp_root: Path) -> None:
                 ],
                 accused="marcus",
             )
-            assert a2["verdict"] == "BREAKTHROUGH_ACT2_DUAL_KILLERS_RECKONING", f"{label} Act 2 failed: {a2}"
+            assert a2["verdict"] == "BREAKTHROUGH_ACT2_MARCUS_DETAINED", f"{label} Act 2 failed: {a2}"
+
+            # Act 3 pure-forensic solvability (deep re-exams on Tag #13 & Paint Trunk hidden catch!)
+            eng.move_player("wine_cellar")
+            eng.inspect("cu_vent_and_shrine", "laundry_shrine", "deep_clasp_crystal_check")
+            eng.move_player("parlor")
+            eng.inspect("cu_cloakroom_trunk", "silver_plate_kit", "audit_hidden_catch")
+            a3 = eng.adjudicate_stage(
+                "act3",
+                [
+                    ["C_LAMP_CYANIDE_MICROTRACE", "C_MARCUS_2208_STILL_ALIVE"],
+                    ["C_GRACE_TRUNK_ACCESS", "C_TEA_DRY_RIM_KCN"],
+                    ["C_LAMP_CYANIDE_MICROTRACE", "C_MINER_LAMP_13"],
+                ],
+                accused="grace",
+            )
+            assert a3["verdict"] == "BREAKTHROUGH_ACT3_GRACE_EXPOSED", f"{label} Act 3 failed: {a3}"
         finally:
             eng.pool.close()
 

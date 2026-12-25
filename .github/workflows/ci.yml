@@ -59,3 +59,10 @@ jobs:
           MRMEM_REPO: ${{ github.workspace }}/MR-Mem
           MIND_RUNTIME_REPO: ${{ github.workspace }}/Mind-Runtime
         run: python engine/test_v03_deep_cognition.py
+
+      - name: Run 8-check v0.4 Plan B (Agatha 3-layer fall-guy mystery) suite
+        working-directory: Greystone-Manor
+        env:
+          MRMEM_REPO: ${{ github.workspace }}/MR-Mem
+          MIND_RUNTIME_REPO: ${{ github.workspace }}/Mind-Runtime
+        run: python engine/test_v04_plan_b_agatha.py

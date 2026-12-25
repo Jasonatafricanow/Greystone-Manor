@@ -121,12 +121,12 @@ DAY_DATE_ISO: dict[int, str] = {1: "2026-01-10", 2: "2026-01-11", 3: "2026-01-12
 
 # Closed whitelist of claims each actor is allowed to grant during subagent/LLM turns
 ACTOR_CLAIM_WHITELIST: dict[str, set[str]] = {
-    "victor": {"C_VICTOR_2230", "C_VICTOR_0315_ACONITE_ROAR"},
+    "victor": {"C_VICTOR_2230", "C_VICTOR_FALLGUY_CONFESSION", "C_VICTOR_0315_ACONITE_ROAR"},
     "clara": {"C_CLARA_2140_BITTER"},
-    "oliver": {"C_OLIVER_HAMMER", "C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE", "C_OLIVER_NIGHT_BRIBE_CRACKED"},
-    "evelyn": {"C_EVELYN_CUFF_GLASS"},
-    "grace": {"C_GRACE_HELENA_ACONITE", "C_GRACE_2215_AHEAD", "C_BACKDATED_AUTOPSY_CONSPIRACY"},
-    "marcus": {"C_MARCUS_DENIES_MOTIVE", "C_MARCUS_2146_SHATTER", "C_MARCUS_L1_FRAME_EVELYN"},
+    "oliver": {"C_OLIVER_HAMMER", "C_OLIVER_2145_THUD", "C_OLIVER_TAVERN_BRIBE", "C_OLIVER_NIGHT_BRIBE_CRACKED", "C_OLIVER_2215_GRACE_STAIRS"},
+    "evelyn": {"C_EVELYN_CUFF_GLASS", "C_GRACE_TRUNK_ACCESS"},
+    "grace": {"C_GRACE_HELENA_ACONITE", "C_GRACE_2215_AHEAD", "C_BACKDATED_AUTOPSY_CONSPIRACY", "C_GRACE_2215_EXECUTION"},
+    "marcus": {"C_MARCUS_DENIES_MOTIVE", "C_MARCUS_2146_SHATTER", "C_MARCUS_L1_FRAME_EVELYN", "C_MARCUS_2208_STILL_ALIVE"},
 }
 
 EXPRESSION_GUARD_FALLBACKS: dict[str, tuple[str, str]] = {
@@ -226,8 +226,14 @@ CLAIM_OCCURRED_SORT: dict[str, int] = {
     "C_TEA_DRY_RIM_KCN": 580,
     "C_FIREPLACE_KCN_LABEL_A_PRIME": 585,
     "C_MARCUS_DENIES_MOTIVE": 588,
+    "C_MARCUS_2208_STILL_ALIVE": 589,
     "C_GRACE_2215_AHEAD": 590,
+    "C_OLIVER_2215_GRACE_STAIRS": 591,
+    "C_GRACE_TRUNK_ACCESS": 412,
+    "C_LAMP_CYANIDE_MICROTRACE": 592,
+    "C_GRACE_2215_EXECUTION": 594,
     "C_VICTOR_2230": 600,
+    "C_VICTOR_FALLGUY_CONFESSION": 690,
     "C_VICTOR_0315_ACONITE_ROAR": 700,
     "C_CELLAR_FOOTPRINT_0315": 710,
     "C_MARCUS_ASH_A_PRIME": 720,
@@ -245,8 +251,10 @@ CLEAN_METHOD_LABELS: dict[tuple[str, str], str | dict[str, str]] = {
         "A": "不动原物，借放大镜细查药瓶刻度、瓶签与锁扣细节",
         "AP": "以铜镊轻夹炉边焦残厚纸，再比对画箱瓶身与锁口",
     },
+    ("cu_cloakroom_trunk", "audit_hidden_catch"): "细察红绒药剂格内侧隐蔽弹簧暗扣与磨损方向",
     ("cu_vent_and_shrine", "acoustic_tap_and_floor_check"): "屈指轻叩铁皮风道格栅，留意回声方向与壁面尘迹",
     ("cu_vent_and_shrine", "cotton_gloved_reverse_check"): "隔洁白棉帕轻托灯牌边缘，借烛光侧看正反两面",
+    ("cu_vent_and_shrine", "deep_clasp_crystal_check"): "以放大镜与铜镊细查矿灯牌暗扣凹槽与下缘新磕痕",
     ("cu_cellar_night_scene", "measure_snow_prints"): "俯身借侧光比对鞋印轮廓与足跟边沿沾附的细屑",
     ("cu_barograph", "lens_gear_scratch_check"): "隔玻璃罩借窗外雪光，斜照裸露的黄铜齿轮齿面",
     ("cu_camera_negatives", "red_paper_side_check"): {
@@ -269,9 +277,9 @@ CURATED_METHOD_ORDER: dict[tuple[str, str], list[str]] = {
     ("cu_teacup", "spilled_tea"): ["silver_spoon_dip", "m_check_kiln", "back_of_hand_waft", "taste_with_tongue"],
     ("cu_vent_vial", "louver_duct"): ["m_vent_candle", "cotton_tweezers_extract", "m_vent_barehand"],
     ("cu_bridge", "score_sheet"): ["transcribe_without_touching", "m_check_cheat", "snatch_score_sheet"],
-    ("cu_cloakroom_trunk", "silver_plate_kit"): ["m_trunk_smell", "inspect_lock_and_bottle", "m_trunk_pry"],
+    ("cu_cloakroom_trunk", "silver_plate_kit"): ["m_trunk_smell", "inspect_lock_and_bottle", "audit_hidden_catch", "m_trunk_pry"],
     ("cu_vent_and_shrine", "acoustic_vent"): ["m_vent_dust", "m_vent_bang", "acoustic_tap_and_floor_check"],
-    ("cu_vent_and_shrine", "laundry_shrine"): ["m_shrine_candle", "rip_black_cloth_open", "cotton_gloved_reverse_check"],
+    ("cu_vent_and_shrine", "laundry_shrine"): ["m_shrine_candle", "rip_black_cloth_open", "cotton_gloved_reverse_check", "deep_clasp_crystal_check"],
     ("cu_cellar_night_scene", "wet_footprints"): ["m_print_wipe", "measure_snow_prints", "m_print_step"],
     ("cu_barograph", "brass_drum"): ["m_baro_paper", "m_baro_lift", "lens_gear_scratch_check"],
     ("cu_camera_negatives", "film_canister"): ["open_canister_in_daylight", "red_paper_side_check", "m_canister_shake"],
@@ -448,12 +456,19 @@ CLEAN_CLAIM_DISPLAY: dict[str, dict[str, str]] = {
         "time_window": "凌晨 03:15",
         "text": "奥利弗在铁证前崩溃招认：凌晨马库斯拿三百金镑与赌债威逼收买自己装失忆，并亲眼见其将暗盒投入温室炭炉。",
     },
-    "C_VICTOR_0315_ACONITE_ROAR": {
-        "title": "索恩看押室嘶吼：只用无臭乌头非苦杏仁",
+    "C_VICTOR_FALLGUY_CONFESSION": {
+        "title": "索恩顶罪供词：反常全盘认下乌头与氰化钾",
         "kind": "口供",
-        "source": "凌晨书房看押室",
-        "time_window": "凌晨 03:15",
-        "text": "被反锁看押的索恩隔门嘶吼：「我给亚瑟下的是无臭苦乌头碱！杯壁那撮苦杏仁白粉根本不是我的药——十点之后还有人补了刀！」",
+        "source": "次晨看押室签供",
+        "time_window": "次日 03:15",
+        "text": "被看押一夜后，索恩并未喊冤，反而冷笑签字认下「下毒、砸钟、连同杯壁苦杏仁氰化钾全是自己所为」，力促巴顿当场封卷——与其一贯只用无臭乌头的习惯极不相符，疑为主动替人顶罪。",
+    },
+    "C_VICTOR_0315_ACONITE_ROAR": {
+        "title": "索恩顶罪崩盘：自承只用无臭乌头、误以为伊芙琳补刀",
+        "kind": "口供",
+        "source": "看押室翻供",
+        "time_window": "看押室翻供",
+        "text": "得知伊芙琳 21:55—23:05 全程未离牌桌且画箱遭窃后，索恩脸色惨白推翻顶罪供词：他原以为是伊芙琳替亡母补刀才甘愿扛罪；他发誓自己只下了无臭乌头，十点后另有真凶用窃来的氰化钾补了刀。",
     },
     "C_GRACE_HELENA_ACONITE": {
         "title": "格蕾丝证词：海伦娜苦乌头与 21:49 藏瓶",
@@ -488,7 +503,42 @@ CLEAN_CLAIM_DISPLAY: dict[str, dict[str, str]] = {
         "kind": "铁证",
         "source": "矿难旧账核对",
         "time_window": "五年前",
-        "text": "五年前索恩下井过量吗啡灭口托马斯并倒签尸检日期，马库斯封装圣三一银行法务包诱骗恩师沃德签字核销双倍意外险。",
+        "text": "五年前亚瑟下令封井骗保，索恩下井过量吗啡灭口托马斯并倒签尸检日期，马库斯封装圣三一银行法务包诱骗恩师沃德签字核销双倍意外险。",
+    },
+    "C_MARCUS_2208_STILL_ALIVE": {
+        "title": "马库斯绝望供词：22:08 偷遗嘱离房时亚瑟尚活且无杏仁味",
+        "kind": "口供",
+        "source": "马库斯收押供认",
+        "time_window": "22:02—22:08",
+        "text": "马库斯崩盘供认自己 22:02 潜入偷走新遗嘱附页并烧毁暗盒，但拼死发誓未沾一级谋杀：22:08 他锁门离开时亚瑟仍在微弱喘息，茶杯旁并无白粉，书房里更没有苦杏仁味。",
+    },
+    "C_OLIVER_2215_GRACE_STAIRS": {
+        "title": "奥利弗补充目击：22:08 见马库斯下楼，22:15 见格蕾丝提灯上二楼",
+        "kind": "证词",
+        "source": "奥利弗楼梯追忆",
+        "time_window": "22:08 & 22:15",
+        "text": "奥利弗惊醒追忆：22:08 烧水途经楼梯口瞥见马库斯匆匆下楼；22:10 送完热水折返时，于 22:15 亲眼看见老管家格蕾丝提着煤油灯独自悄声走上二楼书房方向。",
+    },
+    "C_LAMP_CYANIDE_MICROTRACE": {
+        "title": "矿灯牌暗扣深度复检：洗银版氰化钾微粒与胡桃木新磕痕",
+        "kind": "物证",
+        "source": "十三号矿灯牌复检",
+        "time_window": "22:15 微痕",
+        "text": "第十三号黄铜矿灯牌暗扣凹槽里检出几粒未溶的洗银版白色氰化钾结晶（微带苦杏仁气息），下缘更留有新鲜深胡桃木磕碰擦痕——22:15 有人曾把它带进书房举到垂死的亚瑟眼前。",
+    },
+    "C_GRACE_TRUNK_ACCESS": {
+        "title": "画箱暗扣复核：外扣撬痕为障眼法，唯老管家熟知内层暗扣",
+        "kind": "铁证",
+        "source": "画箱机关与伊芙琳核实",
+        "time_window": "19:30",
+        "text": "画箱外扣铁丝痕仅作烟雾，内层红绒弹簧暗扣丝毫无损——全宅除了伊芙琳，唯独每日贴身打理衣帽间的老管家格蕾丝知道怎么一按即开取出氰化钾。",
+    },
+    "C_GRACE_2215_EXECUTION": {
+        "title": "格蕾丝终局坦白：22:15 举矿灯牌亲手氰化补刀",
+        "kind": "口供",
+        "source": "格蕾丝平静认罪",
+        "time_window": "22:15",
+        "text": "格蕾丝放下全宅总匙平静坦白：五年前亚瑟下令封井、索恩灭口托马斯并毒杀海伦娜、马库斯倒签法务包；22:15 她见亚瑟尚有一息，遂举起十三号矿灯牌喂下氰化钾补刀，借林登之手让三元凶同归于尽。",
     },
 }
 
@@ -983,8 +1033,12 @@ def clean_observation_text(raw: str) -> tuple[str, str]:
 
 def actor_diegetic_mood(ws: dict[str, Any], actor_id: str) -> str:
     if actor_id == "victor":
-        if ws.get("day2_reckoning_done"):
+        if ws.get("act3_grace_exposed") or ws.get("case_concluded"):
             return "已伏法认罪"
+        if ws.get("victor_fallguy_broken"):
+            return "顶罪崩盘"
+        if ws.get("victor_fallguy_active"):
+            return "冷笑顶罪中"
         return "二楼偏室看押中" if ws.get("act1_victor_broken") else "神色镇定"
     tier = ws.get("npc_defense_tier", {}).get(actor_id, "L0")
     if actor_id == "marcus":
@@ -993,22 +1047,32 @@ def actor_diegetic_mood(ws: dict[str, Any], actor_id: str) -> str:
         if ws.get("day", 1) == 1:
             return "已签保密笔录" if "marcus" in ws.get("redacted_actors", []) else "神态从容"
         return {"L0": "气定神闲", "L1": "词锋骤利", "L2": "强作镇定"}.get(tier, "神色莫测")
+    if actor_id == "grace":
+        if ws.get("act3_grace_exposed") or tier == "BROKEN":
+            return "已放下总匙"
+        if tier == "L3":
+            return "静待裁决"
+        if ws.get("day2_reckoning_done"):
+            return "波澜不惊"
+        return {"L0": "冷眼观望", "L1": "略显松动", "L2": "全力协助"}.get(tier, "沉默寡言")
     if tier == "BROKEN":
         return "防线崩塌"
     if actor_id == "oliver":
-        if ws.get("day", 1) >= 2 and ws.get("night1_track") == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
+        if tier == "L3":
+            return "惊骇吐实"
+        if ws.get("day", 1) >= 2 and ws.get("night1_track") == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier not in ("L2", "L3"):
             return "神色慌乱"
         if "oliver" in ws.get("redacted_actors", []) or tier == "L2":
             return "已如实画押"
         return "局促不安" if tier == "L1" else "神色躲闪"
     if actor_id == "evelyn":
+        if tier == "L2":
+            return "惊觉暗扣真相"
         if tier == "L1":
             return "已肯作证"
         return "神色骤冷" if ws.get("evelyn_pressure_escalated") else "冷傲戒备"
     if actor_id == "clara":
         return "愿私下协助" if tier != "L0" else "神情紧张"
-    if actor_id == "grace":
-        return {"L0": "冷眼观望", "L1": "略显松动", "L2": "全力协助"}.get(tier, "沉默寡言")
     return "神色莫测"
 
 
@@ -1302,9 +1366,18 @@ class LiveMRMemGameEngine:
                 "backfire_ending": False,
                 "deadline_expired": False,
                 "thorns_roar_fired": False,
+                "victor_fallguy_active": False,
+                "victor_fallguy_broken": False,
+                "surface_case_closed": False,
+                "act3_dawn_fired": False,
                 "day4_lifeline_delivered": False,
                 "act1_victor_broken": False,
+                "act2_marcus_broken": False,
                 "day2_reckoning_done": False,
+                "act3_grace_exposed": False,
+                "final_verdict_pending": False,
+                "final_verdict_choice": None,
+                "case_concluded": False,
                 "marcus_fraud_unsealed": False,
                 "night1_track": None,
                 "ending_code": None,
@@ -1312,7 +1385,7 @@ class LiveMRMemGameEngine:
                 "player_room": "study",
                 "unlocked_rooms": ["study", "parlor", "wine_cellar"],
                 "actor_locations": dict(self.wt["rules"]["day1_initial_locations"]),
-                "npc_defense_tier": {"clara": "L0", "evelyn": "L0", "oliver": "L0", "grace": "L0", "marcus": "L0"},
+                "npc_defense_tier": {"victor": "L0", "clara": "L0", "evelyn": "L0", "oliver": "L0", "grace": "L0", "marcus": "L0"},
                 "cloakroom_trunk_state": "A_INTACT",
                 "cloakroom_trunk_cause": None,
                 "negatives_state": "A_INTACT",
@@ -1356,8 +1429,9 @@ class LiveMRMemGameEngine:
 
     def _apply_trust(self, delta: float) -> None:
         self.ws["jury_trust"] = round(max(0.20, min(0.95, self.ws["jury_trust"] + delta)), 2)
-        if self.ws["jury_trust"] <= 0.30 and not self.ws.get("day2_reckoning_done"):
+        if self.ws["jury_trust"] <= 0.30 and not self.ws.get("case_concluded"):
             self.ws["backfire_ending"] = True
+            self.ws["case_concluded"] = True
             self._evaluate_ending()
 
     def _grant_claims(self, cids: list[str]) -> list[str]:
@@ -1831,16 +1905,45 @@ class LiveMRMemGameEngine:
         }
 
         if actor == "victor":
-            if self.ws["day2_reckoning_done"]:
+            if self.ws.get("act3_grace_exposed"):
+                branch_key = "victor_act3_done"
+                out["public_reply"] = "……竟是格蕾丝？！难怪茶杯里是伊芙琳画箱的氰化钾……五年前海伦娜和托马斯的两笔血债，她忍了整整五年，连我也被她当成了借刀的引子！"
+                out["visible_body_language"] = "金丝眼镜滑落掌心，面如死灰，久久说不出话"
+                out["memory_text"] = "索恩闻知格蕾丝系真正补刀执刑人后骇然失声"
+            elif self.ws.get("act1_victor_broken") and self.ws.get("victor_fallguy_active") and not self.ws.get("victor_fallguy_broken"):
+                has_innocence_proof = bool({"C_BRIDGE_2155_2305", "C_VIAL_ODORLESS_ACONITE", "C_EVELYN_TRUNK_STOLEN", "C_FIREPLACE_KCN_LABEL_A_PRIME"} & owned)
+                if has_innocence_proof and any(k in ul for k in (
+                    "伊芙琳", "桥牌", "画箱", "乌头", "顶罪", "空瓶", "通风口", "清白", "牌桌", "氰化", "替",
+                    "evelyn", "bridge", "trunk", "aconite", "fall", "vial", "vent", "innocent", "cyanide", "cover",
+                )):
+                    branch_key = "victor_fallguy_cracked"
+                    self.ws["victor_fallguy_broken"] = True
+                    self.ws["npc_defense_tier"]["victor"] = "L1"
+                    fg_blocks = [b for b in recall_pkt["active_blocks_in_own_shard"] if "顶罪误判" in b["facets"]]
+                    out["public_reply"] = "……什么？！伊芙琳 21:55 到 23:05 压根没离开过牌桌，画箱也是被人偷撬的？！……见鬼！我欠海伦娜一条命，以为是她女儿补的刀才认全罪扛下来！我只下了无臭苦乌头，十点后另有真凶进过书房！"
+                    out["visible_body_language"] = "隔着铁栅脸色骤然惨白，先前强撑的冷笑顷刻碎裂，颤手死死抠住门框"
+                    out["memory_action"] = "updates" if fg_blocks else "new"
+                    out["target_ids"] = [fg_blocks[0]["global_id"]] if fg_blocks else []
+                    out["memory_text"] = "索恩得知伊芙琳全程在桥牌桌且画箱遭窃后推翻顶罪误判惊骇翻供坚称自己仅用无臭乌头必另有真凶补刀"
+                    out["facets"] = ["顶罪翻供", "乌头无臭宣言"]
+                    out["grant_claims"] = ["C_VICTOR_0315_ACONITE_ROAR"]
+                else:
+                    branch_key = "victor_fallguy_hold"
+                    out["public_reply"] = "我不是已经在笔录上画押认全罪了吗，莫尔先生？热茶、座钟、连同杯壁那撮苦杏仁白粉全是我一手所为。案子已经水落石出，请巴顿副官趁早封卷结案吧，不必再折腾无辜的人了。"
+                    out["visible_body_language"] = "隔着木门冷笑低语，眼底却闪过一丝刻意护住某人的决绝"
+                    out["memory_text"] = "索恩在看押室坚持主动认下全罪试图诱导公证人早日封卷以保护误以为动手的伊芙琳"
+                    out["facets"] = ["主动顶罪", "看押室口供"]
+                    out["grant_claims"] = ["C_VICTOR_FALLGUY_CONFESSION"]
+            elif self.ws["day2_reckoning_done"]:
                 branch_key = "victor_d2_done"
-                out["public_reply"] = "……行了，莫尔先生，巴顿副官的左轮就顶在门外。五年前的吗啡、平安夜的气压计、昨晚的乌头与座钟，我认了——但后来进书房下氰化钾的绝不是我！"
-                out["visible_body_language"] = "金丝眼镜跌落胡桃木桌面，面色死灰"
-                out["memory_text"] = "索恩在双凶清算后伏法认罪并咬死补刀者系马库斯"
+                out["public_reply"] = "……马库斯竟发誓 22:08 离开书房时亚瑟还没死、杯里也没苦杏仁味？！莫尔先生，我下的是无臭乌头，马库斯又没下氰化钾，牌桌三人在楼下——那 22:08 以后还有谁拿着书房钥匙？！"
+                out["visible_body_language"] = "金丝眼镜滑落鼻梁，瞳孔骤缩，第一次真正流露出寒意"
+                out["memory_text"] = "索恩听闻马库斯未下氰化钾后骇然追问牌桌与马库斯之外尚有何人持钥匙入室"
             elif self.ws["act1_victor_broken"]:
                 branch_key = "victor_detained"
-                out["public_reply"] = "别再拿那撮苦杏仁白粉泼我脏水！我向来只用无臭苦乌头碱，你大可去走廊药房通风百叶口起获我塞进去的深琥珀空瓶！十点之后进屋动手的另有其人，盯紧手握书房副匙的马库斯！"
-                out["visible_body_language"] = "隔着看押室木门铁栅嘶声冷笑，眼底燃起毒蛇般的怨恨"
-                out["memory_text"] = "索恩在看押室坚持自己仅用无臭乌头并引导林登查验药房通风口空瓶与马库斯"
+                out["public_reply"] = "既然伊芙琳清白无辜，我绝不替别人背这口一级谋杀的黑锅！我向来只用无臭苦乌头碱，你去侧廊药房通风百叶口起获我塞进去的深琥珀空瓶便知真假——盯紧十点之后进过书房的人！"
+                out["visible_body_language"] = "隔着看押室木门铁栅冷声低吼，眼底燃起毒蛇般的怨恨"
+                out["memory_text"] = "索恩翻供后坚持自己仅用无臭乌头并引导林登查验药房通风口空瓶与十点后潜入者"
                 out["facets"] = ["看押室反咬", "乌头无臭宣言"]
             elif (
                 ("C_TEA_DRY_RIM_KCN" in owned and any(k in ul for k in ("苦杏仁", "白粉", "氰化", "冷茶", "茶", "毒", "almond", "powder", "cyanide", "cold tea", "tea", "poison")))
@@ -1881,9 +1984,10 @@ class LiveMRMemGameEngine:
         elif actor == "marcus":
             if tier == "BROKEN" or self.ws["day2_reckoning_done"]:
                 branch_key = "marcus_broken"
-                out["public_reply"] = "……算你狠，莫尔！22:02 我潜入偷遗嘱时老东西竟还睁眼认出了我，我只是顺手借了那座假钟、用了画箱里的氰化钾送他一程……五年前倒签法务包也是我封装的！"
-                out["visible_body_language"] = "玳瑁眼镜滑落鼻梁，在巴顿副官枪口下彻底颓然"
-                out["memory_text"] = "马库斯彻底崩溃供认借钟氰化补刀与五年前倒签法务包黑幕"
+                out["public_reply"] = "……行，我全认了！16:30 偷拍旧遗嘱、22:02 持副匙偷新遗嘱附页、烧暗盒、五年前封装倒签法务包都是我干的！但我贪财绝不敢背绞刑——22:08 我锁门下楼时亚瑟明明还在喘气，杯子里根本没有苦杏仁味！你们抓错了真正补刀的人！"
+                out["visible_body_language"] = "玳瑁眼镜滑落鼻梁，在巴顿副官看押下脸色惨白地绝望嘶喊"
+                out["memory_text"] = "马库斯彻底崩溃供认偷遗嘱与五年前倒签法务包却发誓离开书房时亚瑟尚活且毫无苦杏仁味"
+                out["grant_claims"] = ["C_MARCUS_2208_STILL_ALIVE", "C_BACKDATED_AUTOPSY_CONSPIRACY"]
             elif self.ws.get("marcus_fraud_unsealed"):
                 branch_key = "marcus_d2_l2_clean"
                 out["public_reply"] = "你竟拿残句说动巴顿副官撕毁了公证保密豁免……笑话！纵然那十分钟空窗摊在桌上，在北境法庭上讲的是闭环实证——没有毒源异样、排除旁人与确凿物证合围，你休想给塞伦港律师定罪！"
@@ -1978,7 +2082,17 @@ class LiveMRMemGameEngine:
             misjudge_blocks = [b for b in recall_pkt["active_blocks_in_own_shard"] if "双时态误判" in b["facets"]]
             misjudge_id = misjudge_blocks[0]["global_id"] if misjudge_blocks else None
             has_trunk = bool({"C_EVELYN_TRUNK_STOLEN", "C_FIREPLACE_KCN_LABEL_A_PRIME"} & owned)
-            if tier == "L1":
+            if self.ws.get("day2_reckoning_done") and (
+                tier == "L2"
+                or any(k in ul for k in ("暗扣", "画箱", "格蕾丝", "氰化", "22:08", "马库斯", "管家", "catch", "trunk", "grace", "cyanide", "marcus", "housekeeper"))
+            ):
+                branch_key = "evelyn_act3_catch"
+                self.ws["npc_defense_tier"]["evelyn"] = "L2"
+                out["public_reply"] = "马库斯压根没动我的氰化钾？！……天哪，莫尔先生，快去复查画箱内层红绒弹簧暗扣！外扣铁丝痕不过是障眼法，那道隐蔽暗扣全宅除了我，只有每日贴身整理衣帽间的格蕾丝知道怎么一按即开！"
+                out["visible_body_language"] = "脸色瞬间褪尽血色，指尖微颤，难以置信地望向地下酒窖方向"
+                out["memory_text"] = "伊芙琳得知马库斯未动氰化钾后惊觉唯独贴身打理衣帽间的格蕾丝熟悉画箱隐蔽暗扣"
+                out["grant_claims"] = ["C_GRACE_TRUNK_ACCESS"]
+            elif tier in ("L1", "L2"):
                 if day >= 2 and self.ws.get("thorns_roar_fired"):
                     branch_key = "evelyn_l1_d2"
                     out["public_reply"] = "马库斯竟敢污蔑我 22:03 下楼？！桥牌记分纸白纸黑字写着 21:55 到 23:05 我全程没离开过牌桌！再说五年前我母亲海伦娜也是死前抱怨索恩的乌头安神酊苦得刺喉！"
@@ -2015,7 +2129,17 @@ class LiveMRMemGameEngine:
                 out["memory_text"] = "伊芙琳承认傍晚争吵与画箱药剂但仍深陷对克拉拉串供的双时态误判"
 
         elif actor == "oliver":
-            if day >= 2 and track == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier != "L2":
+            if self.ws.get("day2_reckoning_done") and (
+                tier == "L3"
+                or any(k in ul for k in ("22:08", "22:15", "楼梯", "格蕾丝", "煤油灯", "热水", "马库斯", "上楼", "stairs", "grace", "lantern", "lamp", "22:15", "22:08", "marcus", "upstairs"))
+            ):
+                branch_key = "oliver_act3_stairs"
+                self.ws["npc_defense_tier"]["oliver"] = "L3"
+                out["public_reply"] = "老、老天爷！马库斯真是 22:08 下楼的？！我当时烧好滚水经过楼梯转角确实见他匆匆下来——22:10 给您送完水折返时，22:15 我亲眼见格蕾丝嬷嬷提着煤油灯独自悄声上了二楼书房方向，当时只当她巡夜啊！"
+                out["visible_body_language"] = "脸色刷白，酒巾跌落在地，压低嗓音浑身发抖"
+                out["memory_text"] = "奥利弗听闻马库斯离房时刻后惊醒供出楼梯转角先后目击马库斯下楼与格蕾丝提灯上二楼"
+                out["grant_claims"] = ["C_OLIVER_2215_GRACE_STAIRS"]
+            elif day >= 2 and track == "TRACK_B_CLEAN_NIGHT_ALLIANCE" and tier not in ("L2", "L3"):
                 branch_key = "oliver_d2_trackB"
                 out["public_reply"] = "公、公证人先生……我昨夜喝高了糊涂了！什么老橡木酒馆本票、什么马库斯先生，我压根没见过、全记不清了！您别再逼我这个厨子了！"
                 out["visible_body_language"] = "眼神慌乱躲闪，死命搓着围裙下摆，仿佛怕被谁听见似的连连后退半步"
@@ -2063,7 +2187,24 @@ class LiveMRMemGameEngine:
                 }
 
         elif actor == "grace":
-            if tier == "L0":
+            if self.ws.get("act3_grace_exposed") or tier == "BROKEN":
+                branch_key = "grace_act3_exposed"
+                out["public_reply"] = "……沃德先生教出的门生，果然没对任何有罪的人手软——包括我。五年前亚瑟下令封井灭口托马斯、逼索恩毒杀海伦娜，马库斯倒签法务包；22:15 我不过举起十三号矿灯牌替死人讨回公道。总匙在此，请公证官落笔吧。"
+                out["visible_body_language"] = "平静摘下腰间全宅黄铜总匙轻轻放在煤箱暗龛旁，神色如雪后冷铁"
+                out["memory_text"] = "格蕾丝在终局铁证前平静放下全宅总匙坦白举起矿灯牌补刀清算五年前三元凶"
+                out["grant_claims"] = ["C_GRACE_2215_EXECUTION"]
+            elif self.ws.get("day2_reckoning_done"):
+                if tier == "L3" or any(k in ul for k in ("22:08", "22:15", "微粒", "暗扣", "磕痕", "补刀", "奥利弗", "画箱", "氰化", "22:08", "22:15", "crystal", "catch", "nick", "oliver", "cyanide", "finish", "execution")):
+                    branch_key = "grace_act3_stand"
+                    out["public_reply"] = "一个满嘴谎话的塞伦港律师，为了脱罪什么疯话编不出来？莫尔先生，五年前黑松矿难的三笔血债眼看就要昭雪，你如今反倒要拿孤寡老管家的巡夜灯光和一枚旧灯牌来定罪？若真有闭合铁证，请当堂呈给巴顿副官。"
+                    out["visible_body_language"] = "提灯的手纹丝不动，眸光沉静而冷峻，直视林登双眼"
+                    out["memory_text"] = "格蕾丝面对第三幕质疑神色如铁冷驳马库斯疯言并要求林登拿出闭合铁证当堂裁决"
+                else:
+                    branch_key = "grace_act3_calm"
+                    out["public_reply"] = "索恩与马库斯这对五年前的老共犯都已被巴顿副官看押，亚瑟也已伏诛——黑松矿井十三条冤魂和沃德先生的清名，总算等到了天亮。莫尔先生，大雪终究要停，您大可安心合上卷宗了。"
+                    out["visible_body_language"] = "指尖轻轻拂过黑纱围裙，眼底掠过一丝极淡的尘埃落定"
+                    out["memory_text"] = "格蕾丝在索恩与马库斯均被收押后语气平静劝说林登安心合卷结案"
+            elif tier == "L0":
                 if day >= 2 or any(k in ul for k in (
                     "沃德", "托马斯", "海伦娜", "乌头", "矿灯", "药瓶", "矿难",
                     "ward", "thomas", "helena", "aconite", "lamp", "tag", "vial", "mine", "black pine", "five years",
@@ -2248,6 +2389,8 @@ class LiveMRMemGameEngine:
                         "occurred_rank": CLAIM_OCCURRED_SORT.get(cid, 550),
                     })
             forensics_live = {}
+            cur_day_f = int(self.ws.get("day", 1))
+            act3_open_f = bool(self.ws.get("day2_reckoning_done") and cur_day_f >= 3)
             for tid, f in self.wt["forensics"].items():
                 flag_k = f.get("supports_a_prime_flag")
                 is_ap = bool(flag_k and str(self.ws.get(flag_k, "")).startswith("A_PRIME"))
@@ -2263,6 +2406,8 @@ class LiveMRMemGameEngine:
                     zone_solved = False
                     for mid in ordered_mids:
                         m = methods_map[mid]
+                        if m.get("requires_act2") and not act3_open_f:
+                            continue
                         mkey = f"{tid}:{mid}:{state_key}"
                         if is_en and mid in (f_en.get("methods") or {}):
                             ml = f_en["methods"][mid].get("label")
@@ -2294,6 +2439,7 @@ class LiveMRMemGameEngine:
                     "title": f_en.get("title", f["title"].split("（")[0].strip()) if is_en else f["title"].split("（")[0].strip(),
                     "room": f["room"],
                     "mode": "A_PRIME" if is_ap else "A_INTACT",
+                    "locked_until_day2": bool(tid in ("cu_vent_vial", "cu_cellar_night_scene") and cur_day_f < 2),
                     "zones": zones_out,
                 }
             snap_root = self.run_dir / "snapshots"
@@ -2403,8 +2549,18 @@ class LiveMRMemGameEngine:
                 "backfire_ending": self.ws["backfire_ending"],
                 "deadline_expired": bool(self.ws.get("deadline_expired", False)),
                 "thorns_roar_fired": bool(self.ws.get("thorns_roar_fired", False)),
+                "victor_fallguy_active": bool(self.ws.get("victor_fallguy_active", False)),
+                "victor_fallguy_broken": bool(self.ws.get("victor_fallguy_broken", False)),
+                "surface_case_closed": bool(self.ws.get("surface_case_closed", False)),
                 "act1_victor_broken": self.ws["act1_victor_broken"],
+                "act2_marcus_broken": bool(self.ws.get("act2_marcus_broken", self.ws.get("day2_reckoning_done", False))),
                 "day2_reckoning_done": self.ws["day2_reckoning_done"],
+                "act3_grace_exposed": bool(self.ws.get("act3_grace_exposed", False)),
+                "final_verdict_pending": bool(self.ws.get("final_verdict_pending", False)),
+                "final_verdict_choice": self.ws.get("final_verdict_choice"),
+                "case_concluded": bool(self.ws.get("case_concluded") or self.ws.get("backfire_ending") or self.ws.get("deadline_expired")),
+                "dispensary_unlocked": cur_day >= 2,
+                "act3_unlocked": bool(self.ws.get("day2_reckoning_done") and cur_day >= 3),
                 "ending_code": self.ws["ending_code"],
                 "ending_detail": self._localized_ending_detail(lang),
                 "unlocked_rooms": list(self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar", "conservatory_archive"]),
@@ -2577,7 +2733,7 @@ class LiveMRMemGameEngine:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
-            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired") or self.ws.get("case_concluded"):
                 err = (
                     "This investigation has already concluded. Roll back to a saved snapshot or start a new investigation."
                     if is_en
@@ -2587,6 +2743,7 @@ class LiveMRMemGameEngine:
             cu = self.wt["forensics"].get(target)
             if not cu:
                 return {"ok": False, "error": f"unknown target {target}"}
+            cur_day = int(self.ws.get("day", 1))
             unlocked = self.ws.get("unlocked_rooms") or ["study", "parlor", "wine_cellar", "conservatory_archive"]
             if cu["room"] not in unlocked:
                 err = (
@@ -2595,16 +2752,36 @@ class LiveMRMemGameEngine:
                     else "通往后院温室与档案偏厅的雪径今夜被暴雪封堵，须待第二日清晨铲通后方可进入勘验。"
                 )
                 return {"ok": False, "code": "ROOM_SNOW_LOCKED", "error": err}
+            if target == "cu_vent_vial" and cur_day < 2:
+                err = (
+                    "Deputy Barton sealed the side-corridor dispensary passage for the first night to prevent anyone tampering with medical stores; it unseals at Day 2 dawn."
+                    if is_en
+                    else "第一夜巴顿副官已贴封条暂控侧廊药房杂物道以防有人夜取药剂，须待第二日清晨解封后方可拆验通风百叶。"
+                )
+                return {"ok": False, "code": "DISPENSARY_SEALED_DAY1", "error": err}
+            if target == "cu_cellar_night_scene" and cur_day < 2:
+                err = (
+                    "No dawn snow footprints exist on the cellar steps during the first night."
+                    if is_en
+                    else "第一夜尚无次晨雪痕，待入夜风雪初歇后方可查验酒窖后门石阶。"
+                )
+                return {"ok": False, "code": "NIGHT_PRINTS_NOT_YET", "error": err}
             merged_zones = self._merged_forensic_zones(target)
             if zone not in merged_zones or method not in merged_zones[zone]["methods"]:
                 return {"ok": False, "error": f"unknown zone/method {zone}/{method}"}
             m = merged_zones[zone]["methods"][method]
+            if m.get("requires_act2") and not (self.ws.get("day2_reckoning_done") and cur_day >= 3):
+                err = (
+                    "This deep forensic re-examination unlocks in Act 3 (Day 3+ after Marcus is detained and the 22:08 gap surfaces)."
+                    if is_en
+                    else "该项深度复检需待第三幕开启（收押马库斯并进入第 3 日揭示 22:08 时间空窗后）方可查验。"
+                )
+                return {"ok": False, "code": "ACT3_LOCKED_UNTIL_DAY3", "error": err}
             flag_k = cu.get("supports_a_prime_flag")
             is_ap = bool(flag_k and str(self.ws.get(flag_k, "")).startswith("A_PRIME"))
             state_key = "AP" if is_ap else "A"
             mkey_preview = f"{target}:{method}:{state_key}"
             is_first_preview = mkey_preview not in self.ws["inspected_methods"]
-            cur_day = int(self.ws.get("day", 1))
             max_days = int(self.ws.get("max_days", MAX_DAYS))
             if is_first_preview and int(m.get("cost") or 0) > 0 and int(self.ws.get("slots_left", 0)) <= 0 and cur_day < max_days:
                 err = (
@@ -2735,7 +2912,7 @@ class LiveMRMemGameEngine:
         with self.lock:
             if actor not in ACTORS_META:
                 return {"ok": False, "error": f"unknown actor {actor}"}
-            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired") or self.ws.get("case_concluded"):
                 err = (
                     "This investigation has already concluded. Roll back to a saved snapshot or reset."
                     if is_en
@@ -3068,7 +3245,7 @@ class LiveMRMemGameEngine:
             owned = set(self.ws["notebook_claims"])
             if claim_a not in owned or claim_b not in owned:
                 return {"ok": False, "verdict": "REJECT_UNOWNED", "error": "Selected records are not yet in your folio." if is_en else "所选命题尚未收录入公证笔记本。"}
-            if actor == "victor":
+            if actor == "victor" and not (self.ws.get("act1_victor_broken") and self.ws.get("victor_fallguy_active") and not self.ws.get("victor_fallguy_broken")):
                 msg = (
                     "Thorne's eyes flash cold as he cuts you off: 'Mr. Moore, I have no patience for stray insinuations in private. If you believe you hold an airtight case, assemble a full dossier and summon Deputy Barton.'"
                     if is_en
@@ -3076,6 +3253,17 @@ class LiveMRMemGameEngine:
                 )
                 return {"ok": True, "verdict": "DIRECT_VICTOR_DEFLECT", "message": msg, "state": self.get_state(lang=lang)}
             cur_tier = self.ws["npc_defense_tier"].get(actor)
+            if (
+                (actor == "evelyn" and cur_tier == "L1" and not self.ws.get("day2_reckoning_done"))
+                or (actor == "oliver" and cur_tier == "L2" and not self.ws.get("day2_reckoning_done"))
+                or (actor == "grace" and cur_tier == "L2" and not self.ws.get("day2_reckoning_done"))
+            ):
+                msg = (
+                    f"{self._actor_name(actor, 'en')} has no remaining unchallenged defense right now."
+                    if is_en
+                    else f"{ACTORS_META[actor]['name']} 眼下已没有待攻破的辩辞。"
+                )
+                return {"ok": True, "verdict": "NO_ACTIVE_DEFENSE_LAYER", "message": msg, "state": self.get_state(lang=lang)}
             tier_cfg = (self.wt["defense_layers"].get(actor) or {}).get(cur_tier)
             if not tier_cfg:
                 msg = (
@@ -3146,6 +3334,19 @@ class LiveMRMemGameEngine:
                         memory_text="伊芙琳厘清双时态时间差推翻对克拉拉旧误判并作证索恩右袖口仅沾玻璃屑无杏仁味",
                         facets=["双时态修正", "关键目击证词"],
                     )
+            elif actor == "victor" and cur_tier == "L0":
+                self.ws["victor_fallguy_broken"] = True
+                rec_v = self._recall_internal("victor", "顶罪误判 伊芙琳 氰化钾")
+                fg_ids = [b["global_id"] for b in rec_v["active_blocks_in_own_shard"] if "顶罪误判" in b["facets"]]
+                if fg_ids:
+                    self._commit_internal(
+                        actor="victor", speaker="player_lyndon",
+                        utterance="伊芙琳 21:55 至 23:05 全程在一楼牌桌且画箱遭窃，你替错人顶罪了！",
+                        reply="……什么？！伊芙琳全程没离牌桌？！我只下了无臭苦乌头，十点后另有真凶进过书房！",
+                        memory_action="updates", target_ids=[fg_ids[0]],
+                        memory_text="索恩得知伊芙琳全程在桥牌桌且画箱遭窃后推翻顶罪误判惊骇翻供坚称自己仅用无臭乌头必另有真凶补刀",
+                        facets=["顶罪翻供", "乌头无臭宣言"],
+                    )
 
             dramatic_reply = (
                 tier_cfg["next_posture"]
@@ -3175,9 +3376,12 @@ class LiveMRMemGameEngine:
             # Step Mind-Runtime live when Red-Pen breaks a defense tier!
             press_recall = self._recall_internal(actor, f"{title_a_zh} {title_b_zh}")
             press_refs = tuple(b["global_id"] for b in press_recall["active_blocks_in_own_shard"][-2:])
-            is_ally_turn = actor in ("evelyn", "clara", "grace")
+            is_ally_turn = (actor in ("evelyn", "clara")) or (actor == "grace" and cur_tier in ("L0", "L1")) or (actor == "victor" and cur_tier == "L0")
+            mr_ev_kind = "fallguy_reappraisal" if (actor == "victor" and cur_tier == "L0") else (
+                "act3_execution_exposure" if (actor == "grace" and cur_tier == "L2") else "red_pen_tier_broken"
+            )
             press_sig = ClassifiedSignal(
-                event_kind="red_pen_tier_broken",
+                event_kind=mr_ev_kind,
                 meanings=("contradiction_pierced", "ally_breakthrough" if is_ally_turn else "defense_shattered"),
                 valence="positive" if is_ally_turn else "negative",
                 relationship_relevance="trust_breakthrough" if is_ally_turn else "direct_exposure",
@@ -3193,7 +3397,7 @@ class LiveMRMemGameEngine:
             )
             press_mr_step = self.mr.step_actor(
                 actor=actor,
-                event_kind="red_pen_tier_broken",
+                event_kind=mr_ev_kind,
                 signal=press_sig,
                 active_blocks=press_recall["active_blocks_in_own_shard"],
                 elapsed_minutes=0.0,
@@ -3377,15 +3581,25 @@ class LiveMRMemGameEngine:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
-            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+            if self.ws.get("backfire_ending") or self.ws.get("deadline_expired") or self.ws.get("case_concluded"):
                 return {"ok": False, "error": "This investigation has already concluded." if is_en else "本次调查已经结束。"}
-            if stage == "act2" and (not self.ws.get("act1_victor_broken") or int(self.ws.get("day", 1)) < 2):
+            if stage not in ("act1", "act2", "act3"):
+                return {"ok": False, "error": f"unknown stage {stage}"}
+            cur_day = int(self.ws.get("day", 1))
+            if stage == "act2" and (not self.ws.get("act1_victor_broken") or cur_day < 2):
                 err = (
-                    "First detain Dr. Thorne and let the night pass so the snowbound conservatory unlocks before presenting the Act 2 reckoning."
+                    "First detain Dr. Thorne and let the night pass so the conservatory and dispensary unseal before presenting the Act 2 dossier."
                     if is_en
-                    else "请先在第一幕请巴顿副官看押索恩，并推进至次日清晨（温室解锁与凌晨变故发生后），再呈交终局双凶卷宗。"
+                    else "请先在第一幕请巴顿副官看押索恩，并推进至次日清晨（温室与侧廊药房解封后），再呈交第二幕卷宗。"
                 )
                 return {"ok": False, "code": "ACT2_LOCKED_UNTIL_DAY2", "error": err}
+            if stage == "act3" and (not self.ws.get("day2_reckoning_done") or cur_day < 3):
+                err = (
+                    "First detain Marcus in Act 2 and reach Day 3 so the 22:08 timeline gap and deep forensic re-examination open before presenting the Act 3 reckoning."
+                    if is_en
+                    else "请先在第二幕收押马库斯，并推进至第 3 日（揭示 22:08 尚活证词与矿灯牌/画箱深度复检开放后），再呈交第三幕终局卷宗。"
+                )
+                return {"ok": False, "code": "ACT3_LOCKED_UNTIL_DAY3", "error": err}
             owned = set(self.ws["notebook_claims"])
             submitted_sets = [set(p) for p in pairs if len(p) == 2]
             all_c = {c for s in submitted_sets for c in s}
@@ -3397,20 +3611,30 @@ class LiveMRMemGameEngine:
                 )
                 return {"ok": False, "error": err}
 
-            expected_accused = "victor" if stage == "act1" else "marcus"
+            expected_accused = {"act1": "victor", "act2": "marcus", "act3": "grace"}[stage]
             accused_clean = (accused or expected_accused).strip().lower()
             if accused_clean != expected_accused:
                 accused_name = self._actor_name(accused_clean, lang)
                 self._apply_trust(-0.06)
                 self._save_ws()
                 msg = (
-                    f"Deputy Barton closes the folio grimly: 'These records alone cannot indict {accused_name} for murder. Cut off in a blizzard, I will detain no guest without an airtight chain of proof.' (-6% Trust)"
+                    f"Deputy Barton closes the folio grimly: 'These records alone cannot indict {accused_name} at this stage. Cut off in a blizzard, I will detain no guest without an airtight chain of proof.' (-6% Trust)"
                     if is_en
-                    else f"巴顿副官合上卷宗，神色肃然：「单凭眼下这些记录，尚不足以指控{accused_name}行凶。暴雪封山之际，没有无懈可击的闭合铁证，我绝不能轻易扣押任何一名宾客。」（公信 -6%）"
+                    else f"巴顿副官合上卷宗，神色肃然：「单凭眼下这些记录，尚不足以指控{accused_name}。暴雪封山之际，没有无懈可击的闭合铁证，我绝不能轻易扣押任何一名宾客。」（公信 -6%）"
                 )
                 return {"ok": True, "verdict": "REJECT_WRONG_ACCUSED", "message": msg, "state": self.get_state(lang=lang)}
 
-            pillars_def = self.wt["rules"]["act1_contradiction_pillars" if stage == "act1" else "act2_contradiction_pillars"]
+            # Track A notary-privilege enforcement: Marcus's Black-Pen seal actually shields him until revoked!
+            if stage == "act2" and "marcus" in (self.ws.get("redacted_actors") or []) and not self.ws.get("marcus_fraud_unsealed"):
+                msg = (
+                    "Deputy Barton stops you: 'Mr. Vance still holds the notarized confidentiality seal YOU stamped over 22:00–22:10! Under Northern Notary Statute, I cannot detain him until you submit two independent proofs in the Black-Pen Vault to revoke his privilege for fraud!'"
+                    if is_en
+                    else "巴顿副官抬手拦住你：「文斯律师仍持有你亲手签发的 22:00—22:10 公证保密豁免！按北境公证法，请先前往手账【封口黑笔】页呈交两项独立铁证申请司法剥权令，否则我无权收押他！」"
+                )
+                return {"ok": True, "verdict": "REJECT_MARCUS_NOTARY_SHIELD", "message": msg, "state": self.get_state(lang=lang)}
+
+            pillars_key = f"{stage}_contradiction_pillars"
+            pillars_def = self.wt["rules"][pillars_key]
             matched: dict[str, list[str]] = {}
             missing: list[str] = []
             for pname, valid_list in pillars_def.items():
@@ -3430,31 +3654,49 @@ class LiveMRMemGameEngine:
                         hint = (
                             "Deputy Barton checks your dossier (-6% Trust): "
                             f"[{'✓' if p1_ok else '✗'}] Demolish the 22:30 time-of-death claim (pair Thorne's 22:30 claim against the smashed clock or timing witnesses); "
-                            f"[{'✓' if p2_ok else '✗'}] Bind Thorne directly to the study crime (e.g., cold bitter-almond tea / Clara's 21:40 testimony / Grace's aconite warning vs. Thorne's 22:30 claim, or cuff glass / borrowed hammer vs. smashed clock)."
+                            f"[{'✓' if p2_ok else '✗'}] Bind Thorne directly via witness or weapon link (cuff glass / borrowed brass hammer / dispensary aconite vial vs. smashed clock, or Clara's 21:40 / Grace's aconite testimony vs. Thorne's 22:30 claim)."
                         )
                     else:
                         hint = (
                             "巴顿副官逐条核对卷宗后摇头驳回（公信 -6%）：\n"
                             f"{'✓' if p1_ok else '✗'} 推翻 22:30 停钟死时（将索恩 22:30 口供与碎裂座钟或时间证词配对）；\n"
-                            f"{'✓' if p2_ok else '✗'} 把索恩本人与书房作案直接绑死（例如冷茶毒迹 / 克拉拉 21:40 / 格蕾丝乌头证词 × 索恩 22:30 口供，或袖口玻璃屑 / 借走黄铜小锤 × 碎裂座钟）。"
+                            f"{'✓' if p2_ok else '✗'} 以证人或作案工具将索恩直接绑死在书房（例如袖口玻璃屑 / 借走黄铜小锤 / 通风口乌头空瓶 × 碎裂座钟，或克拉拉 21:40 茶苦 / 格蕾丝乌头证词 × 索恩 22:30 口供）。"
                         )
-                else:
+                elif stage == "act2":
                     s1 = "second_killer_chemical_proof" not in missing
                     s2 = "bridge_polarity_exclusion" not in missing
                     s3 = "marcus_opportunity_and_motive" not in missing
                     if is_en:
                         hint = (
                             "Deputy Barton checks your dossier against Marcus (-6% Trust) — all 3 pillars required: "
-                            f"[{'✓' if s1 else '✗'}] Second-poison proof (pair bitter-almond rim powder against odorless aconite vial / Clara / Grace / Thorne's roar); "
-                            f"[{'✓' if s2 else '✗'}] Clear the downstairs bridge table (pair bridge score sheet against rim powder or Evelyn framing); "
-                            f"[{'✓' if s3 else '✗'}] Pin Marcus's opportunity or motive (pair his denial against M.V.-19 canister / stove ash / revoked seal / Oliver's confession, or Miner Tag #13 vs. backdated autopsy)."
+                            f"[{'✓' if s1 else '✗'}] Two-poison anomaly (bitter-almond dry rim powder vs. odorless aconite vial / Clara / Grace / Thorne's retracted confession); "
+                            f"[{'✓' if s2 else '✗'}] Clear the bridge table (bridge score sheet vs. rim powder or Evelyn framing); "
+                            f"[{'✓' if s3 else '✗'}] Pin Marcus's covert entry or motive (his denial vs. M.V.-19 canister / stove ash / revoked seal / Oliver's confession, or Miner Tag #13 vs. backdated autopsy)."
                         )
                     else:
                         hint = (
                             "巴顿副官核对指控马库斯的卷宗后摇头驳回（公信 -6%），须同时具备三项支柱：\n"
-                            f"{'✓' if s1 else '✗'} 证实存在第二种毒药（干杯壁苦杏仁白粉 × 无臭乌头药瓶 / 克拉拉茶苦 / 格蕾丝 / 索恩乌头宣言）；\n"
+                            f"{'✓' if s1 else '✗'} 证实存在第二种毒药（干杯壁苦杏仁白粉 × 无臭乌头药瓶 / 克拉拉茶苦 / 格蕾丝 / 索恩顶罪翻供）；\n"
                             f"{'✓' if s2 else '✗'} 排除一楼牌桌三人嫌疑（大厅桥牌记分纸 × 干杯壁苦杏仁白粉或嫁祸破产）；\n"
-                            f"{'✓' if s3 else '✗'} 锁死马库斯行踪或动机（马库斯否认涉案 × 剥权令 / M.V.-19 暗盒或炭炉铜盖 / 奥利弗招认，或矿灯牌 × 倒签尸检共谋）。"
+                            f"{'✓' if s3 else '✗'} 锁死马库斯暗动或动机（马库斯否认涉案 × 剥权令 / M.V.-19 暗盒或炭炉铜盖 / 奥利弗招认，或矿灯牌 × 倒签尸检共谋）。"
+                        )
+                else:
+                    g1 = "grace_2215_timeline_lie" not in missing
+                    g2 = "grace_poison_and_access" not in missing
+                    g3 = "grace_five_year_execution_proof" not in missing
+                    if is_en:
+                        hint = (
+                            "Deputy Barton checks your final Act 3 dossier against Grace (-6% Trust) — all 3 pillars required: "
+                            f"[{'✓' if g1 else '✗'}] Break Grace's 22:15 lie (pair Marcus's 22:08 alive testimony or Oliver's 22:15 stairs sighting against Grace's 22:15 statement); "
+                            f"[{'✓' if g2 else '✗'}] Prove secret poison access (cloakroom hidden catch vs. cyanide powder / pried trunk / lamp micro-crystals); "
+                            f"[{'✓' if g3 else '✗'}] Seal the 5-year execution chain (Miner Tag #13 cyanide micro-crystals vs. Miner Tag #13 / rim powder / Grace's 22:15 statement / backdated autopsy)."
+                        )
+                    else:
+                        hint = (
+                            "巴顿副官审慎核对指向格蕾丝的终局卷宗后摇头驳回（公信 -6%），须同时具备三项支柱：\n"
+                            f"{'✓' if g1 else '✗'} 击穿 22:15 时间伪证（马库斯 22:08 尚活供词或奥利弗 22:15 楼梯目击 × 格蕾丝 22:15 口供）；\n"
+                            f"{'✓' if g2 else '✗'} 证实画箱隐蔽取毒途径（画箱内层暗扣复核 × 干杯壁白粉 / 画箱失窃 / 矿灯牌微粒）；\n"
+                            f"{'✓' if g3 else '✗'} 闭环五年前复仇与书房实体微痕（矿灯牌氰化钾微粒与胡桃木磕痕 × 十三号矿灯牌 / 干杯壁白粉 / 倒签尸检共谋）。"
                         )
                 return {"ok": True, "verdict": "REJECT_DERIVATION", "missing_pillars": missing, "message": hint, "state": self.get_state(lang=lang)}
 
@@ -3474,15 +3716,27 @@ class LiveMRMemGameEngine:
             if stage == "act1":
                 self.ws["act1_victor_broken"] = True
                 self.ws["actor_locations"]["victor"] = "study"
-            else:
+            elif stage == "act2":
                 self.ws["day2_reckoning_done"] = True
+                self.ws["act2_marcus_broken"] = True
                 self.ws["npc_defense_tier"]["marcus"] = "BROKEN"
+                self._grant_claims(["C_MARCUS_2208_STILL_ALIVE", "C_BACKDATED_AUTOPSY_CONSPIRACY"])
+            else:
+                self.ws["act3_grace_exposed"] = True
+                self.ws["final_verdict_pending"] = True
+                self.ws["npc_defense_tier"]["grace"] = "BROKEN"
+                self._grant_claims(["C_GRACE_2215_EXECUTION"])
 
             ts = self._advance_clock(3)
-            targets = [("victor", {"公开口供", "死时主张"})] if stage == "act1" else [
-                ("marcus", {"借钟补刀真迹", "公开伪装", "核心罪行"}),
-                ("victor", {"黑松矿难秘史"}),
-            ]
+            if stage == "act1":
+                targets = [("victor", {"公开口供", "死时主张"})]
+            elif stage == "act2":
+                targets = [
+                    ("marcus", {"潜入偷遗嘱真迹", "公开伪装", "核心罪行"}),
+                    ("victor", {"黑松矿难秘史"}),
+                ]
+            else:
+                targets = [("grace", {"静默执刑真迹", "超前停钟铁证"})]
             pierced: dict[str, str | None] = {}
             for ta, wfacets in targets:
                 uid = f"{TENANT_PREFIX}::{ta}"
@@ -3519,27 +3773,163 @@ class LiveMRMemGameEngine:
                     next_hint_zh = f"可点击顶部「结束第{cur_d}日」入夜休整，观察明晨庄园暗流。"
                     next_hint_en = f"Click 'End Day {cur_d}' in the top bar to rest and see what unfolds by dawn."
                 else:
-                    next_hint_zh = "今日已是最后一日，切勿放过任何破绽，继续深挖书房案背后的第二只黑手！"
-                    next_hint_en = "Today is the final day before the snowplow arrives—keep digging to expose the second hand before nightfall!"
-                msg_zh = f"裁决生效！巴顿副官佩枪将铁青着脸的索恩押入二楼书房偏室看管。只是临关门前，索恩听见「苦杏仁」三字时，眼底却闪过一丝近乎荒谬的错愕……{next_hint_zh}"
-                msg_en = f"Ruling executed! Armed Deputy Barton locks a pale Dr. Thorne into the upstairs side room. Yet just before the latch shuts, at the words 'bitter almonds,' a flicker of genuine bewilderment crosses Thorne's eyes... {next_hint_en}"
+                    next_hint_zh = "今日已是最后一日，继续追查书房案背后的真正黑手！"
+                    next_hint_en = "Today is the final day before the snowplow arrives—keep digging!"
+                msg_zh = f"裁决生效！巴顿副官佩枪将脸色铁青的索恩押入二楼书房偏室看管。只是临关门前，索恩扫向大厅壁炉旁伊芙琳的背影，眼神竟闪过一丝诡异的决绝……{next_hint_zh}"
+                msg_en = f"Ruling executed! Armed Deputy Barton locks a pale Dr. Thorne into the upstairs side room. Yet just before the latch shuts, Thorne glances down toward Evelyn by the hearth with a strangely resolute coldness... {next_hint_en}"
                 self._log_fog(ts, msg_zh, msg_en)
+                verdict_out = "BREAKTHROUGH_ACT1_VICTOR_LOCKED"
+            elif stage == "act2":
+                cur_d = int(self.ws.get("day", 2))
+                if cur_d < 3:
+                    next_act3_zh = "你既可就此点击「双凶归案结案」提前合卷，也可点击「结束第2日」留待明晨继续深挖那消失的 7 分钟（22:08—22:15）！"
+                    next_act3_en = "You may close the dossier here with both men in custody, or click 'End Day 2' to investigate the chilling 7-minute gap (22:08–22:15) at dawn!"
+                else:
+                    next_act3_zh = "如今已是第 3 日之后——你既可就此「双凶归案结案」，也可立刻深挖 22:08—22:15 的 7 分钟空窗（问询奥利弗、伊芙琳，并复检洗衣房矿灯牌与衣帽间画箱暗扣）！"
+                    next_act3_en = "You may close the dossier here—or probe the 7-minute gap (22:08–22:15) right now by questioning Oliver and Evelyn and re-examining Miner Tag #13 and the paint trunk's hidden catch!"
+                msg_zh = (
+                    "巴顿副官当众拷押马库斯！马库斯眼镜滑落、绝望嘶喊：「我认偷拍旧遗嘱、认 22:02 潜入偷附页、认烧暗盒、认五年前倒签法务包！但我绝没沾一级谋杀——22:08 我锁门下楼时老东西明明还在喘气，杯子里根本没有苦杏仁味！你们抓错了真正补刀的人！」\n\n"
+                    + next_act3_zh
+                )
+                msg_en = (
+                    "Deputy Barton takes Marcus into custody! His spectacles slipping, Marcus shouts in desperation: 'I admit photographing the will, stealing the addendum at 22:02, burning the canister, and backdating the five-year-old file—but I swear I never touched murder! At 22:08 when I locked that door, Arthur was still breathing and there was NO almond smell! You caught the wrong finisher!'\n\n"
+                    + next_act3_en
+                )
+                self._log_fog(ts, msg_zh, msg_en)
+                verdict_out = "BREAKTHROUGH_ACT2_MARCUS_DETAINED"
             else:
-                self._evaluate_ending()
-                det_zh = self.ws["ending_detail"]
-                det_en = self._localized_ending_detail("en") or det_zh
-                msg_zh = f"真相大白！索恩与马库斯全盘伏法，达成：{det_zh['title']}"
-                msg_en = f"The truth stands bare! Both Thorne and Marcus are taken into custody — {det_en['title']}"
+                msg_zh = (
+                    "铁证合围之下，地下酒窖骤然陷入死寂。格蕾丝缓缓摘下腰间全宅黄铜总匙，轻轻放在第十三号矿灯牌旁：\n"
+                    "「沃德先生教出的门生，果然连我也不徇私。五年前亚瑟下令封井灭口托马斯、逼索恩毒杀海伦娜，马库斯倒签法务包；22:15 我不过举起弟弟的矿灯牌，替死人了结这笔血债。」\n\n"
+                    "巴顿副官沉默立于石阶旁，等待公证官作出最后的裁决——【依法合卷移交】或【落下最后一笔公证黑墨】。"
+                )
+                msg_en = (
+                    "Silence falls over the stone cellar beneath the closed chain of proof. Grace slowly unclips the brass manor master keys and lays them beside Miner Tag #13:\n"
+                    "'Mr. Ward's protégé truly spares no guilty hand—not even mine. Five years ago Arthur ordered the shaft sealed over Thomas, coerced Thorne into poisoning Helena, and Marcus packaged the forged autopsies. At 22:15 I held up my brother's tag and settled the debt myself.'\n\n"
+                    "Deputy Barton stands quiet on the stone steps, awaiting the Notary's final verdict—[Full Lawful Referral] or [Strike One Final Black Seal]."
+                )
                 self._log_fog(ts, msg_zh, msg_en)
+                verdict_out = "BREAKTHROUGH_ACT3_GRACE_EXPOSED"
 
             self._save_ws()
             return {
                 "ok": True,
-                "verdict": "BREAKTHROUGH_ACT1_VICTOR_LOCKED" if stage == "act1" else "BREAKTHROUGH_ACT2_DUAL_KILLERS_RECKONING",
+                "verdict": verdict_out,
                 "matched_pillars": matched,
                 "pierced_sbs": pierced,
                 "counter_bite": counter_bite,
+                "final_verdict_pending": bool(self.ws.get("final_verdict_pending", False)),
                 "message": msg_en if is_en else msg_zh,
+                "state": self.get_state(lang=lang),
+            }
+
+    def close_surface_case(self, lang: str = "zh") -> dict[str, Any]:
+        """Allow the player to stop early at Day 2 (Victor fall-guy trap) or Act 2 (Marcus stop)."""
+        lang = norm_lang(lang)
+        is_en = lang == "en"
+        with self.lock:
+            if self.ws.get("case_concluded") or self.ws.get("backfire_ending") or self.ws.get("deadline_expired"):
+                return {"ok": False, "error": "This investigation has already concluded." if is_en else "本次调查已经结束。"}
+            if self.ws.get("act3_grace_exposed"):
+                return {"ok": False, "error": "Grace has already been exposed; choose your final verdict." if is_en else "第三幕真相已揭开，请直接作出终局裁决。"}
+            if self.ws.get("day2_reckoning_done"):
+                self.ws["surface_case_closed"] = True
+                self.ws["final_verdict_choice"] = "stop_at_marcus"
+                self.ws["case_concluded"] = True
+                self._evaluate_ending()
+                det_zh = self.ws["ending_detail"]
+                det_en = self._localized_ending_detail("en") or det_zh
+                ts = self._advance_clock(2)
+                self._log_fog(ts, f"你决定止步于索恩与马库斯二人，合卷移交巴顿副官：{det_zh['title']}", f"You seal the dossier with Thorne and Marcus in custody: {det_en['title']}")
+                self._save_ws()
+                return {
+                    "ok": True,
+                    "ending_code": self.ws["ending_code"],
+                    "message": det_en["title"] if is_en else det_zh["title"],
+                    "state": self.get_state(lang=lang),
+                }
+            if self.ws.get("act1_victor_broken") and self.ws.get("victor_fallguy_active"):
+                self.ws["surface_case_closed"] = True
+                self.ws["case_concluded"] = True
+                self._evaluate_ending()
+                det_zh = self.ws["ending_detail"]
+                det_en = self._localized_ending_detail("en") or det_zh
+                ts = self._advance_clock(2)
+                self._log_fog(ts, f"你采信索恩的全罪认供书，向巴顿副官呈交了表层结案卷宗：{det_zh['title']}", f"Accepting Thorne's full confession, you submit the surface closure dossier: {det_en['title']}")
+                self._save_ws()
+                return {
+                    "ok": True,
+                    "ending_code": self.ws["ending_code"],
+                    "message": det_en["title"] if is_en else det_zh["title"],
+                    "state": self.get_state(lang=lang),
+                }
+            return {
+                "ok": False,
+                "error": "No surface closure is available yet." if is_en else "当前尚未满足提前结案条件。",
+            }
+
+    def final_verdict(self, choice: str, lang: str = "zh") -> dict[str, Any]:
+        """Execute the Poirot-style Act 3 moral verdict after Grace is exposed: 'law' or 'mercy_blackpen'."""
+        lang = norm_lang(lang)
+        is_en = lang == "en"
+        c = str(choice or "").strip().lower()
+        if c not in ("law", "mercy_blackpen"):
+            return {"ok": False, "error": "choice must be 'law' or 'mercy_blackpen'"}
+        with self.lock:
+            if not self.ws.get("act3_grace_exposed"):
+                return {"ok": False, "error": "Complete Act 3 reckoning before delivering the final verdict." if is_en else "请先在第三幕揭开格蕾丝的终局真相后再落笔裁决。"}
+            if self.ws.get("case_concluded"):
+                return {"ok": False, "error": "Final verdict already recorded." if is_en else "终局裁决已经落定。"}
+            sealed_ids: list[str] = []
+            banned_hits = 0
+            ts = self._advance_clock(3)
+            if c == "mercy_blackpen":
+                uid = f"{TENANT_PREFIX}::grace"
+                with self.pool.lease(uid) as svc:
+                    target_sbs = [
+                        b.global_id
+                        for b in svc.runtime.store.blocks
+                        if b.lifecycle == "active"
+                        and ({"静默执刑真迹", "毒源取药真迹", "终局破防"} & set(b.facets or []))
+                    ]
+                if target_sbs:
+                    self.ws["turn_seq"] += 1
+                    self.pool.add({
+                        "user_id": uid,
+                        "session_id": f"final_mercy_seal_grace_t{self.ws['turn_seq']:03d}",
+                        "compile_profile": "companion",
+                        "occurred_at_hint": ts[:10],
+                        "messages": [{"role": "user", "speaker": "player_lyndon", "timestamp": ts, "content": "林登·莫尔公证人亲手落下最后一笔不可逆公证黑墨，永久封缄格蕾丝 22:15 书房执刑记录。"}],
+                        "inline_proposal": {"v": 1, "items": [{
+                            "action": "forgets",
+                            "anchors": ["msg:0"],
+                            "text": "林登落下暴雪封缄黑墨：[REDACTED]（依法外默许永久封缄格蕾丝 22:15 执刑记录）",
+                            "forgets": target_sbs,
+                            "facets": ["封口契约", "暴雪封缄"],
+                            "occurred_at_hint": ts[:10],
+                        }]},
+                    })
+                    sealed_ids = target_sbs
+                    banned_hits = self.pool.session_search({"user_id": uid, "query": "亲手喂下", "match_mode": "literal"})["total_hits"]
+                self.ws["redaction_debts"] += 1
+                if "grace" not in self.ws["redacted_actors"]:
+                    self.ws["redacted_actors"].append("grace")
+
+            self.ws["final_verdict_choice"] = c
+            self.ws["final_verdict_pending"] = False
+            self.ws["case_concluded"] = True
+            self._evaluate_ending()
+            det_zh = self.ws["ending_detail"]
+            det_en = self._localized_ending_detail("en") or det_zh
+            self._log_fog(ts, f"终局裁决落定：{det_zh['title']}", f"Final verdict sealed: {det_en['title']}")
+            self._save_ws()
+            return {
+                "ok": True,
+                "choice": c,
+                "ending_code": self.ws["ending_code"],
+                "sealed_sb_ids": sealed_ids,
+                "banned_hits": banned_hits,
+                "message": det_en["title"] if is_en else det_zh["title"],
                 "state": self.get_state(lang=lang),
             }
 
@@ -3594,7 +3984,7 @@ class LiveMRMemGameEngine:
         lang = norm_lang(lang)
         is_en = lang == "en"
         with self.lock:
-            if self.ws.get("backfire_ending") or self.ws.get("day2_reckoning_done") or self.ws.get("deadline_expired"):
+            if self.ws.get("backfire_ending") or self.ws.get("case_concluded") or self.ws.get("deadline_expired"):
                 return {
                     "ok": False,
                     "error": "This investigation has already concluded." if is_en else "本次调查已经落幕，无需继续推进日程。",
@@ -3612,6 +4002,10 @@ class LiveMRMemGameEngine:
                 self.ws["clock_iso"] = "2026-01-15T08:00:00Z"
                 self.ws["phase"] = "day6_snowplow_deadline"
                 self.ws["deadline_expired"] = True
+                self.ws["case_concluded"] = True
+                if self.ws.get("act3_grace_exposed") and self.ws.get("final_verdict_pending"):
+                    self.ws["final_verdict_choice"] = "law"
+                    self.ws["final_verdict_pending"] = False
                 self.mr.advance_virtual_clock(self.ws["clock_iso"])
                 self.arbiter.sweep_invalidated_and_expired(pool=self.pool, ws=self.ws)
                 self._evaluate_ending()
@@ -3700,10 +4094,11 @@ class LiveMRMemGameEngine:
             if self.ws.get("act1_victor_broken") and not self.ws.get("thorns_roar_fired"):
                 roar_fired_tonight = True
                 self.ws["thorns_roar_fired"] = True
+                self.ws["victor_fallguy_active"] = True
                 epi_texts = {
                     "clara": "一夜辗转反侧后猛然惊醒：昨夜书房强拨座钟与平安夜温室铜盒气压计齿轮细铜丝逆拨划痕如出一辙，且 21:40 书房热茶只苦无杏仁味！",
-                    "grace": "次晨彻悟：五年前海伦娜无臭苦乌头药渣、平安夜白大褂现身、昨夜 21:49 通风口空药瓶与 22:15 超前停钟，索恩只用无臭乌头，冷茶杏仁味另有补刀黑手！",
-                    "evelyn": "次晨惊醒：亡母海伦娜生前同样抱怨索恩的乌头安神酊苦得刺喉；既已查明索恩不用苦杏仁，那偷我画廊氰化钾的补刀真凶就藏在牌桌三人之外！",
+                    "grace": "次晨彻悟：五年前海伦娜无臭苦乌头药渣、平安夜白大褂现身与昨夜 21:49 通风口空药瓶皆指向索恩只用无臭乌头——他如今竟主动认下苦杏仁氰化钾，定有蹊跷！",
+                    "evelyn": "次晨惊醒：亡母海伦娜生前同样抱怨索恩的乌头安神酊苦得刺喉；索恩却在看押室里把苦杏仁白粉一并揽在自己头上，莫非他误会了什么人？",
                 }
                 for aid, base_zh in epi_texts.items():
                     uid = f"{TENANT_PREFIX}::{aid}"
@@ -3754,17 +4149,17 @@ class LiveMRMemGameEngine:
                         "scripted_track_a" if track == "TRACK_A_BLACKPEN_BACKFIRE" else "scripted_track_b"
                     )
 
-                unlocked = ["C_VICTOR_0315_ACONITE_ROAR", "C_MARCUS_DENIES_MOTIVE"]
+                unlocked = ["C_VICTOR_FALLGUY_CONFESSION", "C_MARCUS_DENIES_MOTIVE"]
                 self.ws["turn_seq"] += 1
                 self.pool.add({
                     "user_id": f"{TENANT_PREFIX}::victor",
-                    "session_id": f"night{cur_day}_0315_victor_roar_t{self.ws['turn_seq']:03d}",
+                    "session_id": f"night{cur_day}_0315_victor_fallguy_t{self.ws['turn_seq']:03d}",
                     "compile_profile": "companion", "occurred_at_hint": next_date,
-                    "messages": [{"role": "user", "speaker": "victor", "timestamp": ts_0315, "content": "凌晨 03:15 被巴顿副官反锁在书房时我彻底醒悟：我下的是无臭苦乌头碱！杯壁苦杏仁白粉是 22:00 后有人借我假钟补的刀！"}],
+                    "messages": [{"role": "user", "speaker": "victor", "timestamp": ts_0315, "content": "凌晨 03:15 巴顿副官复核口供时，我决意替海伦娜之女伊芙琳扛下一切：我冷笑在全罪认供书上签字，连茶杯壁那撮苦杏仁氰化钾也一并揽在自己头上，催巴顿趁早封卷。"}],
                     "inline_proposal": {"v": 1, "items": [{
                         "action": "new", "anchors": ["msg:0"],
-                        "text": "索恩凌晨在看押室惊觉杯中苦杏仁白粉绝非无臭乌头碱遂隔门嘶吼必有第二凶手借钟补刀",
-                        "facets": ["凌晨翻供", "乌头无臭宣言"], "standing": True, "occurred_at_hint": next_date,
+                        "text": "索恩凌晨在看押室反常签下全罪认供书将苦杏仁氰化钾一并揽在自己头上企图替伊芙琳顶罪并催促早日封卷",
+                        "facets": ["主动顶罪", "看押室口供"], "standing": True, "occurred_at_hint": next_date,
                     }]},
                 })
 
@@ -3783,16 +4178,16 @@ class LiveMRMemGameEngine:
                         }]},
                     })
                     banner_parts_zh.append(
-                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 凌晨 03:15 惊变】\n"
-                        "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
-                        "② 同一个凌晨，地下酒窖里主厨奥利弗遭人从背后敲晕，后院温室的铸铁炭炉飘出焦糊的火漆气息。\n"
-                        "③ 你翻开皮面公证手账，心头骤然一沉——亲手替马库斯涂黑封存的那段行踪，正好卡在十点至十点十分之间……"
+                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 反常认罪与凌晨暗流】\n"
+                        "① 凌晨三点一刻，二楼看押室里的索恩并未喊冤，反而冷笑在笔录上签字全盘认下「下毒、砸钟、连同茶杯里那撮苦杏仁氰化钾全是自己所为」！巴顿副官据此宣告案情已表面闭合——你随时可点击【提交表层结案】提前合卷。\n"
+                        "② 然而同一个凌晨，地下酒窖里主厨奥利弗遭人从背后敲晕，后院温室的铸铁炭炉飘出焦糊的火漆气息。\n"
+                        "③ 你翻开皮面手账，心头骤然生疑：索恩为何连毫无来由的苦杏仁毒粉也痛快揽下？而昨夜替马库斯涂黑封存的行踪，正好卡在十点至十点十分之间……"
                     )
                     banner_parts_en.append(
-                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · 03:15 Upheaval]\n"
-                        "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
-                        "(2) That same hour, Chef Oliver is struck unconscious in the wine cellar while a sharp smell of scorched sealing wax drifts from the conservatory's cast-iron stove.\n"
-                        "(3) Opening your leather notary folio, your blood runs cold—the passage you sealed in black ink for Marcus falls squarely across 22:00 to 22:10..."
+                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · Suspect Confession & Pre-Dawn Tremors]\n"
+                        "(1) At 03:15, instead of protesting, Dr. Thorne coolly signs a full confession claiming the tea, the clock, AND the bitter-almond cyanide on the rim! Deputy Barton considers the dossier formally complete—you may now choose [Submit Surface Closure] at any time.\n"
+                        "(2) Yet that same hour, Chef Oliver is knocked unconscious in the cellar while scorched wax fumes drift from the conservatory stove.\n"
+                        "(3) A chill runs down your spine: why did Thorne eagerly claim the almond powder too? And the passage you sealed for Marcus sits squarely across 22:00–22:10..."
                     )
                 else:
                     unlocked.append("C_OLIVER_NIGHT_AMNESIA")
@@ -3814,48 +4209,66 @@ class LiveMRMemGameEngine:
                     self.ws["npc_defense_tier"]["oliver"] = "L1"
                     no_seals = self.ws.get("redaction_debts", 0) == 0
                     clean_line_zh = (
-                        "② 昨夜你严守公证底线、未落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
+                        "② 昨夜你未落一笔黑墨，但后院温室的铸铁炭炉凌晨无端亮起火光，炉灰里飘着焦糊的火漆味；酒窖石阶更留下一串湿雪脚印。\n"
                         if no_seals
-                        else "② 你守住了公证底线、未替马库斯妄落一笔黑墨，但后院温室的铸铁炭炉凌晨却无端亮起火光，炉灰里飘着焦糊的火漆味。\n"
+                        else "② 你守住了公证底线、未替马库斯妄落黑墨，但后院温室的铸铁炭炉凌晨无端亮起火光，炉灰里飘着焦糊的火漆味；酒窖石阶更留下一串湿雪脚印。\n"
                     )
                     clean_line_en = (
-                        "(2) You kept your ledger spotless without striking a single black seal—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
+                        "(2) You struck zero black seals last night—yet firelight flared inside the conservatory stove at 03:15 with the smell of scorched wax, and wet snow prints line the cellar steps.\n"
                         if no_seals
-                        else "(2) You held your notary line and refused Marcus a single stroke of black ink—yet at 03:15 firelight flared inside the conservatory stove, leaving the scent of scorched wax in the ash.\n"
+                        else "(2) You refused Marcus a single stroke of black ink—yet firelight flared inside the conservatory stove at 03:15 with the smell of scorched wax, and wet snow prints line the cellar steps.\n"
                     )
                     banner_parts_zh.append(
-                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 凌晨 03:15 惊变】\n"
-                        "① 凌晨三点一刻，二楼看押室突然传出索恩歇斯底里的拍门嘶吼：「我给亚瑟下的是无臭苦乌头碱！茶杯壁上那撮苦杏仁白粉根本不是我的药——十点之后还有人进过书房！」\n"
+                        f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 反常认罪与凌晨暗流】\n"
+                        "① 凌晨三点一刻，二楼看押室里的索恩并未喊冤，反而冷笑在笔录上签字全盘认下「下毒、砸钟、连同茶杯里那撮苦杏仁氰化钾全是自己所为」！巴顿副官据此宣告案情已表面闭合——你随时可点击【提交表层结案】提前合卷。\n"
                         + clean_line_zh
-                        + "③ 更反常的是，原本老实交代的主厨奥利弗今晨眼神躲闪，一口咬定自己什么都记不清了……"
+                        + "③ 更反常的是，原本老实交代的主厨奥利弗今晨眼神躲闪、突然改口称全记不清了……索恩认得太痛快，若不愿草草结案，请立刻拆验刚解封的【侧廊药房通风口】与【玻璃温室】！"
                     )
                     banner_parts_en.append(
-                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · 03:15 Upheaval]\n"
-                        "(1) At quarter past three, Dr. Thorne pounds the detention door howling: 'I gave Arthur odorless aconite! That bitter-almond powder on the teacup rim wasn't mine—someone else entered the study after ten!'\n"
+                        f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · Suspect Confession & Pre-Dawn Tremors]\n"
+                        "(1) At 03:15, instead of protesting, Dr. Thorne coolly signs a full confession claiming the tea, the clock, AND the bitter-almond cyanide! Deputy Barton considers the case formally complete—you may now choose [Submit Surface Closure] at any time.\n"
                         + clean_line_en
-                        + "(3) Stranger still, Chef Oliver—so cooperative earlier—averts his gaze at dawn and swears he cannot remember a thing..."
+                        + "(3) Stranger still, Chef Oliver—cooperative last night—suddenly claims amnesia at dawn. Thorne confessed far too smoothly: if you refuse a hasty closure, inspect the newly unsealed Dispensary Vent and Glass Conservatory!"
                     )
                 self._grant_claims(unlocked)
 
-            # 4. Standard Dawn progression (Day 2 conservatory unlock & Days 3-5 Two-Way Entropy)
-            if conservatory_just_unlocked and not roar_fired_tonight:
+            # 3B. Act 3 Awakening Dawn: when Marcus is already detained and entering Day 3+
+            act3_dawn_tonight = False
+            if self.ws.get("day2_reckoning_done") and next_day >= 3 and not self.ws.get("act3_dawn_fired") and not self.ws.get("act3_grace_exposed"):
+                act3_dawn_tonight = True
+                self.ws["act3_dawn_fired"] = True
                 banner_parts_zh.append(
-                    f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 暴雪初歇 · 温室通道已铲通】\n"
-                    "一夜狂雪暂歇，巴顿副官带人铲通了通往后院玻璃温室与旧档案偏厅的走廊。索恩仍在庄园内自由活动，距离第六日蒸汽除雪车开道尚余四日。"
+                    f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 消失的七分钟（22:08—22:15）】\n"
+                    "① 清晨看押室里，马库斯彻底放弃体面，隔门向巴顿副官反复起誓：「我偷了遗嘱、烧了底片，但我 22:08 锁门下楼时老东西明明还在喘气、书房里没有半点苦杏仁味！」\n"
+                    "② 索恩已被证只用无臭乌头、桥牌三人全程在楼下、马库斯 22:08 离房时尚无氰化钾——那 22:08 至 22:15 之间究竟还有谁进过书房？\n"
+                    "③ 地下酒窖与衣帽间似有先前忽略的细微机关与微痕：现在可对【洗衣房第十三号矿灯牌】与【衣帽间画箱】执行深度复检，并向奥利弗、伊芙琳追问 22:08 之后的动静！（若信服双凶归案，亦可随时选择提前合卷。）"
                 )
                 banner_parts_en.append(
-                    f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · Blizzard Easing · Conservatory Cleared]\n"
-                    "With the gale easing at dawn, Deputy Barton and the staff cleared the snowdrift blocking the Conservatory & Old Archive. Dr. Thorne remains at large; four days remain until the steam snowplow arrives."
+                    f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · The Missing Seven Minutes (22:08–22:15)]\n"
+                    "(1) At dawn in his holding room, Marcus abandons all polish and swears to Deputy Barton: 'I stole the will and burned the film—but when I locked that door at 22:08, Arthur was STILL breathing and there was zero almond odor!'\n"
+                    "(2) Thorne used only odorless aconite, the three bridge players never left the parlor, and no cyanide was present at 22:08—who else entered the study between 22:08 and 22:15?\n"
+                    "(3) Deep forensic re-examinations are now open on Miner Tag #13 and the Cloakroom Paint Trunk—question Oliver and Evelyn about the minutes after 22:08! (Or seal the case at any time if you choose to stop at Marcus.)"
+                )
+
+            # 4. Standard Dawn progression (Day 2 conservatory & dispensary unlock & Days 3-5 Two-Way Entropy)
+            if conservatory_just_unlocked and not roar_fired_tonight:
+                banner_parts_zh.append(
+                    f"【{DAY_DATE_ZH[next_day]} · 第 {next_day}/5 日 · 暴雪初歇 · 温室与侧廊药房已解封】\n"
+                    "一夜狂雪暂歇，巴顿副官带人铲通了【后院玻璃温室与旧档案偏厅】，同时揭开了二楼【侧廊药房通风口】的夜间封条。索恩仍在庄园内自由活动，距离第六日蒸汽除雪车开道尚余四日。"
+                )
+                banner_parts_en.append(
+                    f"[{DAY_DATE_EN[next_day]} · Day {next_day}/5 · Blizzard Easing · Conservatory & Dispensary Unsealed]\n"
+                    "With the gale easing at dawn, Deputy Barton cleared the Conservatory & Old Archive and lifted the overnight seal on the side-corridor Dispensary Vent. Dr. Thorne remains at large; four days remain until the snowplow arrives."
                 )
             elif conservatory_just_unlocked and roar_fired_tonight:
-                banner_parts_zh.append("④ 天亮后巴顿副官带人铲通了后院雪径，【玻璃温室与旧档案偏厅】现已开放勘验。")
-                banner_parts_en.append("(4) At daybreak Deputy Barton cleared the rear snowdrift—the Conservatory & Old Archive is now accessible.")
+                banner_parts_zh.append("④ 天亮后巴顿副官铲通了【玻璃温室与旧档案偏厅】，并揭开了二楼【侧廊药房通风口】的夜间封条，现已全部开放勘验。")
+                banner_parts_en.append("(4) At daybreak Deputy Barton cleared the Conservatory & Old Archive and unsealed the upstairs Dispensary Vent—both are now open for inspection.")
 
             entropy_shifts: dict[str, Any] = {}
             if next_day >= 3:
                 entropy_shifts = self.mr.apply_overnight_two_way_entropy(next_day, self.ws)
                 self.ws.setdefault("two_way_entropy_log", []).append({"day": next_day, "shifts": entropy_shifts})
-                if not roar_fired_tonight:
+                if not roar_fired_tonight and not act3_dawn_tonight:
                     if next_day == 3:
                         banner_parts_zh.append(
                             f"【{DAY_DATE_ZH[3]} · 第 3/5 日 · 寒潮僵持 · 距除雪车开道尚余三日】\n"
@@ -3932,68 +4345,63 @@ class LiveMRMemGameEngine:
             }
 
     def _evaluate_ending(self) -> None:
-        claims = set(self.ws["notebook_claims"])
         trust = self.ws["jury_trust"]
         debts = self.ws["redaction_debts"]
-        marcus_redacted = "marcus" in (self.ws.get("redacted_actors") or [])
+        choice = self.ws.get("final_verdict_choice")
         variant = ""
         if self.ws.get("backfire_ending") or trust <= 0.30:
             code = variant = "END_04_BACKFIRE_PRISONER"
             title = "结局 IV · 巴顿副官的停权令"
             desc = (
                 "暴风雪仍紧锁孤峰，大厅里的猜忌却先一步吞没了公证程序。\n\n"
-                "联邦护送副官巴顿沉着脸收起你的公证铜印，依法暂停你的现场调查权，将你请入西偏厅静候第六日蒸汽除雪车开道，移交巡回法庭发落。书房座钟停在 22:30，真正的黑手仍在雪夜里从容抹去最后一道痕迹。"
+                "联邦护送副官巴顿沉着脸收起你的公证铜印，依法暂停你的现场调查权，将你请入西偏厅静候第六日蒸汽除雪车开道，移交巡回法庭发落。书房座钟停在 22:30，五年前黑松矿难的血账与今夜三层真相一同被厚雪深埋。"
             )
-        elif self.ws.get("day2_reckoning_done") and not marcus_redacted and debts == 0 and "C_MINER_LAMP_13" in claims:
-            code = variant = "END_01_FLAWLESS_DUAL_CLEAR"
-            title = "结局 I · 零印双凶清源（无瑕真结局）"
+        elif self.ws.get("act3_grace_exposed") and choice == "mercy_blackpen":
+            code = variant = "END_01B_BLIZZARD_MERCY_SEAL"
+            title = "结局 I-B · 暴雪封缄（公证黑笔隐藏道德结局）"
             desc = (
-                "整场暴雪孤宅调查，你未落一笔封口黑墨，以滴水不漏的程序正义击碎了所有谎言。\n\n"
-                "当巴顿副官亮出左轮将面如死灰的马库斯与索恩并排锁入偏室，第六日破晓的蒸汽除雪车终于鸣笛驶过石拱吊桥。21:40 无臭苦乌头毒杀、21:46 砸钟拨快与 22:04 借钟氰化钾补刀的双凶接力公之于众；第十三号黄铜矿灯牌背面的铁钉血字与圣三一银行倒签法务包一并呈上巡回法庭。\n\n"
-                "塞伦港的旧案档案重新开启，恩师乔纳森·沃德蒙受五年的不白之冤，终在这场漫长雪夜之后彻彻底底昭雪。"
+                "你揭开了灰石庄园最深的那一层真相：21:40 索恩下无臭乌头并砸钟、22:02 马库斯潜入窃遗嘱、22:15 老管家格蕾丝举起弟弟托马斯的第十三号矿灯牌亲手喂下氰化钾补刀，替五年前黑松矿难与海伦娜夫人完成了清算。\n\n"
+                "索恩与马库斯已由巴顿副官依法收押，五年前倒签尸检的铁证与第十三号矿灯牌一并呈交塞伦港巡回法庭，恩师乔纳森·沃德的清名终得昭雪。而在地下酒窖摇曳的白烛前，你翻开皮面手账，对 22:15 那一页亲手落下了全剧最重、也最不可逆的一笔公证黑墨。\n\n"
+                "第六日暴雪初霁，蒸汽除雪车鸣笛驶过吊桥。格蕾丝将黑纱折进怀里，回头深深望了沃德的门生一眼，独自走入白茫茫的晨雪。"
             )
-        elif self.ws.get("day2_reckoning_done") and not marcus_redacted and "C_MINER_LAMP_13" in claims:
-            code = variant = "END_01_LAWFUL_SHIELD_CLEAR"
-            title = "结局 I · 守正护证 · 双凶昭雪（真结局）"
+        elif self.ws.get("act3_grace_exposed"):
+            code = "END_01A_ABSOLUTE_LAW_CLEAR"
+            variant = "END_01A_ABSOLUTE_LAW_CLEAR" if debts == 0 else "END_01A_BROKEN_SEAL_LAW"
+            title = "结局 I-A · 零墨清源（绝对法治真结局）" if debts == 0 else "结局 I-A · 彻雪明法（绝对法治真结局）"
             desc = (
-                "你守住了特许公证官最难拿捏的一道分寸：依法以黑墨替无辜证人遮蔽私事、换取致命听证，却一眼看穿并严词回绝了真凶马库斯企图借公证特权销毁 22:00—22:10 作案行踪的圈套。\n\n"
-                "公堂铁证合围之下，巴顿副官当众拷押索恩与马库斯这对五年前的共犯——从无臭乌头碱与干杯壁氰化钾的双毒接力，到凌晨温室炭炉中未烧尽的 M.V.-19 焦黑铜盖，一切伪装尽数崩塌。\n\n"
-                "第六日暴雪初霁，巡回法庭卷宗正式重审黑松矿难。洗衣房暗龛里的第十三号矿灯牌不再蒙尘，恩师乔纳森·沃德的清名终得归还。"
-            )
-        elif self.ws.get("day2_reckoning_done") and self.ws.get("marcus_fraud_unsealed"):
-            code = variant = "END_02_BROKEN_SEAL_RECKONING"
-            title = "结局 II · 破封雪冤（剥权翻盘真结局）"
-            has_night_ash = bool({"C_MARCUS_ASH_A_PRIME", "C_CELLAR_FOOTPRINT_0315"} & claims)
-            trail_zh = (
-                "循着凌晨三点一刻的湿雪牛津鞋印与温室焦黑铜盖"
-                if has_night_ash
-                else "循着起获的 M.V.-19 胶片暗盒、酒馆本票与独立物证链"
-            )
-            desc = (
-                f"此前那枚亲手落下的封口火漆印，险些成为真凶逍遥法外的铁盾；但你没有在程序迷宫前退缩，而是{trail_zh}，亲手请巴顿副官副署司法剥权令，将马库斯藏在黑条背后的 22:00—22:10 空窗当众撕开。\n\n"
-                "双凶终在铁证前全盘伏法，第六日蒸汽除雪车开道后押赴塞伦港巡回法庭。纵使皮面手账上留着一枚惊心动魄的朱红火漆疤痕，五年前黑松矿难的黑幕与恩师沃德的冤屈，终究没有被暴雪掩埋。"
+                "从索恩替伊芙琳错位顶罪的迷雾，到马库斯 22:08 仓皇离房的七分钟空窗，再到洗衣房第十三号矿灯牌暗扣里的氰化钾微粒——你没有停在任何一层看似圆满的答案前，而是将三层真相剥至见骨。\n\n"
+                "地下酒窖里，格蕾丝平静放下全宅黄铜总匙，浅叹一声：「沃德先生教出的学生，果然没对任何有罪的人手软——包括我。」\n\n"
+                "第六日蒸汽除雪车开道，索恩、马库斯与格蕾丝全盘移交塞伦港巡回法庭。五年前黑松三号井的血字真相与海伦娜夫人旧案重审归案，恩师乔纳森·沃德蒙受五年的不白之冤，终以绝对的程序正义彻彻底底昭雪。"
             )
         elif self.ws.get("day2_reckoning_done"):
-            code = "END_02_BROKEN_SEAL_RECKONING"
-            variant = "END_02_DUAL_ARREST_NO_LAMP"
-            title = "结局 II · 灰石双凶伏法"
+            code = variant = "END_02_HALF_TRUTH_EXECUTIONER_WALKS"
+            title = "结局 II · 螳螂与黄雀（次层留白结局）"
             desc = (
-                "巴顿副官合上你的公证卷宗，佩枪将脸色铁青的维克多·索恩与马库斯·文斯一并锁押看管。\n\n"
-                "21:40 无臭苦乌头碱毒茶与 22:04 干杯壁氰化钾补刀的双凶接力已铁证如山，两人将在第六日蒸汽除雪车开道后押送塞伦港巡回法庭受审。只是地下洗衣房暗龛里五年前那段矿井深处的旧账，似乎仍藏着一角未被彻底拂去尘埃的遗物。"
+                "巴顿副官合上公证卷宗，将五年前的共犯索恩与马库斯一并锁押看管；五年前黑松矿难倒签尸检的黑幕水落石出，恩师乔纳森·沃德的冤屈亦得以昭雪。\n\n"
+                "看押室里马库斯仍在嘶喊「22:08 离开书房时亚瑟明明还活着、根本没有苦杏仁味」，却已无人深究那消失的七分钟。第六日清晨雪霁，蒸汽除雪车驶过吊桥押走两名罪犯；地下洗衣房暗龛前，老管家格蕾丝安静摘下系着黑纱的第十三号黄铜矿灯牌揣入怀中，迎着晨雪独自离开了灰石庄园。"
+            )
+        elif self.ws.get("surface_case_closed") and self.ws.get("act1_victor_broken"):
+            code = variant = "END_03A_FALSE_CLOSURE_FALLGUY"
+            title = "结局 III-A · 顺水推舟（表层假结局 · 顶罪陷阱）"
+            desc = (
+                "你采信了索恩在看押室里爽快签下的全罪认供书，向巴顿副官呈交了表面天衣无缝的结案卷宗。第六日除雪车进山，索恩冷笑着随法警押赴塞伦港，似乎一切早已盖棺定论。\n\n"
+                "【七日后 · 塞伦港法医部急电】\n"
+                "「复检异常：索恩行囊与药房通风口空瓶仅检出无臭苦乌头碱；亚瑟·灰石胃内容物却系高纯洗银版氰化钾，致死时刻晚于 22:00。索恩宁可独自走上绞架，究竟在替谁顶下这桩死罪？」\n\n"
+                "（提示：可回滚存档或重新开局，拒绝草草封卷，深挖茶杯苦杏仁与无臭乌头的矛盾！）"
             )
         elif self.ws.get("act1_victor_broken"):
             code = variant = "END_03_ESCAPED_FINISHER"
-            title = "结局 III · 锁住螳螂，放跑黄雀"
+            title = "结局 III-B · 锁住替罪者，放跑真凶"
             desc = (
                 "第六日清晨八时，蒸汽除雪车轰鸣驶过石拱吊桥。\n\n"
-                "巴顿副官只押走了下毒砸钟的私人医生索恩；而在 22:04 借那座假钟潜入书房、弹下致命氰化钾并销毁旧遗嘱底片的真正黄雀马库斯，却在晨雾中体面地提着公文箱随车队离开了灰石庄园。"
+                "巴顿副官只押走了下乌头砸钟并主动揽罪的私人医生索恩；偷走新遗嘱并烧毁底片的马库斯体面离山，而在 22:15 真正举起第十三号矿灯牌亲手喂下氰化钾的静默执刑人，也在晨雪中隐去了全部行迹。"
             )
         else:
             code = variant = "END_05_BLIZZARD_COLD_CASE"
             title = "结局 V · 五日雪霁，悬案封存"
             desc = (
                 "第六日清晨八时，蒸汽除雪车终于破雪驶过石拱吊桥。\n\n"
-                "整整五日暴雪孤宅调查过去，仍无闭合铁证呈交巴顿副官。巡回法庭车队接管庄园，亚瑟·灰石之死暂按「22:30 突发心衰」封存归档；索恩与马库斯从容整理大衣走入晨雾，五年前黑松矿难的血字真相与恩师沃德的冤屈再度被厚雪深埋。"
+                "整整五日暴雪孤宅调查过去，仍无闭合铁证呈交巴顿副官。巡回法庭车队接管庄园，亚瑟·灰石之死暂按「22:30 突发心衰」封存归档；所有涉案之人各自走入晨雾，五年前黑松矿难的血字真相与恩师沃德的冤屈再度被厚雪深埋。"
             )
         self.ws["ending_code"] = code
         self.ws["ending_detail"] = {"code": code, "variant": variant, "title": title, "summary": desc}
@@ -4231,6 +4639,13 @@ def make_handler(engine: LiveMRMemGameEngine):
                         self._send_json({"ok": False, "error": "Missing required field: stage"}, status=400)
                         return
                     self._send_json(engine.adjudicate_stage(body["stage"], body.get("pairs") or [], body.get("accused", ""), lang=lang))
+                elif path == "/api/close-surface-case":
+                    self._send_json(engine.close_surface_case(lang=lang))
+                elif path == "/api/final-verdict":
+                    if "choice" not in body:
+                        self._send_json({"ok": False, "error": "Missing required field: choice"}, status=400)
+                        return
+                    self._send_json(engine.final_verdict(str(body.get("choice", "")), lang=lang))
                 elif path == "/api/advance-night":
                     adv_res = engine.advance_night(lang=lang, night_actions=body.get("night_actions"))
                     self._send_json(adv_res, status=400 if adv_res.get("code") == "INVALID_NIGHT_ACTIONS" else 200)

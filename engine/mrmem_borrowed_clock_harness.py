@@ -1032,7 +1032,7 @@ def cmd_adjudicate_stage(args: argparse.Namespace) -> None:
     registered_targets: dict[str, str | None] = {}
     try:
         targets_to_pierce = [("victor", {"公开口供", "死时主张"})] if stage == "act1" else [
-            ("marcus", {"借钟补刀真迹", "公开伪装", "核心罪行"}),
+            ("marcus", {"借钟补刀真迹", "潜入偷遗嘱真迹", "公开伪装", "核心罪行"}),
             ("victor", {"黑松矿难秘史"}),
         ]
         for target_actor, want_facets in targets_to_pierce:

@@ -791,6 +791,7 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
       </div>
       <span class="slot-lbl" id="lblSlots" title="每尝试一次现场勘验手法消耗 1 时段（切换房间与交谈不消耗）；拖延过久可能令暗中之人抢先销毁部分痕迹。时段耗尽后仍可继续复勘残痕。">余 8 时段</span>
       <span class="debt-pill" id="lblDebt" style="display:none;">封口黑印 × 0</span>
+      <button type="button" class="night-btn subtle" id="btnSurfaceClose" style="display:none;border-color:#c99a45;color:#f6d99a;" onclick="uiOpenCloseConfirm()">表层结案</button>
       <button type="button" class="night-btn" id="btnAdvanceNight" style="display:none;" onclick="uiAdvanceNight()">结束今晚 · 静候次晨</button>
       <button type="button" class="nb-open-btn" id="btnNotebook" onclick="uiToggleNotebook()">公证手账 (1)</button>
       <button type="button" class="xray-btn" id="btnXray" onclick="uiToggleXray()">X 光透视</button>
@@ -860,10 +861,31 @@ const I18N = {
     dawnKicker: '北境联邦历七六年 · 一月十一日 · 暴雪初歇',
     dawnKickerDay: function(d, maxD, dateStr) { return '北境联邦历七六年 · ' + (dateStr || '') + ' · 第 ' + d + '/' + maxD + ' 日'; },
     dawnTitle: '凌晨三点一刻的庄园异变',
+    dawnTitleFallguy: '反常认罪与凌晨暗流',
+    dawnTitleAct3: '消失的七分钟（22:08—22:15）',
     dawnTitleGeneric: function(d) { return '第 ' + d + ' 日清晨 · 暴雪孤峰'; },
     dawnBtn: '推开晨雾 · 继续查案',
+    surfaceCloseDay2Btn: '提交表层结案',
+    surfaceCloseAct2Btn: '双凶归案结案',
+    closeConfirmKickerDay2: '第二日十字路口 · 表层结案确认',
+    closeConfirmTitleDay2: '采信索恩全罪认供并提前封卷？',
+    closeConfirmBodyDay2: '巴顿副官已备妥移交笔录：索恩在看押室里一口揽下了晚茶、砸钟乃至茶杯壁上的苦杏仁氰化钾。若就此呈交表层结案卷宗，本次调查将即刻结束。\n\n你确定不再核查侧廊药房通风口、酒窖雪痕与「无臭乌头 vs 苦杏仁」的毒理疑点了吗？',
+    closeConfirmKickerAct2: '第二幕完结 · 止步或深挖',
+    closeConfirmTitleAct2: '押走索恩与马库斯，就此合卷结案？',
+    closeConfirmBodyAct2: '五年前黑松矿难倒签尸检的两名共犯均已收押，恩师沃德的冤屈已得昭雪。但马库斯在看押室里声嘶力竭起誓：22:08 他锁门下楼时亚瑟明明还活着、茶杯旁毫无苦杏仁味。\n\n若就此封卷，将不再追查 22:08 至 22:15 消失的七分钟。确认提前合卷吗？',
+    btnConfirmSurfaceClose: '确认合卷结案',
+    btnCancelSurfaceClose: '暂不结案 · 继续查证',
+    verdictKicker: '第三幕终局裁决 · 波洛式良知抉择',
+    verdictTitle: '地下酒窖的白烛与最后一支笔',
+    verdictBody: '三层迷雾已经彻底散尽：21:40 索恩下无臭乌头并砸钟、22:02 马库斯潜入窃取新遗嘱、22:15 老管家格蕾丝举起弟弟托马斯的第十三号黄铜矿灯牌亲手喂下氰化钾，替五年前黑松十三条人命与海伦娜夫人完成了清算。\n\n索恩与马库斯的罪证均已归案，恩师沃德的清名亦已彻雪。格蕾丝平静将全宅总匙放在石台上；巴顿副官沉默伫立门外，等待公证官落下最后决定。',
+    btnVerdictLaw: '依法合卷移交（绝对法治）',
+    btnVerdictMercy: '对 22:15 落最后黑墨（暴雪封缄）',
+    errCloseFailed: '提交结案失败，请稍后重试。',
+    errVerdictFailed: '提交终局裁决失败，请稍后重试。',
+    dispensarySealedMsg: '巴顿副官已拉起夜间封条：「今夜暴雪封楼，二楼侧廊药房杂物太多，待明晨天亮人手齐备后再由我当面启封查验。」',
     endKickerDanger: '孤宅公信彻底崩盘',
     endKickerDeadline: '五日暴雪期限已至 · 蒸汽除雪车开道',
+    endKickerTrap: '表层结案 · 七日后法医急电',
     endKickerNormal: '灰石庄园 · 终局公证档案',
     endDefaultTitle: '调查告一段落',
     btnRollbackSnap: '回滚公证快照',
@@ -908,6 +930,8 @@ const I18N = {
     toastOfferSuffix: ' 请求依法遮蔽私事以换取正式画押',
     toastViewDraft: '查看涂黑原稿',
     stampDetained: '已由巴顿看押',
+    stampFallguy: '看押 · 全罪顶缸',
+    stampExposed: '已放下总匙',
     stampBroken: '防线崩塌',
     unhideUi: '点击或按 H 恢复对话框',
     btnRedPress: '红笔指证',
@@ -969,6 +993,7 @@ const I18N = {
     showdownSuccess: '公证裁决成立！',
     showdownIncomplete: '证据链尚未闭合。',
     toastAct1Done: function(d, maxD) { return d < maxD ? ('巴顿副官已押走看管索恩！可点击顶部「结束第' + d + '日」入夜休整') : '巴顿副官已押走看管索恩！今日已是终限，请继续深挖幕后黑手'; },
+    toastAct2Done: function(d) { return d < 3 ? '马库斯已收押却咬定 22:08 亚瑟尚活！可选择【双凶归案结案】或「结束第2日」追查消失的 7 分钟' : '马库斯已收押却咬定 22:08 亚瑟尚活！可选择【双凶归案结案】或立刻追查 22:08—22:15 消失的 7 分钟'; },
     btnAct1ReturnScene: '合上手账 · 返回现场',
     toastCloseFolio: '合上手账',
     pg5Title: '第 5 页 · 封口涂黑原稿',
@@ -1080,10 +1105,31 @@ const I18N = {
     dawnKicker: 'Northern Federation Year 76 · January 11 · Blizzard Easing',
     dawnKickerDay: function(d, maxD, dateStr) { return 'Northern Federation Year 76 · ' + (dateStr || '') + ' · Day ' + d + '/' + maxD; },
     dawnTitle: 'Upheaval at Quarter Past Three',
+    dawnTitleFallguy: 'Suspect Confession & Pre-Dawn Tremors',
+    dawnTitleAct3: 'The Missing Seven Minutes (22:08–22:15)',
     dawnTitleGeneric: function(d) { return 'Day ' + d + ' Dawn · Snowbound Peak'; },
     dawnBtn: 'Step Into Dawn · Continue',
+    surfaceCloseDay2Btn: 'Submit Surface Closure',
+    surfaceCloseAct2Btn: 'Close Case (Both Detained)',
+    closeConfirmKickerDay2: 'Day 2 Crossroads · Confirm Surface Closure',
+    closeConfirmTitleDay2: 'Accept Thorne\'s Full Confession and Close Early?',
+    closeConfirmBodyDay2: 'Deputy Barton has prepared the referral papers: Dr. Thorne calmly signed for the tea, the clock, AND the bitter-almond potassium cyanide. Submitting now will conclude the investigation immediately.\n\nAre you certain you do not want to inspect the newly unsealed Dispensary Vent, cellar snow prints, and the odorless-aconite contradiction first?',
+    closeConfirmKickerAct2: 'Act 2 Complete · Stop or Dig Deeper',
+    closeConfirmTitleAct2: 'Close the Dossier with Thorne and Marcus in Custody?',
+    closeConfirmBodyAct2: 'Both five-year Black Pine conspirators are detained and Mentor Jonathan Ward\'s honor is cleared. Yet Marcus still shouts from his holding room that Arthur was alive at 22:08 with zero bitter-almond odor.\n\nClosing now leaves the missing seven minutes (22:08–22:15) unexamined. Confirm early closure?',
+    btnConfirmSurfaceClose: 'Confirm & Seal Dossier',
+    btnCancelSurfaceClose: 'Not Yet · Keep Investigating',
+    verdictKicker: 'Act 3 Final Reckoning · Notary\'s Conscience',
+    verdictTitle: 'Candlelight in the Cellar & One Final Stroke',
+    verdictBody: 'All three layers stand bare: at 21:40 Thorne dosed odorless aconite and smashed the clock; at 22:02 Marcus slipped in to steal the new will; at 22:15 Housekeeper Grace Moreau held up her brother Thomas\'s Miner Tag #13 and delivered the cyanide finish for Black Pine and Lady Helena.\n\nBoth five-year conspirators are under lock and Mentor Ward\'s name is vindicated. Grace sets down the brass master keys beside her brother\'s relic while Deputy Barton waits quietly for your final ruling.',
+    btnVerdictLaw: 'Full Lawful Referral (Absolute Law)',
+    btnVerdictMercy: 'Strike Final Black Seal on 22:15 (Mercy)',
+    errCloseFailed: 'Failed to submit closure. Please try again.',
+    errVerdictFailed: 'Failed to record final verdict. Please try again.',
+    dispensarySealedMsg: 'Deputy Barton has sealed the corridor for the night: "Too much clutter beside the dispensary in a storm—I will unseal it for inspection at daybreak."',
     endKickerDanger: 'House Trust Collapsed',
     endKickerDeadline: 'Five-Day Blizzard Deadline Reached · Snowplow Arrives',
+    endKickerTrap: 'Surface Closure · Urgent Telegram Seven Days Later',
     endKickerNormal: 'Greystone Manor · Final Notarial Archive',
     endDefaultTitle: 'Investigation Concluded',
     btnRollbackSnap: 'Rollback Snapshot',
@@ -1128,6 +1174,8 @@ const I18N = {
     toastOfferSuffix: ' requests a private redaction seal in exchange for signing',
     toastViewDraft: 'View Draft',
     stampDetained: 'Detained by Barton',
+    stampFallguy: 'Detained · Claiming All',
+    stampExposed: 'Keys Laid Down',
     stampBroken: 'Defense Broken',
     unhideUi: 'Click or press H to restore dialogue',
     btnRedPress: 'Red-Pen Press',
@@ -1189,6 +1237,7 @@ const I18N = {
     showdownSuccess: 'Formal ruling executed!',
     showdownIncomplete: 'The chain of proof is not yet closed.',
     toastAct1Done: function(d, maxD) { return d < maxD ? ('Deputy Barton has locked Thorne upstairs! Click "End Day ' + d + '" above to rest.') : 'Deputy Barton has locked Thorne upstairs! Final day—keep digging for the second killer!'; },
+    toastAct2Done: function(d) { return d < 3 ? 'Marcus is detained—yet swears Arthur was alive at 22:08! Close the dossier now or End Day 2 to probe the missing 7 minutes.' : 'Marcus is detained—yet swears Arthur was alive at 22:08! Close now or investigate the 22:08–22:15 gap!'; },
     btnAct1ReturnScene: 'Close Folio · Return to Scene',
     toastCloseFolio: 'Close Folio',
     pg5Title: 'Page 5 · Redaction Draft',
@@ -1362,7 +1411,13 @@ const ROOM_META = {
         { id: 'hs_teacup', label: '书桌侧翻茶杯', label_en: 'Overturned Teacup', x: 45, y: 64, hitX: 48, hitY: 72, hitW: 22, hitH: 22, closeupId: 'cu_teacup' }
       ];
       if (gs && (gs.day >= 2 || gs.act1_victor_broken || owned.has('C_GRACE_HELENA_ACONITE'))) {
-        list.push({ id: 'hs_vent_vial', label: '侧廊药房通风口', label_en: 'Dispensary Vent', x: 72, y: 46, hitX: 74, hitY: 48, hitW: 15, hitH: 30, closeupId: 'cu_vent_vial' });
+        const sealedD1 = gs.day < 2;
+        list.push({
+          id: 'hs_vent_vial',
+          label: sealedD1 ? '侧廊药房通风口（次晨启封）' : '侧廊药房通风口',
+          label_en: sealedD1 ? 'Dispensary Vent (Sealed Day 1)' : 'Dispensary Vent',
+          x: 72, y: 46, hitX: 74, hitY: 48, hitW: 15, hitH: 30, closeupId: 'cu_vent_vial'
+        });
       }
       return list;
     }
@@ -1713,6 +1768,15 @@ function getTopicSuggestions(actorId, gs) {
   const owned = new Set((gs && gs.notebook_claims || []).map(function(c) { return c.claim_id; }));
   const en = isEn();
   if (actorId === 'victor') {
+    if (gs && gs.act1_victor_broken && gs.victor_fallguy_active && !gs.victor_fallguy_broken) {
+      const list = en
+        ? ['Ask why he also signed for the bitter-almond powder', 'Tell him Evelyn never left the bridge table and her trunk was pried']
+        : ['质问为何连苦杏仁毒粉也痛快认下', '告知伊芙琳全程打桥牌未离座且画箱遭窃'];
+      if (owned.has('C_VIAL_ODORLESS_ACONITE')) {
+        list.unshift(en ? 'Show the odorless aconite vial from the dispensary vent' : '出示侧廊药房通风口的无臭乌头空瓶');
+      }
+      return list;
+    }
     if (gs && gs.act1_victor_broken) {
       const list = en
         ? ['Press him on denying the bitter-almond powder', 'Question him about the Black Pine mine five years ago']
@@ -1744,6 +1808,11 @@ function getTopicSuggestions(actorId, gs) {
     return list;
   }
   if (actorId === 'evelyn') {
+    if (gs && gs.day2_reckoning_done && day >= 3) {
+      return en
+        ? ['Tell her Marcus swore he never touched her gallery cyanide', 'Ask who else knew how to open her cloakroom paint trunk']
+        : ['告知马库斯起誓从未碰过你的画箱氰化钾', '追问庄园里还有谁熟悉衣帽间画箱暗扣'];
+    }
     if (day >= 2) {
       const list = en
         ? ['Ask about events at the manor five years ago', 'Confirm the parlor bridge game last night']
@@ -1761,6 +1830,11 @@ function getTopicSuggestions(actorId, gs) {
     return list;
   }
   if (actorId === 'oliver') {
+    if (gs && gs.day2_reckoning_done && day >= 3) {
+      return en
+        ? ['Tell him Marcus swears he left the study at 22:08', 'Ask if he saw anyone else on the stairs around 22:10–22:15']
+        : ['告知马库斯招认 22:08 离开书房且当时亚瑟尚活', '追问你 22:10 送热水前后在楼梯口还见过谁'];
+    }
     if (day >= 2) {
       return en
         ? ['Ask what happened in the wine cellar before dawn', 'Press him on whether he is hiding anything from last night']
@@ -1773,6 +1847,23 @@ function getTopicSuggestions(actorId, gs) {
     return list;
   }
   if (actorId === 'grace') {
+    if (gs && gs.act3_grace_exposed) {
+      return en
+        ? ['Ask why she waited until 22:15 with Miner Tag #13', 'Ask about Mentor Ward and the three Black Pine culprits']
+        : ['追问 22:15 举起十三号矿灯牌补刀的缘由', '谈起五年前恩师沃德与矿难三元凶'];
+    }
+    if (gs && gs.day2_reckoning_done && day >= 3) {
+      const list = en
+        ? ['Ask about Marcus\'s 22:08 claim and the missing seven minutes', 'Question her about the 22:15 study entry']
+        : ['追问马库斯 22:08 尚活证词与消失的七分钟', '质问你 22:15 潜入书房时的真实所见'];
+      if (owned.has('C_LAMP_CYANIDE_MICROTRACE')) {
+        list.unshift(en ? 'Confront her with the cyanide micro-crystals on Miner Tag #13' : '出示第十三号矿灯牌暗扣验出的氰化钾微粒');
+      }
+      if (owned.has('C_GRACE_TRUNK_ACCESS')) {
+        list.push(en ? 'Mention the unmarred hidden inner catch of Evelyn\'s paint trunk' : '质问伊芙琳画箱内层暗扣的无损开合痕迹');
+      }
+      return list;
+    }
     const list = en
       ? ['Bring up Mentor Ward and the Black Pine mine', 'Ask if she noticed anything unusual tonight']
       : ['提起五年前恩师沃德与黑松矿难', '询问今晚庄园里是否察觉异样'];
@@ -1781,6 +1872,11 @@ function getTopicSuggestions(actorId, gs) {
     return list;
   }
   if (actorId === 'marcus') {
+    if (gs && gs.day2_reckoning_done) {
+      return en
+        ? ['Press him on swearing Arthur was still breathing at 22:08', 'Ask if he heard or passed anyone on the stairs leaving at 22:08']
+        : ['追问你为何起誓 22:08 离房时亚瑟仍活着', '质问 22:08 下楼时楼梯与书房外是否另有动静'];
+    }
     if (gs && (gs.thorns_roar_fired || gs.marcus_fraud_unsealed)) {
       const list = en
         ? [gs.marcus_fraud_unsealed ? 'Confront him with Barton\'s revocation of his 22:00–22:10 seal' : 'Ask about the 03:15 upheaval and Thorne\'s shouting', 'Press him on his whereabouts around ten o\'clock']
@@ -1898,6 +1994,8 @@ const ui = {
   xrayStopsByActor: {},
   xrayHighlightIds: {},
   waxSlamActor: '',
+  closeConfirmOpen: false,
+  verdictBusy: false,
   endingDismissed: false
 };
 
@@ -2117,10 +2215,15 @@ function computeGuide(gs) {
   const en = isEn();
   const maxD = gs.max_days || 5;
   const rem = gs.days_remaining != null ? gs.days_remaining : Math.max(0, maxD - (gs.day || 1) + 1);
-  if (gs.day2_reckoning_done) {
+  if (gs.case_concluded) {
     return en
-      ? { done: true, short: 'Greystone Case Resolved', text: 'The truth stands bare, and Mentor Jonathan Ward\'s name is cleared at last.' }
-      : { done: true, short: '灰石旧案已水落石出', text: '真相已公之于众，恩师乔纳森·沃德的冤屈终得彻雪。' };
+      ? { done: true, short: 'Greystone Archive Sealed', text: 'The five-day blizzard investigation has reached its ending.' }
+      : { done: true, short: '灰石公证档案已封缄', text: '本次五日暴雪夜调查已落定终局。' };
+  }
+  if (gs.final_verdict_pending) {
+    return en
+      ? { done: true, short: 'Act 3 Exposed · Deliver Your Final Verdict', text: 'Grace has laid down the master keys. Open the Final Verdict overlay to choose between Absolute Law and the Final Black Seal.' }
+      : { done: true, short: '第三幕真相大白 · 待作终局裁决', text: '格蕾丝已放下全宅总匙。请在终局裁决界面抉择「绝对法治」或「暴雪封缄」。' };
   }
   if (gs.deadline_expired) {
     return en
@@ -2130,36 +2233,57 @@ function computeGuide(gs) {
   if (!gs.act1_victor_broken) {
     if (gs.slots_left <= 0 && gs.day < maxD) {
       return en
-        ? { done: false, short: 'Day ' + gs.day + ' Slots Spent · Question or End Day', text: 'You can still interview everyone, compare folio records, summon Deputy Barton, or click "End Day ' + gs.day + ' · Rest" above to wake at dawn with fresh slots.' }
-        : { done: false, short: '第 ' + gs.day + ' 日时段已尽 · 可交谈或入夜', text: '你仍可继续与众人交谈、翻阅手账呈请巴顿副官裁决，或点击顶部「结束第 ' + gs.day + ' 日 · 入夜」休整至次晨恢复时段。' };
+        ? { done: false, short: 'Day ' + gs.day + ' Slots Spent · Question or End Day', text: 'You can still interview everyone, compare folio records, summon Deputy Barton, or click "End Day ' + gs.day + '" above to wake at dawn with fresh slots.' }
+        : { done: false, short: '第 ' + gs.day + ' 日时段已尽 · 可交谈或入夜', text: '你仍可继续与众人交谈、翻阅手账呈请巴顿副官裁决，或点击顶部「结束第 ' + gs.day + ' 日」休整至次晨恢复时段。' };
     }
     if (!owned.has('C_CLOCK_SMASH') && !owned.has('C_TEA_DRY_RIM_KCN')) {
       return en
-        ? { done: false, short: 'Study Just Broken Open · Look Around (' + rem + 'd Left)', text: 'Deputy Barton holds the landing and the conservatory is snowed in tonight. Inspect the second-floor study closely first, then question the household.' }
-        : { done: false, short: '书房现场刚被撞开 · 尚余 ' + rem + ' 日', text: '巴顿副官守在楼梯口，后院温室今夜被暴雪封堵。先细查二楼书房，再走遍庄园与众人核对说辞。' };
+        ? { done: false, short: 'Act 1 · Study Just Broken Open (' + rem + 'd Left)', text: 'Deputy Barton guards the stairs and seals the dispensary vent until dawn. Inspect the study clock and teacup first, then cross-check witnesses across the manor.' }
+        : { done: false, short: '第一幕 · 书房刚被撞开（尚余 ' + rem + ' 日）', text: '巴顿副官守在楼梯口，药房通风口与后院温室待明晨启封。先细查书房座钟与茶杯，再走访众人寻找直接证言。' };
     }
     if (owned.size < 4) {
       return en
-        ? { done: false, short: 'Study Traces Raise Doubt · Cross-Check (' + rem + 'd Left)', text: 'Physical details upstairs clash with the surface story. Explore the manor and question the household to cross-check.' }
-        : { done: false, short: '书房痕迹耐人寻味 · 尚余 ' + rem + ' 日', text: '现场细节与表面说辞存在出入。去各处房舍走走并听听众人供词，看看哪里对不上。' };
+        ? { done: false, short: 'Act 1 · Study Clues Need Witness Links (' + rem + 'd Left)', text: 'Physical traces alone will not close Act 1—question Oliver, Clara, Evelyn, or Grace to tie the killer directly to the study.' }
+        : { done: false, short: '第一幕 · 需补齐证人连线（尚余 ' + rem + ' 日）', text: '仅凭书房两件物证尚不足以闭合第一幕——请走访奥利弗、克拉拉、伊芙琳或格蕾丝，拿到指向真凶的直接人证。' };
     }
-    if (owned.size >= 8) {
+    if (owned.size >= 7) {
       return en
-        ? { done: false, short: 'Strong Leads Ready · Present Dossier to Barton (' + rem + 'd Left)', text: 'You have gathered substantial proof. Open Folio → Red Pen, pair contradictions that break the 22:30 alibi and bind the killer to the study, and summon Deputy Barton to break the stalemate.' }
-        : { done: false, short: '物证证词已较齐备 · 可先红笔呈交巴顿看押（余 ' + rem + ' 日）', text: '现场与证词已基本齐备：请翻开手账「红笔指证」，配对能推翻 22:30 死时并把真凶与书房绑死的矛盾呈请巴顿副官依法看押，以打破僵局推进局势。' };
+        ? { done: false, short: 'Act 1 Ready · Present Dossier to Barton (' + rem + 'd Left)', text: 'Open Folio → Red Pen, pair contradictions that break 22:30 and bind Thorne via a witness or weapon link, and summon Deputy Barton.' }
+        : { done: false, short: '第一幕证据齐备 · 可呈交巴顿看押（余 ' + rem + ' 日）', text: '翻开手账「红笔指证」，配对能推翻 22:30 死时并由证人/凶器直接绑死索恩的矛盾，呈请巴顿副官先行看押。' };
     }
     return en
-      ? { done: false, short: 'Clues Mounted · Compare in Your Folio (' + rem + 'd Left)', text: 'When testimony clashes with physical proof, open your Folio to press contradictions in red ink or present a closed dossier to Deputy Barton.' }
-      : { done: false, short: '手头已积下线索 · 可在手账比对（余 ' + rem + ' 日）', text: '若发觉说辞与物证矛盾，可在手账中用朱砂红笔连线质询，或整理闭合卷宗呈交巴顿副官。' };
+      ? { done: false, short: 'Act 1 · Cross-Check Claims in Folio (' + rem + 'd Left)', text: 'Compare testimony with physical proof in your Folio to press contradictions or present a closed Act 1 dossier.' }
+      : { done: false, short: '第一幕 · 比对证词与物证（余 ' + rem + ' 日）', text: '若发觉说辞与物证矛盾，可在手账中用朱砂红笔质询，或整理闭合卷宗呈交巴顿副官。' };
   }
   if (!gs.thorns_roar_fired) {
     return en
-      ? { done: true, short: 'Study Ruling Set · Click End Day to Rest', text: 'Deputy Barton has locked Dr. Thorne upstairs, yet his reaction to "bitter almonds" was strange. Click "End Day ' + gs.day + ' · Rest" above to advance to dawn.' }
-      : { done: true, short: '索恩已看押 · 可点击顶部入夜休整', text: '巴顿副官已将索恩反锁偏室，但他听见「苦杏仁」时的错愕实在蹊跷。点击顶部按钮入夜休整吧。' };
+      ? { done: true, short: 'Act 1 Closed · Click End Day to Rest', text: 'Deputy Barton has locked Dr. Thorne upstairs. Click "End Day ' + gs.day + '" above to advance to dawn and unlock the Conservatory & Dispensary Vent.' }
+      : { done: true, short: '第一幕完成 · 点击顶部入夜推进至次晨', text: '巴顿副官已看押索恩，但临关门前他望向伊芙琳的眼神异常诡异。点击顶部按钮入夜，明晨将启封温室与药房通风口。' };
+  }
+  if (gs.victor_fallguy_active && !gs.victor_fallguy_broken && !gs.day2_reckoning_done) {
+    return en
+      ? { done: false, short: 'Day 2 Crossroads · Fall-Guy Confession (' + rem + 'd Left)', text: 'Thorne oddly confessed to EVERYTHING—including bitter-almond cyanide! You can submit Surface Closure now, OR refuse, inspect the unsealed Dispensary Vent & Conservatory, and shatter Thorne\'s fall-guy plea in Red Pen!' }
+      : { done: false, short: '第二日十字路口 · 索恩反常揽全罪（余 ' + rem + ' 日）', text: '索恩痛快签字认下连同苦杏仁在内的全部罪名！你既可点击顶部【提交表层结案】，也可拒绝草率合卷：拆验刚解封的【药房通风口】与【温室】，并用红笔当面击碎索恩替人顶罪的误判！' };
+  }
+  if (!gs.day2_reckoning_done) {
+    const needUnseal = gs.night1_track === 'TRACK_A_BLACKPEN_BACKFIRE' && !gs.marcus_fraud_unsealed;
+    if (needUnseal) {
+      return en
+        ? { done: false, short: 'Act 2 · Revoke Marcus\'s Black-Pen Shield (' + rem + 'd Left)', text: 'Your Night-1 Black Seal protects Marcus from arrest! Gather 2 independent proofs (vent vial, snow prints, stove ash/canister) and revoke his privilege in Folio → Redact.' }
+        : { done: false, short: '第二幕 · 先在黑笔页剥夺马库斯豁免（余 ' + rem + ' 日）', text: '昨夜签下的封口黑印正护住马库斯免被收押！请搜集两项独立铁证（通风口药瓶、湿雪鞋印、炭炉灰烬等）前往手账「封口涂黑」页申请剥权令。' };
+    }
+    return en
+      ? { done: false, short: 'Act 2 · Expose the Second Intruder (' + rem + 'd Left)', text: 'Thorne retracted his fall-guy plea: he used only odorless aconite! Probe the Conservatory, check Marcus\'s timeline, and submit an Act 2 dossier to Deputy Barton.' }
+      : { done: false, short: '第二幕 · 揭穿十点潜入者（余 ' + rem + ' 日）', text: '索恩已翻供只用无臭乌头！请核查后院温室与马库斯行踪，备齐三项支柱后在「红笔指证」页呈请巴顿副官收押马库斯。' };
+  }
+  if (gs.day < 3) {
+    return en
+      ? { done: true, short: 'Act 2 Closed · Close Case or End Day 2 for Act 3', text: 'Marcus is detained yet swears Arthur was alive at 22:08 with no almond odor! Click "Close Case" to stop here, or "End Day 2" to investigate the missing 7 minutes (22:08–22:15) at dawn.' }
+      : { done: true, short: '第二幕完成 · 可提前结案或入夜进第三幕', text: '马库斯已收押却咬定 22:08 离开时亚瑟仍活着、毫无苦杏仁味！你可点击【双凶归案结案】，或点击「结束第 2 日」于第 3 日追查 22:08—22:15 消失的七分钟！' };
   }
   return en
-    ? { done: false, short: '03:15 Upheaval · ' + (gs.day >= maxD ? 'FINAL DAY!' : (rem + ' Days Left')), text: 'The conservatory is open and last night ran far deeper than it looked. Re-examine the manor and expose the second hand before the snowplow arrives.' }
-    : { done: false, short: '凌晨异变打破平静 · ' + (gs.day >= maxD ? '最后一日！' : ('距除雪车开道尚余 ' + rem + ' 日')), text: '后院温室已铲通，昨夜暗流远不止一人所为。走访反常之人并重查各处，务必在除雪车开道前揭穿幕后黑手。' };
+    ? { done: false, short: 'Act 3 · Missing 7 Minutes 22:08–22:15 (' + (gs.day >= maxD ? 'FINAL DAY!' : (rem + 'd Left')) + ')', text: 'Deep re-exams are open on Miner Tag #13 and the Cloakroom Paint Trunk! Question Oliver & Evelyn about 22:08–22:15, then indict the silent executioner in Red Pen—or close early at any time.' }
+    : { done: false, short: '第三幕 · 消失的七分钟 22:08–22:15（' + (gs.day >= maxD ? '最后一日！' : ('余 ' + rem + ' 日')) + '）', text: '洗衣房【第十三号矿灯牌】与衣帽间【画箱】已开放深度复检！向奥利弗、伊芙琳追问 22:08 后的动静，用红笔揭穿静默执刑人——或随时点击【双凶归案结案】。' };
 }
 
 /* =========================================================================
@@ -2253,6 +2377,13 @@ function projectRoomHotspots() {
 }
 
 function uiOpenCloseup(cuId) {
+  if (cuId === 'cu_vent_vial' && gs && gs.day < 2) {
+    sfx('tick');
+    ui.ambientWhisper = T('dispensarySealedMsg');
+    ui.guideExpanded = false;
+    render(true);
+    return;
+  }
   sfx('tick');
   ui.activeCloseupId = cuId;
   ui.selectedZoneId = null;
@@ -2445,56 +2576,82 @@ function getOpeningGreeting(aid) {
     const lastDate = (last.at || '').slice(0, 10);
     const sameDay = !curDate || !lastDate || (curDate === lastDate);
     const rLow = String(last.reply || '').toLowerCase();
-    const staleVictor = (aid === 'victor' && gs.act1_victor_broken && last.reply.indexOf('乌头') < 0 && rLow.indexOf('aconite') < 0);
-    const staleMarcus = (aid === 'marcus' && gs.marcus_fraud_unsealed && last.reply.indexOf('剥') < 0 && last.reply.indexOf('空窗') < 0 && rLow.indexOf('revok') < 0 && rLow.indexOf('gap') < 0);
-    if (sameDay && !staleVictor && !staleMarcus) {
+    const staleVictor = (aid === 'victor' && gs.act1_victor_broken && gs.victor_fallguy_broken && last.reply.indexOf('乌头') < 0 && rLow.indexOf('aconite') < 0);
+    const staleMarcus = (aid === 'marcus' && (gs.marcus_fraud_unsealed || gs.day2_reckoning_done) && last.reply.indexOf('剥') < 0 && last.reply.indexOf('空窗') < 0 && last.reply.indexOf('22:08') < 0 && rLow.indexOf('revok') < 0 && rLow.indexOf('gap') < 0 && rLow.indexOf('22:08') < 0);
+    const staleGrace = (aid === 'grace' && gs.act3_grace_exposed && last.reply.indexOf('总匙') < 0 && rLow.indexOf('master key') < 0);
+    if (sameDay && !staleVictor && !staleMarcus && !staleGrace) {
       return { reply: last.reply, body: last.body || '', offer: null };
     }
   }
   const day = gs ? gs.day : 1;
   const en = isEn();
+  const act3Open = Boolean(gs && gs.day2_reckoning_done && day >= 3);
   const greetings = en ? {
-    victor: (gs && gs.act1_victor_broken)
-      ? { reply: 'You still have the nerve to knock on this door, Mr. Moore? I told you plainly—I used only odorless aconite! That bitter-almond powder on the teacup rim was NOT my work!', body: 'Speaking coldly through the upstairs detention door, eyes burning with resentment' }
-      : { reply: 'Mr. Moore, Deputy Barton is right outside on the landing. When the clock stopped at 22:30 I was downstairs playing bridge by the hearth; Arthur died of terminal heart failure. Do not manufacture melodrama.', body: 'Nudging his gold spectacles with unruffled composure' },
+    victor: (gs && gs.act1_victor_broken && gs.victor_fallguy_active && !gs.victor_fallguy_broken)
+      ? { reply: 'Why linger outside my door, Mr. Moore? I already signed Deputy Barton\'s full confession—the tea, the clock, even the bitter-almond powder on the rim. Close your folio and be done with it.', body: 'Leaning calmly against the locked door with an unreadable half-smile' }
+      : ((gs && gs.act1_victor_broken)
+          ? { reply: 'You still have the nerve to knock on this door, Mr. Moore? I told you plainly—I used only odorless aconite! That bitter-almond powder on the teacup rim was NOT my work!', body: 'Speaking coldly through the upstairs detention door, eyes burning with resentment' }
+          : { reply: 'Mr. Moore, Deputy Barton is right outside on the landing. When the clock stopped at 22:30 I was downstairs playing bridge by the hearth; Arthur died of terminal heart failure. Do not manufacture melodrama.', body: 'Nudging his gold spectacles with unruffled composure' }),
     clara: day >= 2
       ? { reply: 'Mr. Moore... I couldn\'t sleep a wink all night, and at dawn I remembered something strange from the conservatory on Christmas Eve. Ask me anything you need.', body: 'Clutching a handkerchief, dark shadows beneath her eyes' }
       : { reply: 'Mr. Moore... there are so many ears in the parlor, and breaking open the study door terrified me. Ask whatever you must; I will answer as honestly as I can.', body: 'Holding her leather shorthand folio tight against her chest' },
-    evelyn: (gs && gs.thorns_roar_fired)
-      ? { reply: 'Daylight is here and the snow is easing, yet someone in this house is still slinging mud at my name. How far has your inquiry come, Mr. Moore?', body: 'Arms folded aloofly beside the hearth, gaze crisp as frost' }
-      : { reply: 'The notary auditor from Salem Port? Yes, I argued with Arthur before dinner about my gallery—that does not mean I will tolerate slander in a snowstorm. Say what you came to ask.', body: 'Tapping the rim of her crystal glass with cool detachment' },
-    oliver: (gs && gs.thorns_roar_fired)
-      ? { reply: 'M-Mr. Moore, what brings you down to the cellar... My head is swimming—please ask quickly if you need me.', body: 'Eyes darting away as he rubs the corner of his apron' }
-      : { reply: 'Notary sir, I run my kitchen and cellar strictly by the rules... Something dreadful like this on a snowbound night is enough to rattle anyone\'s nerves.', body: 'Bowing slightly, a sheen of sweat along his brow' },
-    grace: day >= 2
-      ? { reply: 'Snow buried the house all night, yet what cannot stay hidden never does. Well, Mr. Ward\'s protégé—have you reached the heart of this yet?', body: 'Standing beneath the stone cellar arch with her kerosene lamp, face like iron' }
-      : { reply: 'Another well-pressed notary from Salem Port. Five years ago Mr. Ward signed a single line and turned thirteen dead Black Pine miners into an accident—are you here just to rubber-stamp another cover-up?', body: 'Gripping her black apron hem, measuring you with cold eyes' },
-    marcus: (gs && gs.marcus_fraud_unsealed)
-      ? { reply: 'You actually persuaded Deputy Barton to revoke a notarized seal over a ten-minute gap... Even without confidentiality, Mr. Moore, a Salem Port solicitor cannot be convicted without a closed chain of proof.', body: 'Pale behind his tortoiseshell lenses, gripping his silver cane head tightly' }
+    evelyn: act3Open
+      ? { reply: 'Marcus is locked upstairs swearing he never touched my gallery cyanide... Mr. Moore, if neither Thorne nor Marcus opened my paint trunk, then who did?', body: 'Standing tense beside the cloakroom doorway, color fading from her cheeks' }
       : ((gs && gs.thorns_roar_fired)
-          ? { reply: 'Good morning, Mr. Moore. Deputy Barton already has Thorne under lock and key; no need to heed his raving. What brings you to the conservatory archive so early?', body: 'Brushing light snow from his cashmere sleeve with easy grace' }
-          : { reply: 'A pleasure, Mr. Moore—Marcus Vance, family legal counsel. With the pass buried and Arthur gone before sealing his new will, there are delicate legal matters to shepherd smoothly.', body: 'Adjusting his tortoiseshell spectacles with courteous restraint' })
+          ? { reply: 'Daylight is here and the snow is easing, yet someone in this house is still slinging mud at my name. How far has your inquiry come, Mr. Moore?', body: 'Arms folded aloofly beside the hearth, gaze crisp as frost' }
+          : { reply: 'The notary auditor from Salem Port? Yes, I argued with Arthur before dinner about my gallery—that does not mean I will tolerate slander in a snowstorm. Say what you came to ask.', body: 'Tapping the rim of her crystal glass with cool detachment' }),
+    oliver: act3Open
+      ? { reply: 'M-Mr. Moore... Deputy Barton has both the doctor and Mr. Vance locked up, yet Mr. Vance keeps shouting about 22:08! That was right when I was carrying your kettle past the stairs...', body: 'Shivering beside the cellar rack, twisting his dishcloth nervously' }
+      : ((gs && gs.thorns_roar_fired)
+          ? { reply: 'M-Mr. Moore, what brings you down to the cellar... My head is swimming—please ask quickly if you need me.', body: 'Eyes darting away as he rubs the corner of his apron' }
+          : { reply: 'Notary sir, I run my kitchen and cellar strictly by the rules... Something dreadful like this on a snowbound night is enough to rattle anyone\'s nerves.', body: 'Bowing slightly, a sheen of sweat along his brow' }),
+    grace: (gs && gs.act3_grace_exposed)
+      ? { reply: 'The master keys are on the stone ledge, Mr. Moore. Five years of Black Pine blood debts are paid, and Mr. Ward\'s honor is clear. Take up whichever pen your conscience chooses.', body: 'Hands folded quietly over her black apron, serene as winter stone' }
+      : (act3Open
+          ? { reply: 'Both Dr. Thorne and Mr. Vance sit under Deputy Barton\'s lock, and Mr. Ward\'s name is cleared at last. The pass will open soon, Mr. Moore—why not close your folio and rest?', body: 'Holding her kerosene lamp steady beneath the cellar arch, eyes eerily calm' }
+          : (day >= 2
+              ? { reply: 'Snow buried the house all night, yet what cannot stay hidden never does. Well, Mr. Ward\'s protégé—have you reached the heart of this yet?', body: 'Standing beneath the stone cellar arch with her kerosene lamp, face like iron' }
+              : { reply: 'Another well-pressed notary from Salem Port. Five years ago Mr. Ward signed a single line and turned thirteen dead Black Pine miners into an accident—are you here just to rubber-stamp another cover-up?', body: 'Gripping her black apron hem, measuring you with cold eyes' })),
+    marcus: (gs && gs.day2_reckoning_done)
+      ? { reply: 'Listen to me, Mr. Moore! I confessed to stealing the will at 22:02, burning the film, and backdating those papers five years ago—I am finished either way! So why would I lie?! At 22:08 Arthur was STILL BREATHING and there was zero bitter-almond odor in that room!', body: 'Gripping the bars of the detention door, polish shattered into raw panic' }
+      : ((gs && gs.marcus_fraud_unsealed)
+          ? { reply: 'You actually persuaded Deputy Barton to revoke a notarized seal over a ten-minute gap... Even without confidentiality, Mr. Moore, a Salem Port solicitor cannot be convicted without a closed chain of proof.', body: 'Pale behind his tortoiseshell lenses, gripping his silver cane head tightly' }
+          : ((gs && gs.thorns_roar_fired)
+              ? { reply: 'Good morning, Mr. Moore. Deputy Barton already has Thorne under lock and key; no need to heed his raving. What brings you to the conservatory archive so early?', body: 'Brushing light snow from his cashmere sleeve with easy grace' }
+              : { reply: 'A pleasure, Mr. Moore—Marcus Vance, family legal counsel. With the pass buried and Arthur gone before sealing his new will, there are delicate legal matters to shepherd smoothly.', body: 'Adjusting his tortoiseshell spectacles with courteous restraint' }))
   } : {
-    victor: (gs && gs.act1_victor_broken)
-      ? { reply: '你还有脸敲看押室的门？莫尔先生，我早已说得清清楚楚——我只碰过无臭苦乌头，茶杯壁那撮苦杏仁白粉绝不是我的手笔！', body: '隔着书房偏室木门冷声开口，眼底满是焦灼与怨毒' }
-      : { reply: '莫尔先生，巴顿副官正守在楼梯口。22:30 座钟停摆时我一直在楼下壁炉旁打桥牌，亚瑟死于绝症并发心衰，请勿节外生枝。', body: '食指轻推金丝眼镜，神色滴水不漏' },
+    victor: (gs && gs.act1_victor_broken && gs.victor_fallguy_active && !gs.victor_fallguy_broken)
+      ? { reply: '莫尔先生还守在看押室门外做什么？热茶、座钟、连同杯壁那撮苦杏仁氰化钾，我全都签字画押认下来了。拿去给巴顿副官封卷结案吧。', body: '背靠反锁木门冷笑一声，目光却死死护住什么不肯松口' }
+      : ((gs && gs.act1_victor_broken)
+          ? { reply: '你还有脸敲看押室的门？莫尔先生，我早已说得清清楚楚——我只碰过无臭苦乌头，茶杯壁那撮苦杏仁白粉绝不是我的手笔！', body: '隔着书房偏室木门冷声开口，眼底满是焦灼与怨毒' }
+          : { reply: '莫尔先生，巴顿副官正守在楼梯口。22:30 座钟停摆时我一直在楼下壁炉旁打桥牌，亚瑟死于绝症并发心衰，请勿节外生枝。', body: '食指轻推金丝眼镜，神色滴水不漏' }),
     clara: day >= 2
       ? { reply: '莫尔先生……我整晚没合眼，天亮时忽然想起平安夜温室里的一件怪事。您随时可以问我。', body: '攥着一方手帕，眼底带着熬夜的血丝' }
       : { reply: '莫尔先生……大厅里人多眼杂，刚才撞开书房门时我吓坏了。您想问什么，我都尽量如实相告。', body: '双手抱紧皮面速记夹，神情紧绷' },
-    evelyn: (gs && gs.thorns_roar_fired)
-      ? { reply: '天亮了，风雪稍歇，可这庄园里有人还在往我身上泼脏水。莫尔先生，您查到哪一步了？', body: '站在壁炉旁冷傲环臂，眸光清冷' }
-      : { reply: '塞伦港来的公证审计师？傍晚我确实为画廊的事和继父争执过几句，但这不代表我会在暴雪夜里听人信口雌黄。您想问什么就直说吧。', body: '指尖轻叩水晶酒杯沿，神色疏离' },
-    oliver: (gs && gs.thorns_roar_fired)
-      ? { reply: '莫、莫尔先生，您怎么下来酒窖了……我脑袋昏沉沉的，您有事快问吧。', body: '眼神闪躲，不安地搓着围裙边角' }
-      : { reply: '公证人老爷，厨房和酒窖的差事我都照规矩办的……这暴雪夜里出这种事，实在叫人心里发慌。', body: '微微躬身，额角沁着细汗' },
-    grace: day >= 2
-      ? { reply: '暴雪压了整夜，该藏不住的东西终究藏不住。沃德先生的弟子，你查到真正关键的地方了吗？', body: '提着煤油灯立在酒窖拱门下，神色如铁' }
-      : { reply: '又一位塞伦港来的体面公证老爷。五年前沃德先生大笔一挥，黑松矿井里十三条人命就成了意外——你来这儿，也只是走个过场吧？', body: '紧攥黑围裙角，冷眼审视着你' },
-    marcus: (gs && gs.marcus_fraud_unsealed)
-      ? { reply: '你竟真拿残句说动巴顿副官剥夺了我的公证保密豁免……莫尔先生，纵使那十分钟空窗摆在桌上，没有闭环铁证，你也休想定一名塞伦港律师的罪！', body: '面色发白，指节死死攥紧紫檀手杖银头，强撑镇定' }
+    evelyn: act3Open
+      ? { reply: '马库斯在楼上押着喊破喉咙说从未碰过我的画箱氰化钾……莫尔先生，若索恩与马库斯都没动过那瓶白粉，衣帽间里究竟还有谁能打开我的画箱？', body: '立在衣帽间门廊旁，脸色微微发白' }
       : ((gs && gs.thorns_roar_fired)
-          ? { reply: '早安，莫尔先生。索恩已经由巴顿副官看押，您大可不必听他在屋里疯咬。不知清晨造访温室档案室有何指教？', body: '慢条斯理掸去羊绒大衣袖口浮雪，神态从容' }
-          : { reply: '幸会，莫尔先生，我是灰石家族的法律顾问马库斯·文斯。暴雪封山、庄主骤逝，新遗嘱尚未封缄，眼下确有许多法律善后事宜需妥善处置。', body: '扶了扶玳瑁眼镜，语气温和得体' })
+          ? { reply: '天亮了，风雪稍歇，可这庄园里有人还在往我身上泼脏水。莫尔先生，您查到哪一步了？', body: '站在壁炉旁冷傲环臂，眸光清冷' }
+          : { reply: '塞伦港来的公证审计师？傍晚我确实为画廊的事和继父争执过几句，但这不代表我会在暴雪夜里听人信口雌黄。您想问什么就直说吧。', body: '指尖轻叩水晶酒杯沿，神色疏离' }),
+    oliver: act3Open
+      ? { reply: '莫、莫尔先生……巴顿副官把医生和文斯律师都押起来了，可文斯律师拼命喊着 22:08 离开书房！那会儿我正提着铜壶路过楼梯口啊……', body: '缩在酒窖酒架旁脸色发白，死死绞着抹布' }
+      : ((gs && gs.thorns_roar_fired)
+          ? { reply: '莫、莫尔先生，您怎么下来酒窖了……我脑袋昏沉沉的，您有事快问吧。', body: '眼神闪躲，不安地搓着围裙边角' }
+          : { reply: '公证人老爷，厨房和酒窖的差事我都照规矩办的……这暴雪夜里出这种事，实在叫人心里发慌。', body: '微微躬身，额角沁着细汗' }),
+    grace: (gs && gs.act3_grace_exposed)
+      ? { reply: '全宅总匙已经放在石台上了，莫尔先生。黑松矿井五年的血债已清，沃德先生的冤屈也洗净了。接下来执哪一支笔，全凭您自己裁决。', body: '双手平静交叠在黑围裙前，神色波澜不惊' }
+      : (act3Open
+          ? { reply: '索恩与马库斯都已由巴顿副官锁押，沃德先生蒙冤五年的旧账总算有个交代。雪快停了，莫尔先生，您大可安心合卷结案了。', body: '稳稳提着煤油灯立于石拱下，目光沉静得近乎冷寂' }
+          : (day >= 2
+              ? { reply: '暴雪压了整夜，该藏不住的东西终究藏不住。沃德先生的弟子，你查到真正关键的地方了吗？', body: '提着煤油灯立在酒窖拱门下，神色如铁' }
+              : { reply: '又一位塞伦港来的体面公证老爷。五年前沃德先生大笔一挥，黑松矿井里十三条人命就成了意外——你来这儿，也只是走个过场吧？', body: '紧攥黑围裙角，冷眼审视着你' })),
+    marcus: (gs && gs.day2_reckoning_done)
+      ? { reply: '莫尔先生你听我一句！22:02 偷新遗嘱、凌晨烧暗盒、五年前倒签法务包我都认了，横竖逃不过重判！但我绝没骗你——22:08 我锁门离开时亚瑟明明还在喘气，屋里没有半点苦杏仁味！', body: '狼狈扶着看押室门框，体面荡然无存，只剩亡命般的急切' }
+      : ((gs && gs.marcus_fraud_unsealed)
+          ? { reply: '你竟真拿残句说动巴顿副官剥夺了我的公证保密豁免……莫尔先生，纵使那十分钟空窗摆在桌上，没有闭环铁证，你也休想定一名塞伦港律师的罪！', body: '面色发白，指节死死攥紧紫檀手杖银头，强撑镇定' }
+          : ((gs && gs.thorns_roar_fired)
+              ? { reply: '早安，莫尔先生。索恩已经由巴顿副官看押，您大可不必听他在屋里疯咬。不知清晨造访温室档案室有何指教？', body: '慢条斯理掸去羊绒大衣袖口浮雪，神态从容' }
+              : { reply: '幸会，莫尔先生，我是灰石家族的法律顾问马库斯·文斯。暴雪封山、庄主骤逝，新遗嘱尚未封缄，眼下确有许多法律善后事宜需妥善处置。', body: '扶了扶玳瑁眼镜，语气温和得体' }))
   };
   return greetings[aid] || { reply: en ? 'What did you wish to ask, Mr. Moore?' : '您想问什么，莫尔先生？', body: '' };
 }
@@ -2729,7 +2886,7 @@ async function uiSubmitShowdown() {
     render(true); return;
   }
   sfx('stamp');
-  const stage = (!gs.act1_victor_broken) ? 'act1' : 'act2';
+  const stage = (!gs.act1_victor_broken) ? 'act1' : (!gs.day2_reckoning_done ? 'act2' : 'act3');
   const res = await apiPost('/api/adjudicate', { stage: stage, pairs: pairs, accused: ui.accusedActor });
   if (!res || !res.ok) {
     ui.showdownFeedback = { kind: 'warn', text: (res && res.error) || T('errCannotAdjudicate') };
@@ -2740,10 +2897,14 @@ async function uiSubmitShowdown() {
   if (res.verdict && res.verdict.indexOf('BREAKTHROUGH') === 0) {
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null; ui.accusedActor = '';
     ui.redFeedback = null;
-    ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess'), showCloseFolio: (stage === 'act1') };
     if (stage === 'act1') {
+      ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess'), showCloseFolio: true };
       ui.toastRibbon = { title: T('toastAct1Done')(gs.day || 1, gs.max_days || 5), actionLabel: '', targetSpread: null };
+    } else if (stage === 'act2') {
+      ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess'), showCloseFolio: true };
+      ui.toastRibbon = { title: T('toastAct2Done')(gs.day || 2), actionLabel: '', targetSpread: null };
     } else {
+      ui.showdownFeedback = { kind: 'success', text: res.message || T('showdownSuccess'), showCloseFolio: false };
       ui.notebookOpen = false;
       ui.toastRibbon = null;
       ui.ambientWhisper = null;
@@ -2898,7 +3059,7 @@ async function uiRollbackSnapshot() {
   const target = gs.snapshots[gs.snapshots.length - 1];
   const res = await apiPost('/api/rollback', { name: target });
   if (res && res.ok) {
-    const wasEnding = Boolean(gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired);
+    const wasEnding = Boolean(gs.case_concluded || gs.backfire_ending || gs.deadline_expired || gs.final_verdict_pending);
     gs = res.state;
     ui.queuedPairs = []; ui.slotA = null; ui.slotB = null;
     ui.ambientWhisper = null; ui.toastRibbon = null;
@@ -2906,11 +3067,73 @@ async function uiRollbackSnapshot() {
     ui.activeCloseupId = null; ui.selectedZoneId = null; ui.activeActorId = null;
     ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
     if (wasEnding) ui.notebookOpen = false;
+    ui.closeConfirmOpen = false; ui.verdictBusy = false;
     ui.endingDismissed = false;
     ui.notesMsg = { kind: 'success', text: T('msgRolledBack') };
     render(true);
     if (ui.xrayOpen) refreshXray();
   }
+}
+
+function uiOpenCloseConfirm() {
+  sfx('tick');
+  ui.closeConfirmOpen = true;
+  render(true);
+}
+function uiCancelCloseConfirm() {
+  sfx('tick');
+  ui.closeConfirmOpen = false;
+  render(true);
+}
+async function uiConfirmCloseSurfaceCase() {
+  if (ui.verdictBusy) return;
+  sfx('stamp');
+  ui.verdictBusy = true;
+  render(true);
+  try {
+    const res = await apiPost('/api/close-surface-case', {}, 25000);
+    if (!res || !res.ok) {
+      ui.ambientWhisper = (res && res.error) || T('errCloseFailed');
+      ui.closeConfirmOpen = false;
+    } else {
+      gs = res.state;
+      ui.closeConfirmOpen = false;
+      ui.notebookOpen = false;
+      ui.activeActorId = null;
+      ui.activeCloseupId = null;
+      ui.toastRibbon = null;
+      ui.ambientWhisper = null;
+      ui.endingDismissed = false;
+    }
+  } finally {
+    ui.verdictBusy = false;
+    render(true);
+  }
+  if (ui.xrayOpen) refreshXray(true);
+}
+async function uiSubmitFinalVerdict(choice) {
+  if (ui.verdictBusy) return;
+  sfx('stamp');
+  ui.verdictBusy = true;
+  render(true);
+  try {
+    const res = await apiPost('/api/final-verdict', { choice: choice }, 25000);
+    if (!res || !res.ok) {
+      ui.ambientWhisper = (res && res.error) || T('errVerdictFailed');
+    } else {
+      gs = res.state;
+      ui.notebookOpen = false;
+      ui.activeActorId = null;
+      ui.activeCloseupId = null;
+      ui.toastRibbon = null;
+      ui.ambientWhisper = null;
+      ui.endingDismissed = false;
+    }
+  } finally {
+    ui.verdictBusy = false;
+    render(true);
+  }
+  if (ui.xrayOpen) refreshXray(true);
 }
 
 async function uiResetGame() {
@@ -2939,6 +3162,7 @@ async function uiResetGame() {
     ui.fraudChecked = {}; ui.notesDraft = ''; ui.notesMsg = null;
     ui.ambientWhisper = null; ui.toastRibbon = null;
     ui.xrayStopsByActor = {}; ui.xrayHighlightIds = {}; ui.xrayAsOf = '';
+    ui.closeConfirmOpen = false; ui.verdictBusy = false;
     ui.endingDismissed = false;
     try { sessionStorage.removeItem('greystone_v5_prologue_done'); } catch (e) {}
   } catch (err) {
@@ -3431,7 +3655,11 @@ document.addEventListener('keydown', function(e) {
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); uiCloseDawnBanner(); }
     return;
   }
-  if (gs && (gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired) && !ui.endingDismissed) {
+  if (ui.closeConfirmOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); uiCancelCloseConfirm(); }
+    return;
+  }
+  if (gs && (gs.final_verdict_pending || ((gs.case_concluded || gs.backfire_ending || gs.deadline_expired) && !ui.endingDismissed))) {
     return;
   }
   if (ui.backlogOpen && (e.key === 'Escape' || e.key === 'l' || e.key === 'L')) { uiToggleBacklog(); return; }
@@ -3502,6 +3730,8 @@ function render(skipTypewriter) {
       document.getElementById('lblDebt').style.display = (gs.redaction_debts > 0) ? 'inline-block' : 'none';
       document.getElementById('btnNotebook').textContent = T('folioBtn')((gs.notebook_claims || []).length);
       document.getElementById('btnAdvanceNight').style.display = 'none';
+      const sc0 = document.getElementById('btnSurfaceClose');
+      if (sc0) sc0.style.display = 'none';
     }
     return;
   } else { prHost.innerHTML = ''; }
@@ -3511,9 +3741,14 @@ function render(skipTypewriter) {
   // Dawn Interlude Overlay
   const dawnHost = document.getElementById('dawnHost');
   const dawnKicker = T('dawnKickerDay')(gs.day || 2, gs.max_days || 5, gs.day_date);
-  const dawnHeading = (gs.thorns_roar_fired && ui.dawnBanner && (ui.dawnBanner.indexOf('03:15') >= 0 || ui.dawnBanner.indexOf('三点一刻') >= 0))
-    ? T('dawnTitle')
-    : T('dawnTitleGeneric')(gs.day || 2);
+  let dawnHeading = T('dawnTitleGeneric')(gs.day || 2);
+  if (ui.dawnBanner && (ui.dawnBanner.indexOf('消失的七分钟') >= 0 || ui.dawnBanner.indexOf('Missing Seven Minutes') >= 0)) {
+    dawnHeading = T('dawnTitleAct3');
+  } else if (ui.dawnBanner && (ui.dawnBanner.indexOf('反常认罪') >= 0 || ui.dawnBanner.indexOf('Suspect Confession') >= 0)) {
+    dawnHeading = T('dawnTitleFallguy');
+  } else if (gs.thorns_roar_fired && ui.dawnBanner && (ui.dawnBanner.indexOf('03:15') >= 0 || ui.dawnBanner.indexOf('三点一刻') >= 0)) {
+    dawnHeading = T('dawnTitle');
+  }
   dawnHost.innerHTML = ui.dawnBanner
     ? '<div class="prologue-overlay scene-in"><img class="prologue-bg" src="/assets/bg_conservatory_archive.jpg" alt="Dawn"><div class="prologue-shade"></div>' +
         '<div class="prologue-card"><div class="pr-kicker">' + escHtml(dawnKicker) + '</div><h1 class="pr-title">' + escHtml(dawnHeading) + '</h1>' +
@@ -3521,12 +3756,38 @@ function render(skipTypewriter) {
         '<div class="pr-foot"><span></span><button type="button" class="pr-btn" onclick="uiCloseDawnBanner()">' + escHtml(T('dawnBtn')) + '</button></div></div></div>'
     : '';
 
-  // Backfire / Deadline / Ending Overlay
+  // Final Verdict / Early Surface Closure / Ending Overlays
   const endHost = document.getElementById('endingHost');
-  if ((gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired) && !ui.endingDismissed) {
+  const gameOver = Boolean(gs.case_concluded || gs.backfire_ending || gs.deadline_expired);
+  if (gs.final_verdict_pending && !gameOver) {
+    endHost.innerHTML =
+      '<div class="backfire-overlay"><div class="backfire-card">' +
+        '<div class="pr-kicker" style="color:var(--amber);">' + escHtml(T('verdictKicker')) + '</div>' +
+        '<h2>' + escHtml(T('verdictTitle')) + '</h2>' +
+        '<p>' + escHtml(T('verdictBody')) + '</p>' +
+        (ui.ambientWhisper ? '<div style="margin:0 0 12px;padding:8px 12px;border:1px solid var(--crimson);background:var(--crimson-dim);color:#ffd5cf;font-size:13px;">' + escHtml(ui.ambientWhisper) + '</div>' : '') +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="pr-btn" ' + (ui.verdictBusy ? 'disabled' : '') + ' onclick="uiSubmitFinalVerdict(\'law\')">' + escHtml(T('btnVerdictLaw')) + '</button>' +
+          '<button type="button" class="pr-btn" style="background:#1c1917;border:1px solid #d49b4b;color:#f6d99a;" ' + (ui.verdictBusy ? 'disabled' : '') + ' onclick="uiSubmitFinalVerdict(\'mercy_blackpen\')">' + escHtml(T('btnVerdictMercy')) + '</button>' +
+          (gs.snapshots && gs.snapshots.length ? '<button type="button" class="ghost-btn" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollbackSnap')) + '</button>' : '') +
+        '</div></div></div>';
+  } else if (ui.closeConfirmOpen && !gameOver) {
+    const isAct2Close = Boolean(gs.day2_reckoning_done);
+    endHost.innerHTML =
+      '<div class="backfire-overlay" onclick="if(event.target===this)uiCancelCloseConfirm()"><div class="backfire-card">' +
+        '<div class="pr-kicker" style="color:var(--amber);">' + escHtml(isAct2Close ? T('closeConfirmKickerAct2') : T('closeConfirmKickerDay2')) + '</div>' +
+        '<h2>' + escHtml(isAct2Close ? T('closeConfirmTitleAct2') : T('closeConfirmTitleDay2')) + '</h2>' +
+        '<p>' + escHtml(isAct2Close ? T('closeConfirmBodyAct2') : T('closeConfirmBodyDay2')) + '</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="pr-btn" ' + (ui.verdictBusy ? 'disabled' : '') + ' onclick="uiConfirmCloseSurfaceCase()">' + escHtml(T('btnConfirmSurfaceClose')) + '</button>' +
+          '<button type="button" class="ghost-btn" onclick="uiCancelCloseConfirm()">' + escHtml(T('btnCancelSurfaceClose')) + '</button>' +
+        '</div></div></div>';
+  } else if (gameOver && !ui.endingDismissed) {
     const det = gs.ending_detail || { title: T('endDefaultTitle'), summary: '' };
-    const isDanger = Boolean(gs.backfire_ending || gs.deadline_expired);
-    const endKicker = gs.backfire_ending ? T('endKickerDanger') : (gs.deadline_expired ? T('endKickerDeadline') : T('endKickerNormal'));
+    const code = det.code || gs.ending_code || '';
+    const isTrap = (code === 'END_03A_FALSE_CLOSURE_FALLGUY');
+    const isDanger = Boolean(gs.backfire_ending || gs.deadline_expired || isTrap || code === 'END_03_ESCAPED_FINISHER');
+    const endKicker = gs.backfire_ending ? T('endKickerDanger') : (isTrap ? T('endKickerTrap') : (gs.deadline_expired ? T('endKickerDeadline') : T('endKickerNormal')));
     endHost.innerHTML =
       '<div class="backfire-overlay"><div class="backfire-card ' + (isDanger ? 'danger' : '') + '">' +
         '<div class="pr-kicker" style="color:' + (isDanger ? '#ff897d' : 'var(--amber)') + ';">' + escHtml(endKicker) + '</div>' +
@@ -3535,7 +3796,7 @@ function render(skipTypewriter) {
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           (gs.snapshots && gs.snapshots.length ? '<button type="button" class="pr-btn" onclick="uiRollbackSnapshot()">' + escHtml(T('btnRollbackSnap')) + '</button>' : '') +
           '<button type="button" class="pr-btn" ' + (ui.resettingBusy ? 'disabled' : '') + ' onclick="uiResetGame()">' + escHtml(T('btnResetGame')) + '</button>' +
-          (!isDanger ? '<button type="button" class="ghost-btn" onclick="ui.endingDismissed=true;render(true);">' + escHtml(T('btnStayReview')) + '</button>' : '') +
+          (!gs.backfire_ending ? '<button type="button" class="ghost-btn" onclick="ui.endingDismissed=true;render(true);">' + escHtml(T('btnStayReview')) + '</button>' : '') +
         '</div></div></div>';
   } else { endHost.innerHTML = ''; }
 
@@ -3596,11 +3857,17 @@ function render(skipTypewriter) {
   debtEl.textContent = T('blackSealCount')(gs.redaction_debts);
 
   const advBtn = document.getElementById('btnAdvanceNight');
-  const gameOver = Boolean(gs.backfire_ending || gs.day2_reckoning_done || gs.deadline_expired);
-  advBtn.style.display = gameOver ? 'none' : 'inline-block';
+  advBtn.style.display = (gameOver || gs.final_verdict_pending) ? 'none' : 'inline-block';
   advBtn.textContent = T('advanceDayBtn')(gs.day || 1, maxD);
-  const urgentEndDay = (gs.slots_left <= 0) || (gs.act1_victor_broken && !gs.thorns_roar_fired) || ((gs.day || 1) >= maxD);
+  const urgentEndDay = (gs.slots_left <= 0) || (gs.act1_victor_broken && !gs.thorns_roar_fired) || (gs.day2_reckoning_done && (gs.day || 2) < 3) || ((gs.day || 1) >= maxD);
   advBtn.classList.toggle('subtle', !urgentEndDay);
+
+  const scBtn = document.getElementById('btnSurfaceClose');
+  if (scBtn) {
+    const canCloseEarly = !gameOver && !gs.final_verdict_pending && (Boolean(gs.day2_reckoning_done) || Boolean(gs.act1_victor_broken && gs.victor_fallguy_active));
+    scBtn.style.display = canCloseEarly ? 'inline-block' : 'none';
+    scBtn.textContent = gs.day2_reckoning_done ? T('surfaceCloseAct2Btn') : T('surfaceCloseDay2Btn');
+  }
 
   const nbBtn = document.getElementById('btnNotebook');
   const hasPendingOffer = (gs.redaction_offers_unlocked || []).some(function(a) { return (gs.redacted_actors || []).indexOf(a) < 0; });
@@ -3748,7 +4015,16 @@ function render(skipTypewriter) {
     dlgLayer.classList.toggle('xray-shifted', Boolean(ui.xrayOpen));
 
     const portraitCls = 'adv-portrait-frame' + (portraitEnterActor === aid ? ' enter' : '') + (portraitShockNow ? ' shock' : '');
-    const stampTxt = (aid === 'victor' && gs.act1_victor_broken) ? T('stampDetained') : (gs.npc_defense_tier && gs.npc_defense_tier[aid] === 'BROKEN' ? T('stampBroken') : '');
+    let stampTxt = '';
+    if (aid === 'victor' && gs.act1_victor_broken) {
+      stampTxt = (gs.victor_fallguy_active && !gs.victor_fallguy_broken) ? T('stampFallguy') : T('stampDetained');
+    } else if (aid === 'marcus' && gs.day2_reckoning_done) {
+      stampTxt = T('stampDetained');
+    } else if (aid === 'grace' && gs.act3_grace_exposed) {
+      stampTxt = T('stampExposed');
+    } else if (gs.npc_defense_tier && gs.npc_defense_tier[aid] === 'BROKEN') {
+      stampTxt = T('stampBroken');
+    }
 
     if (ui.uiHidden) {
       dlgLayer.innerHTML = '<div class="adv-portrait-stage"><div class="' + portraitCls + '"><img src="' + actor.portrait + '" alt="' + escHtml(actor.name) + '"></div></div><button type="button" class="unhide-pill" onclick="uiToggleHideUi()">' + escHtml(T('unhideUi')) + '</button>';
