@@ -57,10 +57,43 @@ def run_cli(*cli_args: str) -> dict[str, Any]:
     return json.loads(res.stdout)
 
 
-def lint_cartridge(mrmem_repo: Path) -> None:
-    sys.path.insert(0, str(mrmem_repo / "src"))
-    from mr_mem_aml.truespan.contract import _COMMON_FORBIDDEN, _RD_EXTRA_FORBIDDEN
+_CARTRIDGE_FORBIDDEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"[$€£¥]\s*\d"), "currency amount"),
+    (re.compile(r"(?<!\d)\d{1,2}:\d{2}(?!\d)"), "clock/stopwatch time"),
+    (re.compile(r"(?<!\d)\d+(?:\.\d+)?\s*%"), "percentage"),
+    (re.compile(r"(?<![A-Za-z0-9_-])(?:19|20)\d{2}(?!\d)"), "4-digit year/date"),
+    (re.compile(r"(?<![A-Za-z0-9_-])\d{5,}(?![A-Za-z0-9_-])"), "5+ digit number/zip/count"),
+    (
+        re.compile(
+            r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?!\d)",
+            re.IGNORECASE,
+        ),
+        "calendar date",
+    ),
+    (re.compile(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*[日号]"), "Chinese calendar date"),
+    (re.compile(r"(?<!\d)\d+\.\d+(?!\d)"), "decimal score/threshold/metric"),
+    (
+        re.compile(
+            r"(?<![0-9a-zA-Z_])(?=[0-9a-f]{7,40}(?![0-9a-zA-Z_]))(?:[0-9]+[a-f]|[a-f]+[0-9])[0-9a-f]*"
+        ),
+        "git commit SHA",
+    ),
+    (
+        re.compile(r"(?:\b(?:L\d{2,5}|lines?\s+\d{1,5})\b|第\s*\d{1,5}\s*行)", re.IGNORECASE),
+        "source line number",
+    ),
+    (
+        re.compile(
+            r"(?<!\d)\d+\s*(?:ms|msec|sec|seconds|MB|GB|KB|chars|tokens|毫秒|秒|字符)(?![a-zA-Z])",
+            re.IGNORECASE,
+        ),
+        "latency/size/token measurement",
+    ),
+)
 
+
+def lint_cartridge(mrmem_repo: Path | None = None) -> None:
+    del mrmem_repo
     pre = json.loads(PREINGEST.read_text(encoding="utf-8"))
     wt = json.loads(WORLD_TRUTH.read_text(encoding="utf-8"))
     violations: list[str] = []
@@ -91,7 +124,7 @@ def lint_cartridge(mrmem_repo: Path) -> None:
                     violations.append(f"{aid}/{sid}: meta jargon in message content")
             for idx, item in enumerate(w["inline_proposal"]["items"]):
                 txt = item["text"]
-                for pat, desc in _COMMON_FORBIDDEN + _RD_EXTRA_FORBIDDEN:
+                for pat, desc in _CARTRIDGE_FORBIDDEN_PATTERNS:
                     if pat.search(txt):
                         violations.append(f"{aid}/{sid} item[{idx}] violates contract ({desc}): {txt}")
                 if meta_jargon.search(txt):
