@@ -20,7 +20,7 @@ import sys
 
 if sys.version_info < (3, 12):
     sys.exit(
-        f"[Greystone Manor v0.3.1] Python 3.12+ is required (detected {sys.version.split()[0]}).\n"
+        f"[Greystone Manor v0.4.1] Python 3.12+ is required (detected {sys.version.split()[0]}).\n"
         "Upstream Mind-Runtime uses PEP 695 type statement syntax (`type ImmutableValue = ...`).\n"
         "Please launch with Python 3.12+ (e.g., `py -3.12 v5_webapp/server.py` or `python3.12 v5_webapp/server.py`)."
     )
