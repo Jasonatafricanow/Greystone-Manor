@@ -1,6 +1,6 @@
 **中文** | [English](./README.md) | [llms.txt](./llms.txt)
 
-# Greystone Manor (`v0.4.0`) — `Mind-Runtime` (`MR`) + `MR-Mem` 认知游戏基座
+# Greystone Manor (`v0.4.1`) — `Mind-Runtime` (`MR`) + `MR-Mem` 认知游戏基座
 
 **一款纯本地可玩的阿加莎式三层反转本格推理游戏（《灰石庄园：五日暴雪夜》）：6 名嫌疑人物理隔离、零共享上下文，每一句口供、替罪误判、谎言指证、不可逆黑笔涂黑、步进情绪演化、ADR-0031 表达表面与受目击阻拦的隐秘毁证意图，全部实时运行在进程内真实 [`MR-Mem`](https://github.com/Jasonatafricanow/MR-Mem) + [`Mind-Runtime`](https://github.com/Jasonatafricanow/Mind-Runtime) 原语与真实五日暴雪循环之上，内置 7 大分支结局与波洛式终局道德抉择。**
 
@@ -9,7 +9,7 @@
 ![实机演示：封口黑笔涂黑证词 -> 落火漆印 -> 右侧 MR-Mem X-Ray 实时弹出 forgets / [REDACTED] 并拖动 as_of 时间轴](./docs/screenshots/zh_demo_redaction_xray.gif)
 *17 秒实机录屏：封口黑笔涂黑马库斯私事 → 落黄铜火漆印 → 右侧 `MR-Mem X-Ray` 实时弹出灰色虚线 `forgets` 边与 `[REDACTED]` 墓碑（`greystone_v3::marcus`）→ 拖动 `as_of` 时间轴回溯（未来块 `N8–N10` 消失、零未来泄漏，而被涂黑的 `N5` 仍维持永久 `[REDACTED]`）。*
 
-### 双页签 `MR` 情绪与意图实时透视仪（`v0.4.0`）
+### 双页签 `MR` 情绪与意图实时透视仪（`v0.4.1`）
 
 ![双页签 X-Ray：Mind-Runtime 快慢态情绪、稳态门控 H6 与意图生命周期](./docs/screenshots/zh_mr_xray.jpg)
 *右侧 `MR 情绪与意图` 实时监控（`greystone_marcus`）：大厅内试探画箱触发 `tamper_cloakroom_trunk`，因林登在场落入可重估 `deferred(witness_present)`；林登步入地下酒窖后，由 `ON_CONTEXT_CHANGE` 自动唤醒完成 `deferred → candidate → allowed → completed(tamper_a_prime_executed)`。*
@@ -24,9 +24,9 @@
 
 ## 为什么做这个参考实现（纯 Prompt 扮演 vs 记忆 + 心智双运行时）
 
-大多数“AI 推理游戏”把整个剧本塞进一段系统 Prompt，祈祷模型不要串台或崩人设。**Greystone Manor (`v0.4.0`)** 在进程内只读挂载了两套本地引擎——**`MR-Mem`（`TenantTrueSpanPool`, `v0.4.6+`）** 托管多租户双时态记忆，**`Mind-Runtime`（`MR-Core`）** 托管步进情绪、ADR-0031 表达表面、历史模式、跨时情感重评、稳态门控与可重估意图——并由确定性 **`ActionArbiter`** 裁决全部世界后果：
+大多数“AI 推理游戏”把整个剧本塞进一段系统 Prompt，祈祷模型不要串台或崩人设。**Greystone Manor (`v0.4.1`)** 在进程内只读挂载了两套本地引擎——**`MR-Mem`（`TenantTrueSpanPool`, `v0.4.6+`）** 托管多租户双时态记忆，**`Mind-Runtime`（`MR-Core`）** 托管步进情绪、ADR-0031 表达表面、历史模式、跨时情感重评、稳态门控与可重估意图——并由确定性 **`ActionArbiter`** 裁决全部世界后果：
 
-| 脆弱的纯 Prompt AI 扮演 | Greystone Manor `v0.4.0`（`MR` + `MR-Mem`） | 可观测验证点 |
+| 脆弱的纯 Prompt AI 扮演 | Greystone Manor `v0.4.1`（`MR` + `MR-Mem`） | 可观测验证点 |
 | :--- | :--- | :--- |
 | **NPC 频繁剧透自己没见过的线索** | **6 个物理隔离 SQLite 租户分片**（`per_user`）+ 外部隔离嫌疑人子代理双接口（`GET /api/actor/<id>/context` & `POST /api/actor/<id>/submit-turn`）。 | `X 光透视` 实时切 6 分片；1+6 真 LLM 实测 0 泄密 |
 | **空口奉承就能套出核心立场** | **`SalienceThresholdPolicy`（`H6` 门控）**：无实证奉承只产生 `FAST_ONLY`/`REJECT`，绝不改动慢态 `player_trust`。 | `CHECK 03`（6 角色 60 轮空口奉承 → `0` 次慢态变更） |
@@ -43,7 +43,7 @@
 
 ### 方式 A：下载 Release 独立可玩包（免克隆上游仓库）
 
-运行环境要求 **Python `3.12+`**（上游 `Mind-Runtime` 使用 PEP 695 `type ... =` 语法）。从 [GitHub Releases](https://github.com/Jasonatafricanow/Greystone-Manor/releases) 下载 `Greystone-Manor-v0.4.0-standalone.zip`（已内置只读 `vendor/MR-Mem` + `vendor/Mind-Runtime`），解压后启动：
+运行环境要求 **Python `3.12+`**（上游 `Mind-Runtime` 使用 PEP 695 `type ... =` 语法）。从 [GitHub Releases](https://github.com/Jasonatafricanow/Greystone-Manor/releases) 下载 `Greystone-Manor-v0.4.1-standalone.zip`（已内置只读 `vendor/MR-Mem` + `vendor/Mind-Runtime`），解压后启动：
 
 ```bash
 pip install -r requirements.txt
@@ -83,7 +83,7 @@ python3.12 engine/test_v04_plan_b_agatha.py                   # 8 项 v0.4.0 三
 
 ---
 
-## 坦诚边界（`v0.4.0`）与技术文档
+## 坦诚边界（`v0.4.1`）与技术文档
 
 - **本机 LLM 模式（仅限 `127.0.0.1`）**：可选挂载 Ollama / LM Studio 驱动自由对话（经 `DeterministicExpressionGuardChain` 时代防泄漏拦截）、歧义门控 `AppraisalPath.LLM`（经上游 `SemanticAppraisalProducer` 校验 `trusted_evidence_pool`，幻觉 SB 引用 0 重试单次降级为确定性 `TYPED_MAPPING`）及隐秘意图台词润色。
 - **可解性与编码器**：三幕硬可解性与角色性格参数结构性解耦（纯物证可解内核 + `A → A'` 守恒，`BehavioralDisposition` 四角点 + 20 组扰动 `24/24` 三幕全通）。默认启动使用零下载 `local-ngram-512`（可传 `--bge-dir` 挂载本地 ONNX BGE 模型）。
