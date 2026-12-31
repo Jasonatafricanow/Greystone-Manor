@@ -637,8 +637,20 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .red-thread { height: 2px; background: var(--vermilion); position: relative; }
 .red-thread::after { content: ""; position: absolute; right: -1px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--vermilion); }
 
+.nb-page.docket-page { gap: 8px; padding-top: 16px; padding-bottom: 14px; }
+.nb-page.docket-page > .pg-head, .nb-page.docket-page > .synth-stage { flex-shrink: 0; }
+.nb-page.docket-page .synth-stage { padding: 9px 12px; }
+.nb-page.docket-page .synth-row { margin: 6px 0; }
+.nb-page.docket-page .synth-slot { min-height: 44px; padding: 5px 8px; }
+.nb-page.docket-page .synth-stage > .paper-msg { margin-top: 7px !important; padding: 6px 9px; max-height: 78px; overflow-y: auto; }
+.docket-card {
+  flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; overflow: hidden;
+  padding: 9px 12px 10px;
+}
+.docket-card > :not(.pair-queue-list) { flex-shrink: 0; }
+.docket-card > .ledger-actor-title { margin-bottom: 5px; }
 .pair-queue-list {
-  max-height: 196px; overflow-y: auto; padding-right: 6px; margin-bottom: 6px;
+  flex: 0 1 auto; min-height: 54px; overflow-y: auto; padding-right: 6px; margin-bottom: 4px;
   scrollbar-width: thin; scrollbar-color: var(--paper-rule) rgba(90, 72, 48, 0.14);
 }
 .pair-queue-list::-webkit-scrollbar { width: 7px; }
@@ -647,26 +659,31 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
 .pair-queue-item {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   padding: 5px 8px; border: 1px solid var(--vermilion); background: var(--vermilion-soft);
-  font-size: 12px; margin-bottom: 4px;
+  font-size: 12px; line-height: 1.38; margin-bottom: 4px;
 }
-.pair-scroll-hint { font-size: 11px; color: var(--audit-blue); text-align: right; margin: -2px 0 6px; font-weight: 700; }
-.docket-submit-bar { background: transparent; padding: 10px 0 2px; display: flex; justify-content: flex-end; border-top: 1px solid var(--paper-rule-soft); margin-top: 10px; }
+.pair-scroll-hint { font-size: 11px; color: var(--audit-blue); text-align: right; margin: 0 0 4px; font-weight: 700; }
+.docket-card .pair-queue-list ~ .paper-msg { margin-top: 6px !important; padding: 6px 9px; max-height: 70px; overflow-y: auto; }
+.docket-submit-bar { background: transparent; padding: 8px 0 0; display: flex; justify-content: flex-end; border-top: 1px solid var(--paper-rule-soft); margin-top: auto; }
 .pair-rm { appearance: none; background: transparent; border: 1px solid var(--vermilion); color: var(--vermilion); padding: 1px 7px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
 
 .redact-draft { position: relative; background: #fbf7ef; border: 1.5px solid var(--paper-rule); padding: 16px 18px; font-family: var(--font-serif); font-size: 15.5px; line-height: 2.02; overflow-wrap: anywhere; word-break: break-word; }
 .redact-draft.selecting { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; line-height: 1.58; }
 .redact-draft.sealed { padding-bottom: 70px; }
-.r-seg { display: inline; padding: 2px 4px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: border-color 120ms ease; overflow-wrap: anywhere; word-break: break-word; }
-.redact-draft.selecting .r-seg { display: block; padding: 7px 10px; border-bottom: 0; border-left: 3px solid rgba(60, 42, 24, 0.35); background: rgba(60, 42, 24, 0.055); }
-.r-seg:hover { background: rgba(26,25,23,0.14); }
-.r-seg.inked-draft {
-  background: rgba(24, 22, 20, 0.84); color: rgba(235, 224, 204, 0.86);
-  text-decoration: line-through 2px rgba(212, 155, 75, 0.88);
+.r-seg { display: inline; padding: 2px 4px; border-radius: 2px; background: rgba(60, 42, 24, 0.06); cursor: pointer; border-bottom: 1.5px dotted rgba(60, 42, 24, 0.48); box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; overflow-wrap: anywhere; word-break: break-word; }
+.redact-draft.sealed .r-seg { cursor: default; }
+.redact-draft.selecting .r-seg { display: block; padding: 7px 10px; border-bottom: 0; border-left: 3px solid rgba(60, 42, 24, 0.35); background: rgba(60, 42, 24, 0.055); color: var(--paper-ink); }
+.redact-draft.selecting .r-seg:hover { background: rgba(26, 25, 23, 0.14); border-left-color: rgba(26, 25, 23, 0.65); }
+.redact-draft.selecting .r-seg.inked-draft, .r-seg.inked-draft {
+  background: rgba(28, 24, 21, 0.90); color: #f5ecdc;
+  text-decoration: line-through 2px rgba(212, 155, 75, 0.92);
   border-bottom-color: #141312; border-left-color: #d49b4b; border-radius: 2px;
   box-shadow: inset 0 0 6px rgba(0,0,0,0.45);
 }
-.r-seg.inked-draft:hover { background: rgba(68, 28, 24, 0.88); color: #fff6e8; text-decoration-color: #ff9c90; }
-.r-seg.inked { background: #141312; color: #141312; border-bottom-color: #141312; user-select: none; padding: 1px 5px; border-radius: 2px; box-shadow: inset 0 0 6px rgba(0,0,0,0.65); overflow-wrap: anywhere; word-break: break-all; }
+.redact-draft.selecting .r-seg.inked-draft:hover, .r-seg.inked-draft:hover {
+  background: rgba(74, 28, 24, 0.92); color: #fff6e8;
+  border-left-color: #ff9c90; text-decoration-color: #ff9c90;
+}
+.redact-draft.sealed .r-seg.inked, .r-seg.inked { background: #141312; color: #141312; border-bottom-color: #141312; user-select: none; padding: 1px 5px; border-radius: 2px; box-shadow: inset 0 0 6px rgba(0,0,0,0.65); overflow-wrap: anywhere; word-break: break-all; }
 .paper-msg.warn.redact-alert { border: 1.5px solid var(--vermilion); border-left-width: 4px; font-weight: 700; animation: redactShake 280ms ease; }
 @keyframes redactShake {
   0%, 100% { transform: translateX(0); }
@@ -740,11 +757,14 @@ html[lang="en"] .pen-meta span { font-size: 10px; }
   .nb-backdrop.with-xray .pen-slots { gap: 6px; }
   .nb-backdrop.with-xray .pen-svg { width: 52px; }
   .nb-backdrop.with-xray .leather-cover { padding: 10px 42px 10px 10px; }
-  .nb-backdrop.with-xray .nb-spread { grid-template-columns: 1fr; overflow-y: auto; }
+  .nb-backdrop.with-xray .nb-spread { display: block; overflow-y: auto; }
   .nb-backdrop.with-xray .nb-spread::after, .nb-backdrop.with-xray .silk-ribbon { display: none; }
-  .nb-backdrop.with-xray .nb-page { overflow-y: visible; padding: 14px 16px; }
+  .nb-backdrop.with-xray .nb-page { overflow: visible; padding: 14px 16px; }
   .nb-backdrop.with-xray .nb-page.left { border-right: 0; border-bottom: 2px dashed var(--paper-rule-soft); padding-right: 16px; }
   .nb-backdrop.with-xray .nb-page.right { padding-left: 16px; }
+  .nb-backdrop.with-xray .docket-card { flex: 0 0 auto; min-height: 0; overflow: visible; }
+  .nb-backdrop.with-xray .docket-card .pair-queue-list { max-height: 220px; }
+  .nb-backdrop.with-xray .docket-submit-bar { margin-top: 8px; }
   .nb-backdrop.with-xray .ev-mini-grid { grid-template-columns: 1fr 1fr; }
 }
 .xr-head { padding: 11px 14px; border-bottom: 1px solid rgba(110,201,189,0.28); display: flex; justify-content: space-between; align-items: center; color: var(--xray-cyan); font-size: 12px; gap: 8px; }
@@ -4174,8 +4194,10 @@ function render(skipTypewriter) {
     const keepScroll = (nbLayer.style.display === 'flex' && lastRenderedNbSpread === ui.notebookSpread);
     const prevLeftEl = keepScroll ? nbLayer.querySelector('.nb-page.left') : null;
     const prevRightEl = keepScroll ? nbLayer.querySelector('.nb-page.right') : null;
+    const prevQueueEl = keepScroll ? nbLayer.querySelector('.pair-queue-list') : null;
     const prevLeftScroll = prevLeftEl ? prevLeftEl.scrollTop : 0;
     const prevRightScroll = prevRightEl ? prevRightEl.scrollTop : 0;
+    const prevQueueScroll = prevQueueEl ? prevQueueEl.scrollTop : 0;
     nbLayer.style.display = 'flex';
     const sp = ui.notebookSpread;
     const tool = ui.notebookTool;
@@ -4256,9 +4278,9 @@ function render(skipTypewriter) {
           '</div>' +
           (ui.redFeedback ? '<div class="paper-msg ' + ui.redFeedback.kind + '" style="margin-top:9px;">' + escHtml(ui.redFeedback.text) + '</div>' : '') +
         '</div>' +
-        '<div class="ledger-actor-block">' +
+        '<div class="ledger-actor-block docket-card">' +
           '<div class="ledger-actor-title">' + escHtml(T('docketTitle')(ui.queuedPairs.length)) + '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
             '<span style="font-size:12.5px;font-weight:700;">' + escHtml(T('accusedLabel')) + '</span>' +
             '<select class="paper-select" onchange="uiSetAccused(this.value)">' + accusedOpts + '</select>' +
           '</div>' +
@@ -4406,7 +4428,7 @@ function render(skipTypewriter) {
           }).join('') + '</div>' +
           '<div class="paper-block"><div class="nb-folio tool-' + tool + '">' +
             '<div class="silk-ribbon"></div>' +
-            '<div class="nb-spread ' + ui.notebookFlipAnim + '"><div class="nb-page left">' + leftHtml + '</div><div class="nb-page right">' + rightHtml + '</div></div>' +
+            '<div class="nb-spread ' + ui.notebookFlipAnim + '"><div class="nb-page left' + (sp === 1 ? ' docket-page' : '') + '">' + leftHtml + '</div><div class="nb-page right">' + rightHtml + '</div></div>' +
             '<div class="nb-footer"><button type="button" class="turn-btn" ' + (sp === 0 ? 'disabled' : '') + ' onclick="uiFlipNotebook(' + (sp - 1) + ')">' + escHtml(T('btnPrevSpread')) + '</button>' +
               '<span>' + escHtml(T('pageCounter')(sp * 2 + 1, sp * 2 + 2)) + '</span>' +
               '<button type="button" class="turn-btn" ' + (sp === 3 ? 'disabled' : '') + ' onclick="uiFlipNotebook(' + (sp + 1) + ')">' + escHtml(T('btnNextSpread')) + '</button></div>' +
@@ -4416,8 +4438,10 @@ function render(skipTypewriter) {
     if (keepScroll) {
       const nl = nbLayer.querySelector('.nb-page.left');
       const nr = nbLayer.querySelector('.nb-page.right');
+      const nq = nbLayer.querySelector('.pair-queue-list');
       if (nl && prevLeftScroll) nl.scrollTop = prevLeftScroll;
       if (nr && prevRightScroll) nr.scrollTop = prevRightScroll;
+      if (nq && prevQueueScroll) nq.scrollTop = prevQueueScroll;
     }
     lastRenderedNbSpread = sp;
   } else {
