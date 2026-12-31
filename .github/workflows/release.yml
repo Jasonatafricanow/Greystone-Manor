@@ -1,0 +1,93 @@
+name: Standalone Release Asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag / Release to attach the verified standalone ZIP to (e.g. v0.4.1)"
+        required: true
+        type: string
+        default: "v0.4.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-verify-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Greystone-Manor at tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+          path: Greystone-Manor
+
+      - name: Checkout MR-Mem (read-only peer)
+        uses: actions/checkout@v7
+        with:
+          repository: Jasonatafricanow/MR-Mem
+          path: MR-Mem
+
+      - name: Checkout Mind-Runtime (read-only peer)
+        uses: actions/checkout@v7
+        with:
+          repository: Jasonatafricanow/Mind-Runtime
+          path: Mind-Runtime
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r Greystone-Manor/requirements.txt
+
+      - name: Build standalone ZIP bundle
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          ZIP_NAME="Greystone-Manor-${TAG}-standalone.zip"
+          python Greystone-Manor/engine/build_v03_playtest_pack.py \
+            --out "${GITHUB_WORKSPACE}/${ZIP_NAME}" \
+            --mrmem-repo "${GITHUB_WORKSPACE}/MR-Mem" \
+            --mr-repo "${GITHUB_WORKSPACE}/Mind-Runtime" \
+            --prefix "Greystone-Manor-${TAG}"
+          SHA=$(sha256sum "${GITHUB_WORKSPACE}/${ZIP_NAME}" | awk '{print $1}')
+          echo "ZIP_NAME=${ZIP_NAME}" >> "$GITHUB_ENV"
+          echo "ZIP_PATH=${GITHUB_WORKSPACE}/${ZIP_NAME}" >> "$GITHUB_ENV"
+          echo "ZIP_SHA256=${SHA}" >> "$GITHUB_ENV"
+          ls -lh "${GITHUB_WORKSPACE}/${ZIP_NAME}"
+          echo "SHA-256: ${SHA}"
+
+      - name: Verify 46/46 checks inside isolated extracted standalone ZIP
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERIFY_DIR=$(mktemp -d)
+          python -m zipfile -e "${ZIP_PATH}" "${VERIFY_DIR}"
+          cd "${VERIFY_DIR}/Greystone-Manor-${TAG}"
+          env -u MRMEM_REPO -u MIND_RUNTIME_REPO python engine/self_test_v3_all_branches.py
+          env -u MRMEM_REPO -u MIND_RUNTIME_REPO python engine/test_v02_mr_agency.py
+          env -u MRMEM_REPO -u MIND_RUNTIME_REPO python engine/test_v03_deep_cognition.py
+          env -u MRMEM_REPO -u MIND_RUNTIME_REPO python engine/test_v04_plan_b_agatha.py
+          rm -rf "${VERIFY_DIR}"
+
+      - name: Upload standalone ZIP to GitHub Release and sync SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload "${TAG}" "${ZIP_PATH}" -R "${GH_REPO}" --clobber
+          BODY=$(gh release view "${TAG}" -R "${GH_REPO}" --json body --jq .body)
+          NEW_BODY=$(python -c '
+          import os, re, sys
+          body = sys.stdin.read()
+          sha = os.environ["ZIP_SHA256"]
+          updated = re.sub(r"SHA-256:\s*`[0-9a-f]{64}`", f"SHA-256: `{sha}`", body)
+          sys.stdout.write(updated)
+          ' <<< "${BODY}")
+          if [ "${NEW_BODY}" != "${BODY}" ]; then
+            printf '%s' "${NEW_BODY}" | gh release edit "${TAG}" -R "${GH_REPO}" --notes-file -
+          fi
